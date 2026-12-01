@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 export const COOLDOWN_MS = 3 * 60 * 60 * 1000;
 const SHA = /^[a-f0-9]{40}$/;
 const ACTIVE = new Set(['QUEUED', 'INITIALIZING', 'BUILDING']);
-const STATES = new Set([...ACTIVE, 'READY', 'ERROR', 'CANCELED']);
+const STATES = new Set([...ACTIVE, 'READY', 'ERROR', 'CANCELED', 'BLOCKED']);
 function must(ok, message) { if (!ok) throw new Error(message); }
 function object(x) { return x !== null && typeof x === 'object' && !Array.isArray(x); }
 export function deploymentSha(d) {

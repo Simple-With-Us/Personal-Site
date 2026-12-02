@@ -63,7 +63,6 @@ on:
       # a stale entry here silently disables alerting for that pipeline.
       - Backup GitHub Repositories
       - CI
-      - Effort Issues Sync
       - Secret scanning
       - Mirror live site
       - Site CI
@@ -99,8 +98,8 @@ jobs:
     # below to the merge SHA does not invalidate it.
     uses: Simple-With-Us/AI-Fleet-Coordinator/.github/workflows/sentry-ci-report-reusable.yml@b59d85c173ae8a52acf0cab93643ca6d35d84c3e
     with:
-      observed_workflows: '["Backup GitHub Repositories", "CI", "Effort Issues Sync", "Secret scanning", "Mirror live site", "Site CI", "Auto-merge PRs"]'
-      cron_schedules: '{"Effort Issues Sync": "27 6 * * *", "Mirror live site": "0 6 * * *", "Auto-merge PRs": "*/15 * * * *"}'
+      observed_workflows: '["Backup GitHub Repositories", "CI", "Secret scanning", "Mirror live site", "Site CI", "Auto-merge PRs"]'
+      cron_schedules: '{"Mirror live site": "0 6 * * *", "Auto-merge PRs": "*/15 * * * *"}'
       reusable_ref: b59d85c173ae8a52acf0cab93643ca6d35d84c3e
       app: personal-site
       app_identity: personal-site

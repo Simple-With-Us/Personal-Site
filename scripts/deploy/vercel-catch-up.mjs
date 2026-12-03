@@ -47,6 +47,20 @@ export function classify({ deployments, baseline, target, now, changed, projectI
   if (!changed(deployed, target)) return { deploy: false, reason: 'no site changes since deployed SHA' };
   return { deploy: true, reason: 'eligible main differs from production', target };
 }
+// The production target pointer tracks the newest production deployment,
+// including terminal attempts that never served (an ignore-step CANCELED or
+// a BLOCKED deployment).  Such a pointer is not a baseline: fall back to the
+// newest READY production deployment, which is the one actually serving.  A
+// READY pointer always wins, so a rollback to an older READY deployment
+// stays the baseline.
+export function selectBaselineId({ targetDeployment, deployments }) {
+  const state = d => d?.readyState ?? d?.state;
+  const id = d => d?.id ?? d?.uid;
+  if (object(targetDeployment) && state(targetDeployment) === 'READY' && typeof id(targetDeployment) === 'string') return id(targetDeployment);
+  const ready = (Array.isArray(deployments) ? deployments : []).filter(d => object(d) && state(d) === 'READY' && typeof id(d) === 'string');
+  ready.sort((a, b) => (b.createdAt ?? b.created ?? 0) - (a.createdAt ?? a.created ?? 0));
+  return ready.length > 0 ? id(ready[0]) : null;
+}
 export function assertCi(runs, names, sha) {
   must(Array.isArray(runs) && Array.isArray(names) && names.length > 0 && names.every(n => typeof n === 'string' && n), 'Invalid CI runs or workflow configuration');
   for (const name of names) {
@@ -106,15 +120,18 @@ async function main() {
   }
   const project = await read(`/v9/projects/${config.projectId}`);
   assertProject(project, config);
-  const baselineId = project.targets?.production?.id ?? project.targets?.production?.uid;
-  must(typeof baselineId === 'string' && /^dpl_[A-Za-z0-9]+$/.test(baselineId), 'No current production target');
-  const baseline = await read(`/v13/deployments/${baselineId}?withGitRepoInfo=true`);
-  must(baseline.projectId === config.projectId, 'Wrong production baseline project');
+  const targetId = project.targets?.production?.id ?? project.targets?.production?.uid;
+  must(typeof targetId === 'string' && /^dpl_[A-Za-z0-9]+$/.test(targetId), 'No current production target');
   const history = await read(`/v7/deployments?projectId=${config.projectId}&target=production&limit=100`);
   must(Array.isArray(history.deployments) && history.deployments.length > 0, 'Missing deployment history');
   // The newest page is enough only if its oldest row is outside the window.
   const oldest = Math.min(...history.deployments.map(d => d.createdAt ?? d.created));
   must(!history.pagination?.next || oldest < Date.now() - COOLDOWN_MS, 'Deployment history truncated inside cooldown window');
+  const targetDeployment = await read(`/v13/deployments/${targetId}?withGitRepoInfo=true`);
+  const baselineId = selectBaselineId({ targetDeployment, deployments: history.deployments });
+  must(typeof baselineId === 'string' && /^dpl_[A-Za-z0-9]+$/.test(baselineId), 'No verified current production baseline');
+  const baseline = baselineId === targetId ? targetDeployment : await read(`/v13/deployments/${baselineId}?withGitRepoInfo=true`);
+  must(baseline.projectId === config.projectId, 'Wrong production baseline project');
   const decision = classify({ deployments: history.deployments, baseline, target, projectId: config.projectId, now: Date.now(), changed: (from, to) => {
     must(git(['merge-base', from, to]) === from, 'Deployed SHA is not an ancestor of main; investigate before deploying');
     return git(['diff', '--name-only', from, to, '--', ...config.watch]).length > 0;

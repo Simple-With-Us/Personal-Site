@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COOLDOWN_MS, classify, assertProject, assertCi, assertReceipt, deploymentSha, request, loadConfig } from './vercel-catch-up.mjs';
+import { COOLDOWN_MS, classify, selectBaselineId, assertProject, assertCi, assertReceipt, deploymentSha, request, loadConfig } from './vercel-catch-up.mjs';
 const A = 'a'.repeat(40), B = 'b'.repeat(40), now = 1_800_000_000_000;
 const config = { projectId: 'prj_test', teamId: 'team_test', repoId: 17, rootDirectory: 'site' };
 const baseline = { projectId: 'prj_test', target: 'production', readyState: 'READY', created: now - COOLDOWN_MS - 1, gitSource: { sha: A }, url: 'test.vercel.app' };
@@ -30,6 +30,16 @@ test('unknown history, timestamp, baseline or metadata fails closed', () => {
  assert.throws(() => decide({baseline:{...baseline,readyState:'ERROR'}}));
  assert.throws(() => decide({baseline:{...baseline,gitSource:{}}}));
  assert.throws(() => deploymentSha({...baseline,meta:{fleetCommitSha:B}}));
+});
+test('baseline selection falls back past attempts that never served to the newest READY deployment', () => {
+ const readyOld = { id: 'dpl_old', readyState: 'READY', created: now - 2000 };
+ const readyNew = { id: 'dpl_new', readyState: 'READY', created: now - 1000 };
+ for (const state of ['CANCELED','ERROR','BLOCKED','BUILDING']) {
+  assert.equal(selectBaselineId({ targetDeployment: { id: 'dpl_attempt', readyState: state }, deployments: [readyNew, readyOld] }), 'dpl_new');
+ }
+ assert.equal(selectBaselineId({ targetDeployment: { id: 'dpl_old', readyState: 'READY' }, deployments: [readyNew, readyOld] }), 'dpl_old');
+ assert.equal(selectBaselineId({ targetDeployment: { id: 'dpl_attempt', readyState: 'CANCELED' }, deployments: [{ id: 'dpl_x', readyState: 'ERROR', created: now }] }), null);
+ assert.equal(selectBaselineId({ targetDeployment: null, deployments: [readyOld] }), 'dpl_old');
 });
 test('binding checks stable repo ID and preserves root', () => {
  assert.doesNotThrow(() => assertProject(project,config));
@@ -77,7 +87,7 @@ test('entrypoint reconciles skipped site changes behind docs, rechecks and verif
   writeFileSync(join(dir,'site/index.html'),'old');runGit('add','.');runGit('commit','-qm','baseline');const first=runGit('rev-parse','HEAD');
   writeFileSync(join(dir,'site/index.html'),'new');runGit('add','.');runGit('commit','-qm','site change skipped inside window');
   writeFileSync(join(dir,'README.md'),'docs');runGit('add','.');runGit('commit','-qm','later docs');const latest=runGit('rev-parse','HEAD');
-  const fixture={project:{...project,targets:{production:{id:'dpl_fixture'}}},baseline:{...baseline,gitSource:{sha:first},created:Date.now()-COOLDOWN_MS-60_000},history:{deployments:[{...old,created:Date.now()-COOLDOWN_MS-60_000}],pagination:{}},head:latest,ci:{total_count:1,workflow_runs:[{id:1,name:'CI',head_sha:latest,head_branch:'main',event:'push',status:'completed',conclusion:'success'}]}};
+  const fixture={project:{...project,targets:{production:{id:'dpl_fixture'}}},baseline:{...baseline,gitSource:{sha:first},created:Date.now()-COOLDOWN_MS-60_000},history:{deployments:[{...old,id:'dpl_fixture',created:Date.now()-COOLDOWN_MS-60_000}],pagination:{}},head:latest,ci:{total_count:1,workflow_runs:[{id:1,name:'CI',head_sha:latest,head_branch:'main',event:'push',status:'completed',conclusion:'success'}]}};
   const fixtureFile=join(dir,'fixture.json');const output=join(dir,'output');const receipt=join(dir,'receipt.json');
   writeFileSync(receipt,JSON.stringify({status:'ok',deployment:{id:'dpl_fixture'}}));
   writeFileSync(join(dir,'mock.mjs'),`import {readFileSync} from 'node:fs';const f=JSON.parse(readFileSync(process.env.FIXTURE));globalThis.fetch=async(url,options)=>{if(options.method && options.method!=='GET')throw new Error('write forbidden');const u=new URL(url);let body;if(u.pathname.endsWith('/git/ref/heads/main'))body={object:{sha:f.head}};else if(u.pathname.endsWith('/actions/runs'))body=f.ci;else if(u.pathname.startsWith('/v9/projects/'))body=f.project;else if(u.pathname.startsWith('/v13/deployments/'))body=f.baseline;else if(u.pathname==='/v7/deployments')body=f.history;else throw new Error('unexpected URL');return {ok:true,json:async()=>body}};`);
@@ -86,6 +96,7 @@ test('entrypoint reconciles skipped site changes behind docs, rechecks and verif
   fixture.head=A;result=execute();assert.equal(result.status,0,result.stderr);assert.equal(readFileSync(output,'utf8'),'deploy=false\n');fixture.head=latest;
   fixture.ci.workflow_runs[0].conclusion='failure';result=execute();assert.equal(result.status,1);assert.match(result.stderr,/Exact-main CI/);fixture.ci.workflow_runs[0].conclusion='success';
   fixture.history.pagination.next=1;fixture.history.deployments[0].created=Date.now()-1;result=execute();assert.equal(result.status,1);assert.match(result.stderr,/history truncated/);fixture.history.pagination={};
+  fixture.history.deployments[0].created=Date.now()-COOLDOWN_MS-60_000;fixture.project.targets.production.id='dpl_attempt';result=execute('prepare');assert.equal(result.status,0,result.stderr);assert.equal(readFileSync(output,'utf8'),'deploy=true\n');fixture.project.targets.production.id='dpl_fixture';
   fixture.baseline.gitSource.sha=latest;result=execute('receipt',receipt);assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/https:\/\/test.vercel.app/);
   fixture.project.targets.production.id='dpl_other';result=execute('receipt',receipt);assert.equal(result.status,1);assert.match(result.stderr,/current production target/);
  } finally { rmSync(dir,{recursive:true,force:true}); }

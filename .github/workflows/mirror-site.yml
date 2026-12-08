@@ -92,15 +92,16 @@ jobs:
           if [ -n "${APP_ID}" ] && [ -n "${APP_PRIVATE_KEY}" ]; then
             echo "available=true" >> "${GITHUB_OUTPUT}"
           else
-            echo "available=false" >> "${GITHUB_OUTPUT}"
+            echo "::error::GitHub App credentials are not configured (SWU_AUTOFIX_GITHUB_APP_ID / SWU_AUTOFIX_GITHUB_APP_PRIVATE_KEY).  Refusing to fall back to GITHUB_TOKEN: events made with it never start workflows, so the mirror PR would never run the required verify check and would sit blocked.  Configure the App credentials and re-run."
+            exit 1
           fi
 
       - name: Mint GitHub App installation token
         id: app-token
         if: steps.app-creds.outputs.available == 'true'
-        # A failed mint (App not installed, bad key) must not stop the
-        # mirror; the next step falls back to github.token and warns.
-        continue-on-error: true
+        # A failed mint (App not installed, bad key) fails the run loudly.
+        # There is no GITHUB_TOKEN fallback: a PR opened with it never runs
+        # the required verify check.
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.SWU_AUTOFIX_GITHUB_APP_ID }}
@@ -110,9 +111,9 @@ jobs:
 
       - name: Open or update mirror PR
         env:
-          # Use the App token when minted so `verify` runs on the PR;
-          # fall back to github.token when the App is not configured.
-          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          # The App token is the only credential: a PR opened with it runs
+          # the required `verify` check.  There is no GITHUB_TOKEN fallback.
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           APP_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           git config user.name "github-actions[bot]"
@@ -126,7 +127,8 @@ jobs:
           git checkout -B mirror/live-site
           git commit -m "chore: update static mirror of live site ${DATE}"
           if [ -z "${APP_TOKEN}" ]; then
-            echo "::warning::No GitHub App token (credentials missing or the mint failed); falling back to the default workflow credentials, so CI will not start on the mirror PR and the required verify check will not run."
+            echo "::error::No GitHub App token was minted.  Refusing to push or open the mirror PR with GITHUB_TOKEN, because CI would not start on it and the required verify check would never run."
+            exit 1
           fi
           # Authenticate git with the same credential as gh, as a per-command
           # header, so the token is never written to .git/config.

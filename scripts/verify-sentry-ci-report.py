@@ -2,10 +2,12 @@
 """
 verify-sentry-ci-report.py -- drift guard for the thin Sentry listener.
 
-The reporter lives in the AI-Fleet-Coordinator repository now and is called
-through its shared workflow_call reusable.  What this repository owns is the
-caller:  `.github/workflows/sentry-ci-report.yml` names the workflows it
-observes,  the cron expressions it mirrors,  and the identity it reports under.
+The reporter script lives in the AI-Fleet-Coordinator repository;  this
+repository's listener (`.github/workflows/sentry-ci-report.yml`) checks out
+the pinned revision and runs it as a local job,  carrying the workflows it
+observes,  the cron expressions it mirrors,  and the identity it reports
+under as the job's SENTRY_OBSERVED_WORKFLOWS,  SENTRY_CRON_SCHEDULES,
+SENTRY_APP and SENTRY_APP_IDENTITY env entries.
 
 Both of those were once copied over from another fleet repo (an app identity
 belonging to another repository,  a cron map full of workflow names this repo
@@ -101,12 +103,13 @@ def caller_scalar(text, key):
 def load_caller():
     """The caller's own inputs:  observed names, cron map and identity."""
     text = CALLER.read_text(encoding="utf-8", errors="replace")
-    observed_raw = caller_scalar(text, "observed_workflows")
-    cron_raw = caller_scalar(text, "cron_schedules")
+    observed_raw = caller_scalar(text, "SENTRY_OBSERVED_WORKFLOWS")
+    cron_raw = caller_scalar(text, "SENTRY_CRON_SCHEDULES")
     if observed_raw is None or cron_raw is None:
         raise SystemExit(
-            "::error::the Sentry listener does not carry the observed_workflows "
-            "and cron_schedules inputs the shared reporter needs."
+            "::error::the Sentry listener does not carry the "
+            "SENTRY_OBSERVED_WORKFLOWS and SENTRY_CRON_SCHEDULES env entries "
+            "the reporter needs."
         )
     try:
         observed = json.loads(observed_raw)
@@ -121,8 +124,8 @@ def load_caller():
     return {
         "observed": observed,
         "schedules": schedules,
-        "app": caller_scalar(text, "app"),
-        "app_identity": caller_scalar(text, "app_identity"),
+        "app": caller_scalar(text, "SENTRY_APP"),
+        "app_identity": caller_scalar(text, "SENTRY_APP_IDENTITY"),
     }
 
 

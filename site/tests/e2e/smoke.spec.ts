@@ -12,3 +12,16 @@ test('homepage smoke: HTTP 200 and non-empty title', async ({ page, request }) =
   await page.goto('/');
   await expect(page, 'page should have a non-empty <title>').toHaveTitle(/.+/);
 });
+
+
+test('usage monitor displays each edition icon once', async ({ page }) => {
+  await page.goto('/');
+  const card = page.locator('#work article').filter({
+    has: page.getByRole('heading', { name: 'Usage Monitor', exact: true }),
+  });
+  for (const [name, icon] of [['Client', 'usage-client.png'], ['Local', 'usage-local.png']]) {
+    await expect(card.locator(`img[src="/app-icons/${icon}"]`)).toHaveCount(1);
+    await expect(card.getByRole('link', { name: `View Usage Monitor ${name} edition` }).locator('img'))
+      .toHaveAttribute('src', `/app-icons/${icon}`);
+  }
+});

@@ -126,23 +126,8 @@ export function HomePage() {
                         aria-label={`${p.primaryLabel}: ${p.name}`}
                         className="group block flex-1 rounded-t-[var(--radius-lg)] p-5 focus-visible:outline-offset-[-3px]"
                       >
-                        <div className="flex items-center gap-3">
-                          {p.editions ? (
-                            <span className="flex shrink-0 gap-1" aria-hidden>
-                              {p.editions.map((edition) => (
-                                <img
-                                  key={edition.name}
-                                  src={edition.icon}
-                                  alt=""
-                                  width={40}
-                                  height={40}
-                                  className="size-10 rounded-[var(--radius-sm)] border border-border bg-bg object-cover"
-                                  loading="lazy"
-                                  decoding="async"
-                                />
-                              ))}
-                            </span>
-                          ) : p.icon ? (
+                        <div className="flex min-h-12 items-center gap-3">
+                          {p.editions ? null : p.icon ? (
                             <img
                               src={p.icon}
                               alt=""

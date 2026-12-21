@@ -4,6 +4,8 @@
 export const publicCatalog = {
   root: "https://simplewithus.com/",
   pages: {
+    aiFleetCoordinator: "https://simplewithus.com/ai-fleet-coordinator/",
+    muster: "https://simplewithus.com/muster/",
     autorotate: "https://simplewithus.com/autorotate/",
     botfleet: "https://simplewithus.com/botfleet/",
     codeCaps: "https://simplewithus.com/codecaps/",

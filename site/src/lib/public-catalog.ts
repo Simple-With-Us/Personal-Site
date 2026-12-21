@@ -4,7 +4,6 @@
 export const publicCatalog = {
   root: "https://simplewithus.com/",
   pages: {
-    aiFleetCoordinator: "https://simplewithus.com/ai-fleet-coordinator/",
     autorotate: "https://simplewithus.com/autorotate/",
     botfleet: "https://simplewithus.com/botfleet/",
     codeCaps: "https://simplewithus.com/codecaps/",
@@ -12,7 +11,6 @@ export const publicCatalog = {
     congressTrade: "https://simplewithus.com/congress-trade/",
     dealDex: "https://simplewithus.com/dealdex/",
     fleetlink: "https://simplewithus.com/fleetlink/",
-    muster: "https://simplewithus.com/muster/",
     hogHunter: "https://simplewithus.com/hoghunter/",
     socraticTrade: "https://simplewithus.com/socratic-trade/",
     usageClient: "https://simplewithus.com/usage-client/",

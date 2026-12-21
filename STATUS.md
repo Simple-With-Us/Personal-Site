@@ -1,6 +1,6 @@
 # Status
 
-- 2026-12-21: Refreshed the public portfolio app copy and artwork and added the current Muster, AI Fleet Coordinator, and FleetLink cards. See [the rollout note](docs/rollouts/2026-12-21-public-portfolio-refresh.md).
+- 2026-12-21: Refreshed the public portfolio app copy, links, and artwork while keeping the approved app roster. See [the rollout note](docs/rollouts/2026-12-21-public-portfolio-refresh.md).
 
 ## 2026-11-25 ZC — Fleet-Wide PR Title Header Rule ([OPS-1122](https://linear.app/simple-with-us/issue/OPS-1122))
 

@@ -6,10 +6,11 @@ import { MorphingNavBrand } from "@/components/morphing-name";
 import { cn } from "@/lib/utils";
 
 const nav = [
+  { href: "/", label: "Home" },
   { href: "/#about", label: "About" },
   { href: "/#work", label: "Work" },
   { href: "/#apps", label: "Apps" },
-  { href: "/#activity", label: "Activity" },
+  { href: site.fleet.html, label: "Activity" },
 ] as const;
 
 type OpenMenu = "none" | "sections" | "links";
@@ -53,7 +54,7 @@ export function SiteHeader({ className }: { className?: string }) {
         <MorphingNavBrand />
 
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1" ref={rootRef}>
-          <nav className="hidden items-center gap-1 sm:flex" aria-label="Primary">
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
             {nav.map((item) => (
               <a
                 key={item.href}
@@ -65,7 +66,7 @@ export function SiteHeader({ className }: { className?: string }) {
             ))}
           </nav>
 
-          <div className="relative sm:hidden">
+          <div className="relative md:hidden">
             <button
               type="button"
               className={cn(
@@ -126,7 +127,7 @@ export function SiteHeader({ className }: { className?: string }) {
             ) : null}
           </div>
 
-          <div className="relative hidden sm:block">
+          <div className="relative hidden md:block">
             <button
               type="button"
               className={cn(

@@ -242,6 +242,12 @@ export function FleetActivity() {
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-muted">
             A public log of recent changes.
           </p>
+          <a
+            href={site.fleet.html}
+            className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-link hover:underline"
+          >
+            View Full Activity Log
+          </a>
         </div>
 
         {q.isLoading ? (

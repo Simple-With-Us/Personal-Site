@@ -17,10 +17,6 @@ test("mobile menu includes the same Activity link", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const activityLink = page.getByRole("menuitem", { name: "Activity", exact: true });
-  await expect(async () => {
-    if (!(await activityLink.isVisible())) {
-      await page.getByRole("button", { name: "Open menu" }).click({ timeout: 1000 });
-    }
-    await expect(activityLink).toHaveAttribute("href", activity, { timeout: 1000 });
-  }).toPass({ timeout: 8000 });
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(activityLink).toHaveAttribute("href", activity);
 });

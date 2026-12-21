@@ -203,7 +203,7 @@ export const site = {
     youtube: "https://www.youtube.com/embed/GkrkEgaQqcg",
   },
   fleet: {
-    html: "https://simple-with-us.github.io/AI-Fleet-Coordinator/",
+    html: "https://activity.jays.services/",
     markdown: "https://simple-with-us.github.io/AI-Fleet-Coordinator/digest.md",
     icsDaily:
       "https://simple-with-us.github.io/AI-Fleet-Coordinator/calendar/daily-digest.ics",

@@ -77,7 +77,7 @@ export function HomePage() {
                 </a>
               </Button>
               <Button asChild size="lg" variant="secondary">
-                <a href="#activity">View Activity</a>
+                <a href={site.fleet.html}>View Activity</a>
               </Button>
               <Button asChild size="lg" variant="secondary">
                 <a href={`mailto:${site.email}`}>Contact</a>

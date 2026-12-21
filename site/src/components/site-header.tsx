@@ -13,34 +13,38 @@ const nav = [
   { href: site.fleet.html, label: "Activity" },
 ] as const;
 
-type OpenMenu = "none" | "sections" | "links";
+type OpenMenu = "none" | "links";
 
 export function SiteHeader({ className }: { className?: string }) {
   const [open, setOpen] = useState<OpenMenu>("none");
-  const sectionsId = useId();
+  const mobileMenuRef = useRef<HTMLDetailsElement>(null);
   const linksId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
 
+  const close = () => {
+    if (mobileMenuRef.current) mobileMenuRef.current.open = false;
+    setOpen("none");
+  };
+
   useEffect(() => {
-    if (open === "none") return;
     const onDoc = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen("none");
+      if (!rootRef.current?.contains(e.target as Node)) close();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen("none");
+      if (e.key !== "Escape") return;
+      if (mobileMenuRef.current?.open) {
+        mobileMenuRef.current.querySelector("summary")?.focus();
+      }
+      close();
     };
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("hashchange", close);
     return () => {
       document.removeEventListener("mousedown", onDoc);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("hashchange", close);
     };
-  }, [open]);
-
-  useEffect(() => {
-    const close = () => setOpen("none");
-    window.addEventListener("hashchange", close);
-    return () => window.removeEventListener("hashchange", close);
   }, []);
 
   return (
@@ -66,66 +70,47 @@ export function SiteHeader({ className }: { className?: string }) {
             ))}
           </nav>
 
-          <div className="relative md:hidden">
-            <button
-              type="button"
-              className={cn(
-                "inline-flex size-11 items-center justify-center rounded-[var(--radius-sm)] text-fg-muted transition-colors hover:bg-bg-subtle hover:text-fg",
-                open === "sections" && "bg-bg-subtle text-fg",
-              )}
-              aria-expanded={open === "sections"}
-              aria-controls={sectionsId}
-              aria-haspopup="menu"
-              aria-label={open === "sections" ? "Close menu" : "Open menu"}
-              onClick={() =>
-                setOpen((v) => (v === "sections" ? "none" : "sections"))
-              }
+          {/* Native disclosure works on the first tap even before hydration. */}
+          <details ref={mobileMenuRef} suppressHydrationWarning className="group relative md:hidden">
+            <summary
+              aria-label="Site menu"
+              className="inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-[var(--radius-sm)] text-fg-muted transition-colors hover:bg-bg-subtle hover:text-fg group-open:bg-bg-subtle group-open:text-fg [&::-webkit-details-marker]:hidden"
             >
-              {open === "sections" ? (
-                <X className="size-5" aria-hidden />
-              ) : (
-                <Menu className="size-5" aria-hidden />
-              )}
-            </button>
-
-            {open === "sections" ? (
-              <div
-                id={sectionsId}
-                role="menu"
-                aria-label="Site menu"
-                className="absolute right-0 top-[calc(100%+0.35rem)] z-50 max-h-[calc(100dvh-4.5rem)] w-56 overflow-y-auto overscroll-contain rounded-[var(--radius-md)] border border-border bg-bg-elevated/95 py-1 shadow-[var(--shadow-soft)] backdrop-blur-sm"
-              >
-                {nav.map((item) => (
-                  <a
-                    key={item.href}
-                    href={item.href}
-                    role="menuitem"
-                    className="flex min-h-11 items-center px-3 text-base font-medium tracking-tight text-fg transition-colors hover:bg-bg-subtle"
-                    onClick={() => setOpen("none")}
-                  >
-                    {item.label}
-                  </a>
-                ))}
-                <div className="my-1 border-t border-border" />
-                {site.social.map((s) => (
-                  <a
-                    key={s.id}
-                    href={s.href}
-                    role="menuitem"
-                    target={s.id === "email" ? undefined : "_blank"}
-                    rel={s.id === "email" ? undefined : "noopener noreferrer"}
-                    className="flex min-h-11 items-center gap-3 px-3 text-fg transition-colors hover:bg-bg-subtle"
-                    onClick={() => setOpen("none")}
-                  >
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center text-fg-muted">
-                      <SocialIcon id={s.id} />
-                    </span>
-                    <span className="text-[13px] font-medium tracking-tight">{s.label}</span>
-                  </a>
-                ))}
-              </div>
-            ) : null}
-          </div>
+              <Menu className="size-5 group-open:hidden" aria-hidden />
+              <X className="hidden size-5 group-open:block" aria-hidden />
+            </summary>
+            <nav
+              aria-label="Mobile navigation"
+              className="absolute right-0 top-[calc(100%+0.35rem)] z-50 max-h-[calc(100dvh-4.5rem)] w-56 overflow-y-auto overscroll-contain rounded-[var(--radius-md)] border border-border bg-bg-elevated/95 py-1 shadow-[var(--shadow-soft)] backdrop-blur-sm"
+            >
+              {nav.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="flex min-h-11 items-center px-3 text-base font-medium tracking-tight text-fg transition-colors hover:bg-bg-subtle"
+                  onClick={close}
+                >
+                  {item.label}
+                </a>
+              ))}
+              <div className="my-1 border-t border-border" />
+              {site.social.map((s) => (
+                <a
+                  key={s.id}
+                  href={s.href}
+                  target={s.id === "email" ? undefined : "_blank"}
+                  rel={s.id === "email" ? undefined : "noopener noreferrer"}
+                  className="flex min-h-11 items-center gap-3 px-3 text-fg transition-colors hover:bg-bg-subtle"
+                  onClick={close}
+                >
+                  <span className="inline-flex size-5 shrink-0 items-center justify-center text-fg-muted">
+                    <SocialIcon id={s.id} />
+                  </span>
+                  <span className="text-[13px] font-medium tracking-tight">{s.label}</span>
+                </a>
+              ))}
+            </nav>
+          </details>
 
           <div className="relative hidden md:block">
             <button

@@ -23,7 +23,6 @@ export const publicCatalog = {
     congressTrade: "https://congress.trade/",
     dealDex: "https://dealdex.net/",
     fleetlink: "https://fleetlink.online/",
-    socraticTrade: "https://socratictrade.com/",
-    usageMonitor: "https://usage.jays.services/",
+    socraticTrade: "https://socratictrade.com/welcome",
   },
 } as const;

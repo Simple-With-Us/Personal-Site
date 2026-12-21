@@ -63,8 +63,8 @@ export const site = {
       key: "um",
       name: "Usage Monitor",
       blurb: "Check provider usage through a self-hosted server or directly on iPhone.",
-      primaryHref: publicCatalog.websites.usageMonitor,
-      primaryLabel: "Visit website",
+      primaryHref: publicCatalog.pages.usageClient,
+      primaryLabel: "View app",
       sourceHref: "https://github.com/Simple-With-Us/Usage-Monitor",
       category: "Coding",
       editions: [
@@ -75,7 +75,7 @@ export const site = {
     {
       key: "ck",
       name: "Clutch",
-      blurb: "Run a local coding agent with DeepSeek and MiniMax support on Mac and iPhone.",
+      blurb: "Run coding agents on a host you control and follow their work from Mac, web, or a paired iPhone.",
       primaryHref: publicCatalog.websites.clutch,
       primaryLabel: "Visit website",
       sourceHref: "https://github.com/Simple-With-Us/Clutch",
@@ -85,7 +85,7 @@ export const site = {
     {
       key: "bf",
       name: "BotFleet",
-      blurb: "Run and inspect AI bots from one workspace.",
+      blurb: "Run AI bots on a host you manage, choose their engines, and review their conversations and approvals.",
       primaryHref: publicCatalog.websites.botfleet,
       primaryLabel: "Visit website",
       sourceHref: "https://github.com/Simple-With-Us/BotFleet",
@@ -95,7 +95,7 @@ export const site = {
     {
       key: "st",
       name: "Socratic Trade",
-      blurb: "Review AI-generated trading proposals and manage broker execution.",
+      blurb: "Review AI trade proposals, compare team decisions, and manage supported broker accounts.",
       primaryHref: publicCatalog.websites.socraticTrade,
       primaryLabel: "Visit website",
       sourceHref: "https://github.com/Simple-With-Us/Socratic-Trade",
@@ -115,7 +115,7 @@ export const site = {
     {
       key: "dd",
       name: "DealDex",
-      blurb: "Compare Pokémon card listing prices on eBay and Mercari against TCGPlayer market values.",
+      blurb: "Compare Pokémon card asking prices on eBay and Mercari with available market references.",
       primaryHref: publicCatalog.websites.dealDex,
       primaryLabel: "Visit website",
       sourceHref: "https://github.com/Simple-With-Us/DealDex",
@@ -145,7 +145,7 @@ export const site = {
     {
       key: "hh",
       name: "HogHunter",
-      blurb: "Track Mac CPU and memory hogs now, past hour, and past 24 hours, with iPhone companion.",
+      blurb: "Find what is using CPU, memory, or disk on your Mac, and check in from your iPhone.",
       primaryHref: publicCatalog.pages.hogHunter,
       primaryLabel: "View app",
       sourceHref: "https://github.com/Simple-With-Us/HogHunter",

@@ -31,19 +31,27 @@ async function injectLato(page: Page) {
 }
 
 async function settlePage(page: Page) {
-  // App icons and social icons are loading="lazy", so they only fetch near
-  // the viewport.  Walk to the bottom to trigger every image, wait for them
-  // to finish, then return to the top before capturing.
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await page
-    .waitForFunction(
+  // Only settle images that can contribute to the full-page screenshot.
+  // Closed native disclosures and desktop-hidden mobile menus keep their
+  // lazy icons in the DOM, but those icons never need to load for this view.
+  const images = page.locator(
+    'img:visible:not(details:not([open]) > :not(summary) img):not(details:not([open]) > img)',
+  );
+  await images.evaluateAll((nodes) => {
+    for (const node of nodes) (node as HTMLImageElement).loading = 'eager';
+  });
+  await expect
+    .poll(
       () =>
-        Array.from(document.querySelectorAll('img')).every(
-          (i) => i.complete && i.naturalWidth > 0,
+        images.evaluateAll((nodes) =>
+          nodes.flatMap((node) => {
+            const img = node as HTMLImageElement;
+            return img.complete && img.naturalWidth > 0 ? [] : [img.currentSrc || img.src];
+          }),
         ),
-      { timeout: 20000 },
+      { timeout: 20000, message: 'Rendered images still pending or broken' },
     )
-    .catch(() => {});
+    .toEqual([]);
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 

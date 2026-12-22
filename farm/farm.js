@@ -250,6 +250,8 @@ addEventListener('scroll',()=>document.body.classList.toggle('read',phone()&&scr
 
 const F=D.facts,al=F.all,ps=(a,c)=>a.map(t=>'<p'+(c?' class="mut"':'')+'>'+rich(t)+'</p>').join('');
 const kpi=(v,lab,col)=>'<div class="kpi"><div class="big" style="color:'+col+'">'+v+'</div><div class="lab">'+lab+'</div></div>';
+// the state catalog lists its photos as CC0; a photo from anywhere else gets only its credit
+const cc0=o=>o.cr.includes('Texas Geographic Information Office')||o.cr.startsWith('Texas Orthoimagery')?'  It is in the public domain (CC0).':'';
 const credit=()=>OLD[photo]?'<p class="mut">The photo shown is from '+OLD[photo].name+'.  Photo: '+OLD[photo].cr+'.</p>':'';
 const areaTable=(A,z)=>'<table class="ar"><thead><tr><th>acres</th>'+[1,2,3,4,5,6].map(i=>'<th>'+i+'</th>').join('')+'<th>all</th></tr></thead><tbody>'+A.c.map((c,j)=>'<tr><td><span class="an">'+areaSw(c)+aName(yr,c)+'</span></td>'+A.a.map((r,i)=>'<td'+(i===6?' style="font-weight:600"':'')+'>'+r[j].toFixed(1)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 // from 2015 on, a photo's hardwood acres could be mistaken for today's
@@ -262,8 +264,8 @@ function sumPane(){let h='';const rd=RD[yr];
   +'<h2>How the Dead Pines Were Sorted</h2>'+ps(D.txt.sorted)+'<h2>How Far to Trust It</h2>'+ps(D.txt.trust)}
  else if(rd){const c=rc(yr,-1);h+='<p class="mut">December 2026 trees, as they read in '+rd.when+'</p>'+credit()+'<p>The map shows the '+fmt(al.dead)+' likely and possible dead pines of December 2026.  Each is colored by how its spot read in '+rd.when+'.  <b>This is not a count of trees standing then.</b></p><table><tbody>'+rd.cat.map(w=>'<tr><td><div class="lg" style="margin:0">'+swR(rd.w[w])+rd.w[w].name+'</div></td><td>'+fmt(c[w])+'</td></tr>').join('')+'</tbody></table><p style="margin-top:12px">'
   +(yr==='jan'?D.txt.jan:'Trees that read as green in February 2026 died or browned between then and December 2026.  A bare tree may be a hardwood, or a pine that was already dead.'+(photo==='feb'?'  '+YEARS.feb.why:''))+'</p><p class="mut">Software made these readings, and they can be wrong for a single tree.</p>'}
- else if(AREAS[yr]){const A=AREAS[yr];h+='<p class="mut">Tracts 1 to 6, '+YEARS[yr].name+'</p>'+(photo===yr?'':credit())+'<h2>Acres by Tract</h2>'+areaTable(A)+'<div style="margin-top:12px">'+hwNote(yr)+'</div><p>'+A.l+'</p><h2>How Far to Trust It</h2><p>'+A.m+'</p><p>'+rich(A.k)+'</p><p>Readings by eye were made by AI looking at the photo, not by a person.</p>'+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.  It is in the public domain (CC0).</p>':'')}
- else h+='<p class="mut">'+SHORT(yr)+'</p><p>There is no tree data for this date, so the map shows only the photo and the tract lines.</p><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.  It is in the public domain (CC0).</p>';
+ else if(AREAS[yr]){const A=AREAS[yr];h+='<p class="mut">Tracts 1 to 6, '+YEARS[yr].name+'</p>'+(photo===yr?'':credit())+'<h2>Acres by Tract</h2>'+areaTable(A)+'<div style="margin-top:12px">'+hwNote(yr)+'</div><p>'+A.l+'</p><h2>How Far to Trust It</h2><p>'+A.m+'</p><p>'+rich(A.k)+'</p><p>Readings by eye were made by AI looking at the photo, not by a person.</p>'+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.'+cc0(YEARS[yr].old)+'</p>':'')}
+ else h+='<p class="mut">'+SHORT(yr)+'</p><p>There is no tree data for this date, so the map shows only the photo and the tract lines.</p><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.'+cc0(YEARS[yr].old)+'</p>';
  $('p-sum').innerHTML=h+(yr==='dec'?'':'<button class="btn" id="b-2026">show the December 2026 dots</button>');const a=$('b-spots'),b=$('b-2026');if(a)a.onclick=()=>tab('spots');if(b)b.onclick=()=>{shown=true;ov=photo==='dec'?'':'dec';refresh();toMap()}}
 
 const shadesOf=()=>yr==='dec'?['den']:[];

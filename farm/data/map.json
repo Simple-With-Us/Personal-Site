@@ -1,0 +1,1627 @@
+{
+ "updated": "December 22, 2026",
+ "frame": {
+  "note": "x is meters east and y is meters south of the top left corner of the photos; latlon turns them into latitude and longitude",
+  "latlon": [
+   32.10983467948386,
+   1.2125735969258752e-07,
+   -9.018773207159284e-06,
+   -94.45997221327202,
+   1.0595305802441435e-05,
+   1.424538293001216e-07
+  ],
+  "square": 20
+ },
+ "order": [
+  "dec",
+  "feb",
+  "p2024b",
+  "p2024",
+  "p2022",
+  "jan",
+  "p2020",
+  "p2018b",
+  "p2018a",
+  "p2016",
+  "p2015",
+  "p2014",
+  "p2012",
+  "p2010",
+  "p2009",
+  "p2005",
+  "p2004",
+  "p1995",
+  "p1984",
+  "p1968",
+  "p1960",
+  "p1955",
+  "p1940"
+ ],
+ "tract_names": [
+  "Tract 1",
+  "Tract 2",
+  "Tract 3",
+  "Tract 4",
+  "Tract 5",
+  "Tract 6",
+  "Outside the tract lines",
+  "Seen in January 2022"
+ ],
+ "figures": {
+  "tracts": [
+   {
+    "n": "Tract 1",
+    "ac": 26.6,
+    "pine_ac": 2.6,
+    "live": 245,
+    "dead": 5,
+    "live_stand": 172,
+    "per_stand": null,
+    "spots": 0,
+    "w": [
+     0,
+     3,
+     2
+    ],
+    "likely": 0
+   },
+   {
+    "n": "Tract 2",
+    "ac": 88.4,
+    "pine_ac": 55.5,
+    "live": 11100,
+    "dead": 1101,
+    "live_stand": 10286,
+    "per_stand": 185,
+    "spots": 37,
+    "w": [
+     51,
+     878,
+     172
+    ],
+    "likely": 631
+   },
+   {
+    "n": "Tract 3",
+    "ac": 91.0,
+    "pine_ac": 56.5,
+    "live": 16656,
+    "dead": 1709,
+    "live_stand": 15515,
+    "per_stand": 275,
+    "spots": 86,
+    "w": [
+     172,
+     1395,
+     142
+    ],
+    "likely": 1326
+   },
+   {
+    "n": "Tract 4",
+    "ac": 90.6,
+    "pine_ac": 81.0,
+    "live": 18082,
+    "dead": 1161,
+    "live_stand": 17855,
+    "per_stand": 221,
+    "spots": 43,
+    "w": [
+     54,
+     906,
+     201
+    ],
+    "likely": 835
+   },
+   {
+    "n": "Tract 5",
+    "ac": 57.6,
+    "pine_ac": 15.9,
+    "live": 4960,
+    "dead": 280,
+    "live_stand": 3414,
+    "per_stand": 215,
+    "spots": 14,
+    "w": [
+     69,
+     133,
+     78
+    ],
+    "likely": 50
+   },
+   {
+    "n": "Tract 6",
+    "ac": 10.3,
+    "pine_ac": 0.2,
+    "live": 63,
+    "dead": 2,
+    "live_stand": 21,
+    "per_stand": null,
+    "spots": 0,
+    "w": [
+     0,
+     2,
+     0
+    ],
+    "likely": 0
+   }
+  ],
+  "all": {
+   "n": "All tracts",
+   "ac": 364.4,
+   "pine_ac": 211.6,
+   "live": 51106,
+   "dead": 4258,
+   "live_stand": 47263,
+   "per_stand": 223,
+   "spots": 180,
+   "likely": 2842
+  },
+  "in_spots": 2259,
+  "w": [
+   346,
+   3317,
+   595
+  ],
+  "flag": 20
+ },
+ "text": {
+  "dead": "Some of the possible dead pines are likely hardwoods in Fall color.",
+  "sorted": [
+   "We read 815 crowns by eye on photos from five dates.{{likely dead pines: 411|moved to hardwood: 61|not settled: 343}}The likely ones were green in two or more Winters and are red or bare now.",
+   "Another 2431 in Tracts 2, 3 and 4 were labeled likely dead pines as a group, because they were green in February 2026.  We checked 150 random ones on photos.{{likely dead pines: 142|not settled: 8|hardwood: 0}}Another evergreen such as cedar could pass too.",
+   "Readings by eye were made by AI looking at the photos, not by a person and not on the ground."
+  ],
+  "trust": [
+   "Trees were found by software on the photos.  Nobody has checked on the ground.",
+   "The live pine dots were checked in 210 small squares.{{dots on the map: 1209|first count by eye: 1200|second count by eye: 1002}}The first reader could see the dots and the second could not.",
+   "The first reader also looked for errors.{{missed pines: 149|extra dots: 99}}Missed pines include those marked as another tree, and extra dots include those that are not pines.  The two counts are too far apart to give a good estimate for the whole farm, so only the mapped count is shown."
+  ],
+  "hw": [
+   "These areas were mapped by software from Winter and Fall photos, then checked by eye on the photos.  This is what the map shows at 185 hardwood spots found by eye:{{hardwood: 156|pine: 9|can’t tell or open ground: 20}}",
+   "Hardwood in Tract 4 is all marked possible, because only 18 of 45 spots checked there were hardwood.  Hardwood areas in Tract 5 are mixed with single pines.  Evergreen shrubs and trees such as yaupon can pass as pine."
+  ],
+  "patch": {
+   "4": "Only 18 of 45 spots checked in Tract 4 were hardwood, so treat it as a maybe.",
+   "5": "Single pines can stand inside it."
+  },
+  "tract": {
+   "5": "We read 253 crowns here by eye on photos from five dates.{{moved to hardwood: 57|likely dead pines: 50|not settled: 146}}They are not a random sample, so that is not a share for the whole tract."
+  },
+  "clusters": "Clusters 149, 157 and 162 now have 4 trees, below the minimum of 5.",
+  "young": {
+   "3": "This spot was not green in January 2022.  Some pines in Tract 3 may have been too young to show then, so it may be a hardwood or a young pine."
+  },
+  "jan": "In January most hardwoods are bare and pines are green.  The owner says all pines outside Tract 3 were old enough to show by then.  There, not green can mean a hardwood, a pine already dead by then, or a poor match between photos.  In Tract 3 it can also mean a pine that was too young.  Green does not prove a dead pine."
+ },
+ "hardwood": {
+  "w": 2017,
+  "h": 1881,
+  "a": [
+   [
+    0.9,
+    0.1,
+    0.8
+   ],
+   [
+    12.8,
+    0.3,
+    6.0
+   ],
+   [
+    24.0,
+    0.2,
+    4.0
+   ],
+   [
+    0.0,
+    4.6,
+    10.9
+   ],
+   [
+    25.8,
+    0.3,
+    7.0
+   ],
+   [
+    3.5,
+    0.2,
+    1.1
+   ],
+   [
+    67.0,
+    5.6,
+    29.8
+   ]
+  ]
+ },
+ "older_photos": [
+  {
+   "id": "p2024b",
+   "name": "August 2024",
+   "when": "It was taken on August 18, 2024.",
+   "cr": "USDA Farm Service Agency",
+   "px": "2 ft",
+   "z": 504,
+   "fc": 0
+  },
+  {
+   "id": "p2024",
+   "name": "Early 2024",
+   "when": "It was taken between January 20 and March 16, 2024.",
+   "cr": "East Texas Council of Governments, from the Texas Geographic Information Office",
+   "px": "6 inches",
+   "z": 336,
+   "fc": 0
+  },
+  {
+   "id": "p2022",
+   "name": "September 2022",
+   "when": "It was taken on September 15, 2022.",
+   "cr": "USDA National Agriculture Imagery Program, from the Texas Geographic Information Office",
+   "px": "2 ft",
+   "z": 504,
+   "fc": 0
+  },
+  {
+   "id": "p2020",
+   "name": "September 2020",
+   "when": "It was taken on September 30, 2020.",
+   "cr": "USDA National Agriculture Imagery Program, from the Texas Geographic Information Office",
+   "px": "2 ft",
+   "z": 504,
+   "fc": 0
+  },
+  {
+   "id": "p2018b",
+   "name": "November 2018",
+   "when": "It was taken on November 22, 2018.",
+   "cr": "USDA National Agriculture Imagery Program, from the Texas Geographic Information Office",
+   "px": "2 ft",
+   "z": 504,
+   "fc": 0
+  },
+  {
+   "id": "p2018a",
+   "name": "January 2018",
+   "when": "It was taken in January 2018.",
+   "cr": "Surdex Corporation, from the Texas Geographic Information Office",
+   "px": "6 inches",
+   "z": 336,
+   "fc": 0
+  },
+  {
+   "id": "p2016",
+   "name": "October 2016",
+   "when": "It was taken on October 8, 2016.",
+   "cr": "USDA National Agriculture Imagery Program, from the Texas Geographic Information Office",
+   "px": "3 ft",
+   "z": 0,
+   "fc": 0
+  },
+  {
+   "id": "p2015",
+   "name": "January 2015",
+   "when": "It was taken on January 5, 2015.",
+   "cr": "Texas Orthoimagery Program, Texas Geographic Information Office",
+   "px": "20 inches",
+   "z": 504,
+   "fc": 0
+  },
+  {
+   "id": "p2014",
+   "name": "Aug–Sept 2014",
+   "when": "It was taken on August 24 and September 24, 2014.",
+   "cr": "USDA National Agriculture Imagery Program, from the Texas Geographic Information Office",
+   "px": "3 ft",
+   "z": 0,
+   "fc": 0
+  },
+  {
+   "id": "p2012",
+   "name": "July 2012",
+   "when": "It was taken on July 29 and 30, 2012.",
+   "cr": "USDA National Agriculture Imagery Program, from the Texas Geographic Information Office",
+   "px": "3 ft",
+   "z": 0,
+   "fc": 0
+  },
+  {
+   "id": "p2010",
+   "name": "August 2010",
+   "when": "The state lists it as August 27, 2010.",
+   "cr": "USDA National Agriculture Imagery Program, from the Texas Geographic Information Office",
+   "px": "3 ft",
+   "z": 0,
+   "fc": 0
+  },
+  {
+   "id": "p2009",
+   "name": "January 2009",
+   "when": "It was taken on January 15, 2009.",
+   "cr": "Texas Orthoimagery Program, Texas Geographic Information Office",
+   "px": "20 inches",
+   "z": 504,
+   "fc": 0
+  },
+  {
+   "id": "p2005",
+   "name": "July 2005",
+   "when": "The state lists it as July 30, 2005.  It looks soft up close.",
+   "cr": "USDA Farm Service Agency, Aerial Photography Field Office",
+   "px": "7 ft",
+   "z": 0,
+   "fc": 0
+  },
+  {
+   "id": "p2004",
+   "name": "Sept 2004",
+   "when": "The state lists it as September 1, 2004.",
+   "cr": "USDA National Agriculture Imagery Program, from the Texas Geographic Information Office",
+   "px": "3 ft",
+   "z": 0,
+   "fc": 1
+  },
+  {
+   "id": "p1995",
+   "name": "Early 1995",
+   "when": "It was taken on February 5 and March 8, 1995.",
+   "cr": "Texas Orthoimagery Program, Texas Geographic Information Office",
+   "px": "3 ft",
+   "z": 0,
+   "fc": 1
+  },
+  {
+   "id": "p1984",
+   "name": "March 1984",
+   "when": "It was taken on March 7, 1984.",
+   "cr": "USGS National High Altitude Photography, from the Texas Geographic Information Office",
+   "px": "2.5 ft",
+   "z": 0,
+   "fc": 1
+  },
+  {
+   "id": "p1968",
+   "name": "1968",
+   "when": "The state lists it as December 13, 1968.  It is pieced together from old black and white prints, and the black strips are gaps between them.  It lines up with the newer photos to ~16 ft.",
+   "cr": "USDA photo index sheets, from the Texas Geographic Information Office",
+   "px": "3 ft",
+   "z": 0,
+   "fc": 0
+  },
+  {
+   "id": "p1960",
+   "name": "1960",
+   "when": "The state lists it as February 13, 1960.  It is pieced together from old black and white prints, and the black strips are gaps between them.  It lines up with the newer photos to ~16 ft.",
+   "cr": "USDA photo index sheets, from the Texas Geographic Information Office",
+   "px": "3 ft",
+   "z": 0,
+   "fc": 0
+  },
+  {
+   "id": "p1955",
+   "name": "1955",
+   "when": "The state lists it as 1955, with no day.  It is pieced together from old black and white prints, and the black strips are gaps between them.  It lines up with the newer photos to ~16 ft.",
+   "cr": "USDA photo index sheets, from the Texas Geographic Information Office",
+   "px": "3 ft",
+   "z": 0,
+   "fc": 0
+  },
+  {
+   "id": "p1940",
+   "name": "1940",
+   "when": "The state lists it as February 7, 1940.  It is pieced together from old black and white prints, and the black strips are gaps between them.  It lines up with the newer photos to ~33 ft.",
+   "cr": "USDA photo index sheets, from the Texas Geographic Information Office",
+   "px": "3 ft",
+   "z": 0,
+   "fc": 0
+  }
+ ],
+ "older_areas": {
+  "p1940": {
+   "c": [
+    4,
+    5,
+    7
+   ],
+   "a": [
+    [
+     4.6,
+     22.0,
+     0.0
+    ],
+    [
+     47.9,
+     40.5,
+     0.0
+    ],
+    [
+     38.3,
+     36.6,
+     16.0
+    ],
+    [
+     40.5,
+     22.0,
+     28.1
+    ],
+    [
+     37.9,
+     19.7,
+     0.0
+    ],
+    [
+     10.3,
+     0.0,
+     0.0
+    ],
+    [
+     179.5,
+     140.8,
+     44.2
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo.  Patches under 0.05 acre are merged into their neighbors.",
+   "k": "Random spots were compared with a by-eye reading of the same photo.{{matched: 48 of 48|too unclear to read: 16}}Nothing was checked on the ground.",
+   "l": "Black and white, so pine and hardwood can’t be told apart; both show as trees.  ~44 acres can’t be read, mostly a gap between two strips of photos in Tracts 3 and 4.  Edges can be off by ~30 feet or more."
+  },
+  "p1955": {
+   "c": [
+    4,
+    5,
+    7
+   ],
+   "a": [
+    [
+     5.7,
+     20.9,
+     0.0
+    ],
+    [
+     50.8,
+     36.6,
+     0.9
+    ],
+    [
+     72.9,
+     18.1,
+     0.1
+    ],
+    [
+     62.8,
+     15.2,
+     12.6
+    ],
+    [
+     34.8,
+     1.7,
+     21.1
+    ],
+    [
+     10.2,
+     0.0,
+     0.1
+    ],
+    [
+     237.2,
+     92.5,
+     34.7
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo.  Patches under 0.05 acre are merged into their neighbors.",
+   "k": "Random spots were compared with a by-eye reading of the same photo.{{matched: 41 of 41|too unclear to read: 23}}Nothing was checked on the ground.",
+   "l": "Black and white, so pine and hardwood can’t be told apart; both show as trees.  ~35 acres can’t be read because of gaps between photos and a printed label, mostly in Tracts 4 and 5.  Edges can be off by ~20 feet or more."
+  },
+  "p1960": {
+   "c": [
+    4,
+    5,
+    7
+   ],
+   "a": [
+    [
+     8.6,
+     17.8,
+     0.2
+    ],
+    [
+     41.7,
+     37.8,
+     8.9
+    ],
+    [
+     43.8,
+     39.4,
+     7.8
+    ],
+    [
+     70.5,
+     20.1,
+     0.0
+    ],
+    [
+     41.6,
+     13.7,
+     2.3
+    ],
+    [
+     10.3,
+     0.0,
+     0.0
+    ],
+    [
+     216.5,
+     128.8,
+     19.1
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo.  Patches under 0.05 acre are merged into their neighbors.",
+   "k": "Random spots were compared with a by-eye reading of the same photo.{{matched: 40 of 41|too unclear to read: 23}}Nothing was checked on the ground.",
+   "l": "Black and white, so pine and hardwood can’t be told apart; both show as trees.  ~19 acres can’t be read, mostly a gap between photos across Tracts 2, 3 and 5.  Low contrast makes brush and young trees hard to tell from pasture."
+  },
+  "p1968": {
+   "c": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "a": [
+    [
+     7.1,
+     19.4,
+     0.0,
+     0.0
+    ],
+    [
+     38.4,
+     49.5,
+     0.5,
+     0.0
+    ],
+    [
+     28.6,
+     56.1,
+     0.0,
+     6.3
+    ],
+    [
+     49.5,
+     41.1,
+     0.0,
+     0.0
+    ],
+    [
+     28.8,
+     24.6,
+     1.3,
+     2.9
+    ],
+    [
+     10.3,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     162.7,
+     190.7,
+     1.8,
+     9.2
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 50 of 50|too unclear to read: 14}}Nothing was checked on the ground.",
+   "l": "Black and white, so pine and hardwood can’t be told apart; both show as trees.  ~9 acres can’t be read where two photos meet.  Both pond outlines were drawn on the March 1984 photo and checked on this one."
+  },
+  "p1984": {
+   "c": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7
+   ],
+   "a": [
+    [
+     2.2,
+     0.4,
+     0.0,
+     22.6,
+     0.4,
+     1.0
+    ],
+    [
+     10.0,
+     3.4,
+     0.1,
+     72.3,
+     1.2,
+     1.5
+    ],
+    [
+     7.7,
+     11.7,
+     0.7,
+     69.0,
+     0.2,
+     1.8
+    ],
+    [
+     36.0,
+     2.1,
+     1.1,
+     48.9,
+     0.0,
+     2.5
+    ],
+    [
+     0.1,
+     12.5,
+     0.0,
+     43.1,
+     1.4,
+     0.4
+    ],
+    [
+     0.9,
+     8.6,
+     0.3,
+     0.1,
+     0.0,
+     0.4
+    ],
+    [
+     56.7,
+     38.7,
+     2.2,
+     256.0,
+     3.2,
+     7.7
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 53 of 57|too unclear to read: 7}}Nothing was checked on the ground.",
+   "l": "Lone trees in pasture are too small to mark."
+  },
+  "p1995": {
+   "c": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7
+   ],
+   "a": [
+    [
+     0.4,
+     5.8,
+     0.0,
+     20.0,
+     0.2,
+     0.1
+    ],
+    [
+     0.2,
+     15.9,
+     0.2,
+     70.7,
+     1.2,
+     0.1
+    ],
+    [
+     0.1,
+     31.1,
+     0.2,
+     59.1,
+     0.4,
+     0.1
+    ],
+    [
+     0.3,
+     6.3,
+     0.1,
+     82.9,
+     0.8,
+     0.2
+    ],
+    [
+     42.7,
+     6.3,
+     6.2,
+     0.2,
+     0.8,
+     1.3
+    ],
+    [
+     0.0,
+     10.2,
+     0.0,
+     0.1,
+     0.0,
+     0.0
+    ],
+    [
+     43.7,
+     75.8,
+     6.7,
+     233.0,
+     3.4,
+     1.8
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 50 of 52|too unclear to read: 12}}Nothing was checked on the ground.",
+   "l": "The cut-over ground in the north of Tract 3 could not be read by eye with confidence; it shows mostly as hardwood or cleared."
+  },
+  "p2004": {
+   "n": {
+    "1": "young planted pine"
+   },
+   "c": [
+    1,
+    4,
+    5,
+    6,
+    7
+   ],
+   "a": [
+    [
+     0.0,
+     10.9,
+     15.5,
+     0.0,
+     0.2
+    ],
+    [
+     42.5,
+     36.5,
+     8.0,
+     1.3,
+     0.1
+    ],
+    [
+     48.1,
+     38.1,
+     4.4,
+     0.4,
+     0.0
+    ],
+    [
+     70.3,
+     18.2,
+     0.9,
+     0.9,
+     0.4
+    ],
+    [
+     0.0,
+     56.7,
+     0.1,
+     0.8,
+     0.0
+    ],
+    [
+     0.0,
+     10.3,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     160.9,
+     170.6,
+     28.8,
+     3.4,
+     0.6
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 51 of 52|too unclear to read: 12}}Nothing was checked on the ground.",
+   "l": "Leaves were on, so only the young planted rows are marked as pine; older pine and hardwood both show as trees."
+  },
+  "p2005": {
+   "n": {
+    "1": "young planted pine"
+   },
+   "c": [
+    1,
+    4,
+    5,
+    6,
+    7
+   ],
+   "a": [
+    [
+     0.0,
+     4.3,
+     22.3,
+     0.0,
+     0.0
+    ],
+    [
+     41.1,
+     33.0,
+     12.7,
+     1.3,
+     0.3
+    ],
+    [
+     46.2,
+     37.3,
+     7.1,
+     0.4,
+     0.0
+    ],
+    [
+     78.9,
+     8.9,
+     1.7,
+     0.9,
+     0.2
+    ],
+    [
+     0.0,
+     56.2,
+     0.5,
+     0.8,
+     0.0
+    ],
+    [
+     0.0,
+     10.1,
+     0.1,
+     0.0,
+     0.1
+    ],
+    [
+     166.2,
+     149.8,
+     44.4,
+     3.4,
+     0.6
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the last hand corrections.{{matched: 54 of 55|too unclear to read: 9}}Nothing was checked on the ground.",
+   "l": "Taken July 30, 2005 with leaves on and 2 m pixels, so only the young planted rows are marked as pine; older pine and hardwood both show as trees.  Some ponds are low or green, but show at full size."
+  },
+  "p2009": {
+   "c": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7
+   ],
+   "a": [
+    [
+     3.2,
+     2.4,
+     0.6,
+     19.0,
+     0.3,
+     1.1
+    ],
+    [
+     64.4,
+     3.5,
+     2.0,
+     15.2,
+     1.8,
+     1.4
+    ],
+    [
+     71.8,
+     6.2,
+     2.6,
+     9.0,
+     0.2,
+     1.2
+    ],
+    [
+     81.6,
+     0.4,
+     1.0,
+     6.3,
+     0.6,
+     0.7
+    ],
+    [
+     44.4,
+     3.2,
+     8.2,
+     0.3,
+     0.8,
+     0.6
+    ],
+    [
+     0.0,
+     8.7,
+     0.4,
+     1.2,
+     0.0,
+     0.1
+    ],
+    [
+     265.3,
+     24.5,
+     14.8,
+     51.1,
+     3.7,
+     5.0
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 55 of 61|too unclear to read: 3}}Nothing was checked on the ground.",
+   "l": "Small hardwood patches inside dense pine can be missed."
+  },
+  "p2010": {
+   "c": [
+    4,
+    5,
+    6
+   ],
+   "a": [
+    [
+     5.2,
+     21.1,
+     0.2
+    ],
+    [
+     71.6,
+     15.1,
+     1.6
+    ],
+    [
+     81.3,
+     9.5,
+     0.2
+    ],
+    [
+     80.7,
+     9.3,
+     0.6
+    ],
+    [
+     56.3,
+     0.5,
+     0.8
+    ],
+    [
+     9.9,
+     0.4,
+     0.0
+    ],
+    [
+     304.9,
+     56.0,
+     3.4
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 54 of 54|too unclear to read: 10}}Nothing was checked on the ground.",
+   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees."
+  },
+  "p2012": {
+   "c": [
+    4,
+    5,
+    6
+   ],
+   "a": [
+    [
+     5.6,
+     20.7,
+     0.2
+    ],
+    [
+     74.6,
+     12.2,
+     1.6
+    ],
+    [
+     84.0,
+     6.8,
+     0.2
+    ],
+    [
+     83.1,
+     6.9,
+     0.6
+    ],
+    [
+     56.7,
+     0.1,
+     0.8
+    ],
+    [
+     10.3,
+     0.0,
+     0.0
+    ],
+    [
+     314.3,
+     46.7,
+     3.4
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 57 of 58|too unclear to read: 6}}Nothing was checked on the ground.",
+   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees.  Some narrow roads are hidden by the trees."
+  },
+  "p2014": {
+   "c": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "a": [
+    [
+     1.2,
+     6.3,
+     18.9,
+     0.1,
+     0.0
+    ],
+    [
+     5.0,
+     69.3,
+     12.5,
+     1.6,
+     0.0
+    ],
+    [
+     4.2,
+     79.8,
+     6.7,
+     0.2,
+     0.1
+    ],
+    [
+     9.5,
+     72.5,
+     7.6,
+     0.9,
+     0.1
+    ],
+    [
+     28.6,
+     17.3,
+     10.9,
+     0.8,
+     0.0
+    ],
+    [
+     2.4,
+     6.7,
+     1.3,
+     0.0,
+     0.0
+    ],
+    [
+     50.9,
+     251.8,
+     57.9,
+     3.6,
+     0.2
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 47 of 51|too unclear to read: 13}}Nothing was checked on the ground.",
+   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees.  Mixed trees here means thinned or scattered trees."
+  },
+  "p2015": {
+   "c": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7
+   ],
+   "a": [
+    [
+     2.9,
+     2.8,
+     1.3,
+     17.8,
+     0.3,
+     1.5
+    ],
+    [
+     55.8,
+     5.5,
+     10.6,
+     12.2,
+     1.8,
+     2.5
+    ],
+    [
+     68.1,
+     2.1,
+     11.3,
+     7.3,
+     0.2,
+     2.0
+    ],
+    [
+     81.6,
+     0.6,
+     1.6,
+     3.8,
+     0.6,
+     2.4
+    ],
+    [
+     0.4,
+     6.4,
+     48.0,
+     0.8,
+     0.8,
+     1.1
+    ],
+    [
+     0.1,
+     5.9,
+     3.7,
+     0.6,
+     0.0,
+     0.0
+    ],
+    [
+     208.8,
+     23.4,
+     76.4,
+     42.6,
+     3.7,
+     9.5
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 52 of 62|too unclear to read: 2}}Nothing was checked on the ground.",
+   "l": "Mixed trees and pine are the hardest to tell apart.  Tract 5 was heavily thinned between July 2012 and August 2014, so its scattered pines over brush count as mixed trees, not pine."
+  },
+  "p2016": {
+   "c": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "a": [
+    [
+     0.1,
+     7.7,
+     18.4,
+     0.3,
+     0.1
+    ],
+    [
+     0.1,
+     74.7,
+     12.0,
+     1.6,
+     0.0
+    ],
+    [
+     1.2,
+     25.8,
+     63.9,
+     0.2,
+     0.0
+    ],
+    [
+     0.3,
+     82.1,
+     7.7,
+     0.6,
+     0.0
+    ],
+    [
+     26.8,
+     25.3,
+     4.6,
+     0.8,
+     0.0
+    ],
+    [
+     0.0,
+     8.8,
+     1.5,
+     0.0,
+     0.0
+    ],
+    [
+     28.4,
+     224.3,
+     108.1,
+     3.5,
+     0.1
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 53 of 53|too unclear to read: 11}}Nothing was checked on the ground.",
+   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees."
+  },
+  "p2018a": {
+   "c": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7
+   ],
+   "a": [
+    [
+     1.9,
+     0.8,
+     1.1,
+     21.3,
+     0.3,
+     1.2
+    ],
+    [
+     55.1,
+     5.0,
+     10.4,
+     15.6,
+     1.8,
+     0.5
+    ],
+    [
+     3.0,
+     12.1,
+     9.1,
+     65.9,
+     0.2,
+     0.8
+    ],
+    [
+     79.2,
+     0.1,
+     1.6,
+     8.5,
+     0.6,
+     0.6
+    ],
+    [
+     3.2,
+     3.7,
+     45.8,
+     3.4,
+     0.9,
+     0.5
+    ],
+    [
+     0.3,
+     7.2,
+     0.7,
+     2.0,
+     0.0,
+     0.2
+    ],
+    [
+     142.6,
+     28.9,
+     68.6,
+     116.7,
+     3.7,
+     3.9
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 52 of 60|too unclear to read: 4}}Nothing was checked on the ground.",
+   "l": "Tract 3 was cleared and newly planted, so its young rows count as cleared or open.  Tract 5’s thinned, scattered pines count as mixed trees, not pine."
+  },
+  "p2018b": {
+   "c": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "a": [
+    [
+     0.1,
+     6.4,
+     19.8,
+     0.3,
+     0.0
+    ],
+    [
+     0.5,
+     71.2,
+     14.9,
+     1.6,
+     0.1
+    ],
+    [
+     2.7,
+     28.1,
+     59.5,
+     0.2,
+     0.5
+    ],
+    [
+     0.0,
+     82.7,
+     7.3,
+     0.6,
+     0.0
+    ],
+    [
+     24.1,
+     29.7,
+     2.4,
+     0.8,
+     0.6
+    ],
+    [
+     3.6,
+     4.2,
+     2.5,
+     0.0,
+     0.0
+    ],
+    [
+     31.0,
+     222.3,
+     106.5,
+     3.5,
+     1.2
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 47 of 51|too unclear to read: 13}}Nothing was checked on the ground.",
+   "l": "Leaves were still on many trees, so pine and hardwood are not separated.  Tract 3’s year-old planted rows count as cleared or open."
+  },
+  "p2020": {
+   "n": {
+    "1": "young planted pine"
+   },
+   "c": [
+    1,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "a": [
+    [
+     0.0,
+     0.2,
+     5.5,
+     20.7,
+     0.1,
+     0.1
+    ],
+    [
+     0.0,
+     0.5,
+     71.2,
+     14.3,
+     1.6,
+     0.8
+    ],
+    [
+     49.5,
+     6.9,
+     27.9,
+     4.9,
+     0.2,
+     1.6
+    ],
+    [
+     0.0,
+     0.7,
+     80.9,
+     8.1,
+     0.6,
+     0.3
+    ],
+    [
+     0.0,
+     22.8,
+     32.3,
+     0.1,
+     0.8,
+     1.5
+    ],
+    [
+     0.0,
+     5.2,
+     3.3,
+     1.8,
+     0.0,
+     0.0
+    ],
+    [
+     49.5,
+     36.3,
+     221.0,
+     50.0,
+     3.3,
+     4.3
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 50 of 51|too unclear to read: 13}}Nothing was checked on the ground.",
+   "l": "Leaves were on, so only Tract 3’s young planted rows are marked as pine; older pine and hardwood both show as trees."
+  },
+  "p2022": {
+   "c": [
+    4,
+    5,
+    6
+   ],
+   "a": [
+    [
+     5.7,
+     20.8,
+     0.1
+    ],
+    [
+     72.5,
+     14.2,
+     1.6
+    ],
+    [
+     85.6,
+     5.2,
+     0.2
+    ],
+    [
+     81.3,
+     8.7,
+     0.6
+    ],
+    [
+     50.3,
+     6.4,
+     0.8
+    ],
+    [
+     4.9,
+     5.4,
+     0.0
+    ],
+    [
+     300.4,
+     60.7,
+     3.3
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 54 of 54|too unclear to read: 10}}Nothing was checked on the ground.",
+   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees.  Tract 3’s planted rows had closed in and also show as trees."
+  },
+  "p2024": {
+   "c": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7
+   ],
+   "a": [
+    [
+     2.0,
+     1.4,
+     1.2,
+     19.9,
+     0.3,
+     1.8
+    ],
+    [
+     59.2,
+     5.3,
+     6.6,
+     13.4,
+     1.8,
+     2.1
+    ],
+    [
+     60.7,
+     13.4,
+     9.4,
+     6.3,
+     0.2,
+     1.0
+    ],
+    [
+     78.2,
+     0.3,
+     1.3,
+     8.6,
+     0.6,
+     1.5
+    ],
+    [
+     10.1,
+     20.5,
+     20.1,
+     5.2,
+     0.8,
+     0.8
+    ],
+    [
+     0.0,
+     8.2,
+     0.0,
+     2.1,
+     0.0,
+     0.1
+    ],
+    [
+     210.2,
+     49.0,
+     38.7,
+     55.5,
+     3.7,
+     7.2
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Lanes and roads were traced by hand from the two 2024 photos, because the computer merges narrow openings into the trees beside them.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 47 of 56|too unclear to read: 8}}Nothing was checked on the ground.",
+   "l": "Hardwood and mixed trees were sometimes marked as pine."
+  },
+  "p2024b": {
+   "c": [
+    4,
+    5,
+    6
+   ],
+   "a": [
+    [
+     7.7,
+     18.6,
+     0.3
+    ],
+    [
+     72.5,
+     14.1,
+     1.8
+    ],
+    [
+     84.4,
+     6.4,
+     0.2
+    ],
+    [
+     80.8,
+     9.2,
+     0.6
+    ],
+    [
+     50.7,
+     6.1,
+     0.8
+    ],
+    [
+     8.0,
+     2.3,
+     0.0
+    ],
+    [
+     304.0,
+     56.6,
+     3.7
+    ]
+   ],
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Lanes and roads were traced by hand from the two 2024 photos, because the computer merges narrow openings into the trees beside them.",
+   "k": "Random spots were compared with a by-eye reading of the same photo.{{matched: 50 of 50|too unclear to read: 14}}42 of the 50 spots were trees and 8 were open ground.  Nothing was checked on the ground.",
+   "l": "Taken August 18, 2024 with leaves on, so pine and hardwood both show as trees; the early 2024 photo separates them.  Some lanes are partly under tree shade, and one in Tract 2 is hidden by trees and follows its route in January 2015.  Lane widths are approximate."
+  }
+ }
+}

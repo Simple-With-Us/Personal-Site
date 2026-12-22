@@ -1,6 +1,16 @@
-# Only the page code belongs in this public repository.
+# This public repository holds the page code and the data the page shows.  No photos and no working files.
 *
 !.gitignore
 !README.md
 !index.html
 !farm.js
+!pack.py
+!data/
+!data/README.md
+!data/*.json
+!data/pine-squares.csv
+!data/hardwood.png
+!data/trees/
+!data/trees/*.csv
+!data/older/
+!data/older/p*.png

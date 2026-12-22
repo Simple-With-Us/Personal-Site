@@ -479,7 +479,7 @@
     ],
     [
      50.8,
-     36.6,
+     36.7,
      0.9
     ],
     [
@@ -493,8 +493,8 @@
      12.6
     ],
     [
-     34.8,
-     1.7,
+     34.2,
+     2.3,
      21.1
     ],
     [
@@ -503,14 +503,14 @@
      0.1
     ],
     [
-     237.2,
-     92.5,
+     236.5,
+     93.1,
      34.7
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo.  Patches under 0.05 acre are merged into their neighbors.",
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo.  Patches under 0.05 acre are merged into their neighbors.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
    "k": "Random spots were compared with a by-eye reading of the same photo.{{matched: 41 of 41|too unclear to read: 23}}Nothing was checked on the ground.",
-   "l": "Black and white, so pine and hardwood can’t be told apart; both show as trees.  ~35 acres can’t be read because of gaps between photos and a printed label, mostly in Tracts 4 and 5.  Edges can be off by ~20 feet or more."
+   "l": "Black and white, so pine and hardwood can’t be told apart; both show as trees.  ~35 acres can’t be read because of gaps between photos and a printed label, mostly in Tracts 4 and 5.  Edges can be off by ~20 feet or more.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p1960": {
    "c": [
@@ -525,23 +525,23 @@
      0.2
     ],
     [
-     41.7,
-     37.8,
+     41.6,
+     37.9,
      8.9
     ],
     [
-     43.8,
-     39.4,
+     43.7,
+     39.5,
      7.8
     ],
     [
-     70.5,
-     20.1,
+     70.3,
+     20.3,
      0.0
     ],
     [
-     41.6,
-     13.7,
+     40.8,
+     14.5,
      2.3
     ],
     [
@@ -550,14 +550,14 @@
      0.0
     ],
     [
-     216.5,
-     128.8,
+     215.4,
+     129.9,
      19.1
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo.  Patches under 0.05 acre are merged into their neighbors.",
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo.  Patches under 0.05 acre are merged into their neighbors.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
    "k": "Random spots were compared with a by-eye reading of the same photo.{{matched: 40 of 41|too unclear to read: 23}}Nothing was checked on the ground.",
-   "l": "Black and white, so pine and hardwood can’t be told apart; both show as trees.  ~19 acres can’t be read, mostly a gap between photos across Tracts 2, 3 and 5.  Low contrast makes brush and young trees hard to tell from pasture."
+   "l": "Black and white, so pine and hardwood can’t be told apart; both show as trees.  ~19 acres can’t be read, mostly a gap between photos across Tracts 2, 3 and 5.  Low contrast makes brush and young trees hard to tell from pasture.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p1968": {
    "c": [
@@ -610,9 +610,9 @@
      9.2
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
    "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 50 of 50|too unclear to read: 14}}Nothing was checked on the ground.",
-   "l": "Black and white, so pine and hardwood can’t be told apart; both show as trees.  ~9 acres can’t be read where two photos meet.  Both pond outlines were drawn on the March 1984 photo and checked on this one."
+   "l": "Black and white, so pine and hardwood can’t be told apart; both show as trees.  ~9 acres can’t be read where two photos meet.  Both pond outlines were drawn on the March 1984 photo and checked on this one.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p1984": {
    "c": [
@@ -649,18 +649,18 @@
      1.8
     ],
     [
-     36.0,
+     35.9,
      2.1,
      1.1,
-     48.9,
+     49.0,
      0.0,
      2.5
     ],
     [
      0.1,
-     12.5,
+     12.4,
      0.0,
-     43.1,
+     43.2,
      1.4,
      0.4
     ],
@@ -674,16 +674,16 @@
     ],
     [
      56.7,
-     38.7,
+     38.5,
      2.2,
-     256.0,
+     256.3,
      3.2,
-     7.7
+     7.6
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
    "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 53 of 57|too unclear to read: 7}}Nothing was checked on the ground.",
-   "l": "Lone trees in pasture are too small to mark."
+   "l": "Lone trees in pasture are too small to mark.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p1995": {
    "c": [
@@ -713,9 +713,9 @@
     ],
     [
      0.1,
-     31.1,
+     31.0,
      0.2,
-     59.1,
+     59.2,
      0.4,
      0.1
     ],
@@ -728,12 +728,12 @@
      0.2
     ],
     [
-     42.7,
-     6.3,
-     6.2,
-     0.2,
+     42.2,
+     5.9,
+     6.0,
+     1.6,
      0.8,
-     1.3
+     1.1
     ],
     [
      0.0,
@@ -744,17 +744,17 @@
      0.0
     ],
     [
-     43.7,
-     75.8,
-     6.7,
-     233.0,
+     43.2,
+     75.2,
+     6.6,
+     234.4,
      3.4,
-     1.8
+     1.6
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
    "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 50 of 52|too unclear to read: 12}}Nothing was checked on the ground.",
-   "l": "The cut-over ground in the north of Tract 3 could not be read by eye with confidence; it shows mostly as hardwood or cleared."
+   "l": "The cut-over ground in the north of Tract 3 could not be read by eye with confidence; it shows mostly as hardwood or cleared.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p2004": {
    "n": {
@@ -776,30 +776,30 @@
      0.2
     ],
     [
-     42.5,
-     36.5,
-     8.0,
+     41.8,
+     35.7,
+     9.5,
      1.3,
-     0.1
+     0.0
     ],
     [
-     48.1,
-     38.1,
-     4.4,
+     46.6,
+     37.4,
+     6.5,
      0.4,
      0.0
     ],
     [
-     70.3,
-     18.2,
+     69.0,
+     17.8,
+     2.6,
      0.9,
-     0.9,
-     0.4
+     0.2
     ],
     [
      0.0,
-     56.7,
-     0.1,
+     55.5,
+     1.2,
      0.8,
      0.0
     ],
@@ -811,16 +811,16 @@
      0.0
     ],
     [
-     160.9,
-     170.6,
-     28.8,
+     157.5,
+     167.7,
+     35.4,
      3.4,
-     0.6
+     0.4
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
-   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 51 of 52|too unclear to read: 12}}Nothing was checked on the ground.",
-   "l": "Leaves were on, so only the young planted rows are marked as pine; older pine and hardwood both show as trees."
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 51 of 52|too unclear to read: 12}}That was before the paths were traced.  Counting the paths, 49 of 52 matched, because some paths are shaded, covered by trees or a few feet off.  Nothing was checked on the ground.",
+   "l": "Leaves were on, so only the young planted rows are marked as pine; older pine and hardwood both show as trees.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p2005": {
    "n": {
@@ -842,30 +842,30 @@
      0.0
     ],
     [
-     41.1,
-     33.0,
-     12.7,
+     40.6,
+     32.5,
+     13.8,
      1.3,
-     0.3
+     0.2
     ],
     [
-     46.2,
-     37.3,
-     7.1,
+     44.8,
+     36.6,
+     9.1,
      0.4,
      0.0
     ],
     [
-     78.9,
-     8.9,
-     1.7,
+     77.6,
+     8.8,
+     3.1,
      0.9,
      0.2
     ],
     [
      0.0,
-     56.2,
-     0.5,
+     55.1,
+     1.6,
      0.8,
      0.0
     ],
@@ -877,16 +877,16 @@
      0.1
     ],
     [
-     166.2,
-     149.8,
-     44.4,
+     163.0,
+     147.4,
+     50.0,
      3.4,
-     0.6
+     0.5
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
    "k": "Random spots were compared with a by-eye reading of the same photo, before the last hand corrections.{{matched: 54 of 55|too unclear to read: 9}}Nothing was checked on the ground.",
-   "l": "Taken July 30, 2005 with leaves on and 2 m pixels, so only the young planted rows are marked as pine; older pine and hardwood both show as trees.  Some ponds are low or green, but show at full size."
+   "l": "Taken July 30, 2005 with leaves on and 2 m pixels, so only the young planted rows are marked as pine; older pine and hardwood both show as trees.  Some ponds are low or green, but show at full size.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p2009": {
    "c": [
@@ -907,35 +907,35 @@
      1.1
     ],
     [
-     64.4,
+     63.6,
      3.5,
      2.0,
-     15.2,
+     16.3,
      1.8,
-     1.4
-    ],
-    [
-     71.8,
-     6.2,
-     2.6,
-     9.0,
-     0.2,
      1.2
     ],
     [
-     81.6,
+     70.1,
+     6.0,
+     2.5,
+     11.3,
+     0.2,
+     0.9
+    ],
+    [
+     79.7,
      0.4,
-     1.0,
-     6.3,
+     0.9,
+     8.4,
      0.6,
      0.7
     ],
     [
-     44.4,
-     3.2,
-     8.2,
-     0.3,
-     0.8,
+     44.2,
+     3.1,
+     7.3,
+     1.4,
+     0.9,
      0.6
     ],
     [
@@ -947,17 +947,17 @@
      0.1
     ],
     [
-     265.3,
-     24.5,
-     14.8,
-     51.1,
+     260.8,
+     24.1,
+     13.6,
+     57.6,
      3.7,
-     5.0
+     4.5
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
    "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 55 of 61|too unclear to read: 3}}Nothing was checked on the ground.",
-   "l": "Small hardwood patches inside dense pine can be missed."
+   "l": "Small hardwood patches inside dense pine can be missed.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p2010": {
    "c": [
@@ -972,23 +972,23 @@
      0.2
     ],
     [
-     71.6,
-     15.1,
+     70.7,
+     16.1,
      1.6
     ],
     [
-     81.3,
-     9.5,
+     79.4,
+     11.3,
      0.2
     ],
     [
-     80.7,
-     9.3,
+     78.8,
+     11.2,
      0.6
     ],
     [
-     56.3,
-     0.5,
+     54.8,
+     1.9,
      0.8
     ],
     [
@@ -997,14 +997,14 @@
      0.0
     ],
     [
-     304.9,
-     56.0,
+     298.9,
+     62.1,
      3.4
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
-   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 54 of 54|too unclear to read: 10}}Nothing was checked on the ground.",
-   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees."
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 54 of 54|too unclear to read: 10}}That was before the paths were traced.  Counting the paths, 53 of 54 matched, because some paths are shaded, covered by trees or a few feet off.  Nothing was checked on the ground.",
+   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p2012": {
    "c": [
@@ -1019,39 +1019,39 @@
      0.2
     ],
     [
-     74.6,
-     12.2,
+     73.9,
+     12.9,
      1.6
     ],
     [
-     84.0,
-     6.8,
+     81.3,
+     9.5,
      0.2
     ],
     [
-     83.1,
-     6.9,
+     81.3,
+     8.7,
      0.6
     ],
     [
-     56.7,
-     0.1,
+     55.3,
+     1.5,
      0.8
     ],
     [
-     10.3,
-     0.0,
+     10.2,
+     0.1,
      0.0
     ],
     [
-     314.3,
-     46.7,
+     307.6,
+     53.4,
      3.4
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
    "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 57 of 58|too unclear to read: 6}}Nothing was checked on the ground.",
-   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees.  Some narrow roads are hidden by the trees."
+   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees.  Some narrow roads are hidden by the trees.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p2014": {
    "c": [
@@ -1067,33 +1067,33 @@
      6.3,
      18.9,
      0.1,
-     0.0
+     0.1
     ],
     [
-     5.0,
-     69.3,
-     12.5,
+     4.5,
+     68.9,
+     13.4,
      1.6,
      0.0
     ],
     [
-     4.2,
-     79.8,
-     6.7,
+     3.0,
+     77.5,
+     10.3,
      0.2,
-     0.1
+     0.0
     ],
     [
-     9.5,
-     72.5,
-     7.6,
+     7.7,
+     71.7,
+     10.3,
      0.9,
-     0.1
+     0.0
     ],
     [
-     28.6,
-     17.3,
-     10.9,
+     28.3,
+     17.2,
+     11.2,
      0.8,
      0.0
     ],
@@ -1105,16 +1105,16 @@
      0.0
     ],
     [
-     50.9,
-     251.8,
-     57.9,
+     47.1,
+     248.2,
+     65.4,
      3.6,
-     0.2
+     0.1
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
-   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 47 of 51|too unclear to read: 13}}Nothing was checked on the ground.",
-   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees.  Mixed trees here means thinned or scattered trees."
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 47 of 51|too unclear to read: 13}}That was before the paths were traced.  Counting the paths, 46 of 51 matched, because some paths are shaded, covered by trees or a few feet off.  Nothing was checked on the ground.",
+   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees.  Mixed trees here means thinned or scattered trees.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p2015": {
    "c": [
@@ -1135,36 +1135,36 @@
      1.5
     ],
     [
-     55.8,
-     5.5,
-     10.6,
-     12.2,
+     55.1,
+     5.4,
+     10.2,
+     13.6,
      1.8,
-     2.5
+     2.2
     ],
     [
-     68.1,
-     2.1,
+     65.6,
+     1.9,
+     10.9,
      11.3,
-     7.3,
      0.2,
-     2.0
+     1.0
     ],
     [
-     81.6,
+     79.1,
      0.6,
      1.6,
-     3.8,
+     6.9,
      0.6,
-     2.4
+     1.8
     ],
     [
      0.4,
-     6.4,
-     48.0,
+     6.0,
+     47.3,
+     2.0,
      0.8,
-     0.8,
-     1.1
+     1.0
     ],
     [
      0.1,
@@ -1175,17 +1175,17 @@
      0.0
     ],
     [
-     208.8,
-     23.4,
-     76.4,
-     42.6,
+     203.1,
+     22.7,
+     75.1,
+     52.3,
      3.7,
-     9.5
+     7.4
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
    "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 52 of 62|too unclear to read: 2}}Nothing was checked on the ground.",
-   "l": "Mixed trees and pine are the hardest to tell apart.  Tract 5 was heavily thinned between July 2012 and August 2014, so its scattered pines over brush count as mixed trees, not pine."
+   "l": "Mixed trees and pine are the hardest to tell apart.  Tract 5 was heavily thinned between July 2012 and August 2014, so its scattered pines over brush count as mixed trees, not pine.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p2016": {
    "c": [
@@ -1205,50 +1205,50 @@
     ],
     [
      0.1,
-     74.7,
-     12.0,
+     73.7,
+     13.0,
      1.6,
      0.0
     ],
     [
-     1.2,
-     25.8,
-     63.9,
+     1.1,
+     25.5,
+     64.2,
      0.2,
      0.0
     ],
     [
-     0.3,
-     82.1,
-     7.7,
+     0.0,
+     79.8,
+     10.3,
      0.6,
      0.0
     ],
     [
-     26.8,
-     25.3,
-     4.6,
+     26.5,
+     25.2,
+     5.0,
      0.8,
      0.0
     ],
     [
      0.0,
-     8.8,
-     1.5,
+     8.7,
+     1.6,
      0.0,
      0.0
     ],
     [
-     28.4,
-     224.3,
-     108.1,
+     27.9,
+     220.6,
+     112.4,
      3.5,
      0.1
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
-   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 53 of 53|too unclear to read: 11}}Nothing was checked on the ground.",
-   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees."
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 53 of 53|too unclear to read: 11}}That was before the paths were traced.  Counting the paths, 51 of 53 matched, because some paths are shaded, covered by trees or a few feet off.  Nothing was checked on the ground.",
+   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p2018a": {
    "c": [
@@ -1269,57 +1269,57 @@
      1.2
     ],
     [
-     55.1,
+     54.3,
      5.0,
-     10.4,
-     15.6,
+     10.2,
+     16.6,
      1.8,
      0.5
     ],
     [
-     3.0,
-     12.1,
-     9.1,
-     65.9,
+     2.9,
+     11.2,
+     8.8,
+     67.2,
      0.2,
-     0.8
+     0.7
     ],
     [
-     79.2,
+     76.9,
      0.1,
      1.6,
-     8.5,
+     10.9,
      0.6,
-     0.6
-    ],
-    [
-     3.2,
-     3.7,
-     45.8,
-     3.4,
-     0.9,
      0.5
     ],
     [
+     3.0,
+     3.6,
+     44.3,
+     5.4,
+     0.9,
+     0.4
+    ],
+    [
      0.3,
-     7.2,
+     6.9,
      0.7,
-     2.0,
+     2.2,
      0.0,
      0.2
     ],
     [
-     142.6,
-     28.9,
-     68.6,
-     116.7,
+     139.3,
+     27.6,
+     66.6,
+     123.6,
      3.7,
-     3.9
+     3.6
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
-   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 52 of 60|too unclear to read: 4}}Nothing was checked on the ground.",
-   "l": "Tract 3 was cleared and newly planted, so its young rows count as cleared or open.  Tract 5’s thinned, scattered pines count as mixed trees, not pine."
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 52 of 60|too unclear to read: 4}}That was before the paths were traced.  Counting the paths, 51 of 60 matched, because some paths are shaded, covered by trees or a few feet off.  Nothing was checked on the ground.",
+   "l": "Tract 3 was cleared and newly planted, so its young rows count as cleared or open.  Tract 5’s thinned, scattered pines count as mixed trees, not pine.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p2018b": {
    "c": [
@@ -1339,50 +1339,50 @@
     ],
     [
      0.5,
-     71.2,
-     14.9,
+     70.1,
+     16.1,
      1.6,
      0.1
     ],
     [
-     2.7,
-     28.1,
-     59.5,
+     2.6,
+     27.6,
+     60.2,
      0.2,
-     0.5
+     0.3
     ],
     [
      0.0,
-     82.7,
-     7.3,
+     80.4,
+     9.6,
      0.6,
      0.0
     ],
     [
-     24.1,
-     29.7,
-     2.4,
+     23.9,
+     28.6,
+     4.0,
      0.8,
-     0.6
+     0.3
     ],
     [
      3.6,
-     4.2,
-     2.5,
+     4.0,
+     2.8,
      0.0,
      0.0
     ],
     [
-     31.0,
-     222.3,
-     106.5,
+     30.7,
+     217.1,
+     112.4,
      3.5,
-     1.2
+     0.7
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
    "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 47 of 51|too unclear to read: 13}}Nothing was checked on the ground.",
-   "l": "Leaves were still on many trees, so pine and hardwood are not separated.  Tract 3’s year-old planted rows count as cleared or open."
+   "l": "Leaves were still on many trees, so pine and hardwood are not separated.  Tract 3’s year-old planted rows count as cleared or open.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p2020": {
    "n": {
@@ -1408,55 +1408,55 @@
     [
      0.0,
      0.5,
-     71.2,
-     14.3,
+     70.2,
+     15.5,
      1.6,
-     0.8
+     0.5
     ],
     [
-     49.5,
-     6.9,
-     27.9,
-     4.9,
+     48.8,
+     6.7,
+     27.2,
+     7.0,
      0.2,
-     1.6
+     1.0
     ],
     [
      0.0,
-     0.7,
-     80.9,
-     8.1,
+     0.4,
+     78.9,
+     10.5,
      0.6,
-     0.3
+     0.2
     ],
     [
      0.0,
-     22.8,
-     32.3,
-     0.1,
+     22.6,
+     31.5,
+     1.3,
      0.8,
-     1.5
+     1.3
     ],
     [
      0.0,
-     5.2,
+     5.0,
      3.3,
-     1.8,
+     2.0,
      0.0,
      0.0
     ],
     [
-     49.5,
-     36.3,
-     221.0,
-     50.0,
+     48.8,
+     35.5,
+     216.6,
+     57.1,
      3.3,
-     4.3
+     3.1
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
-   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 50 of 51|too unclear to read: 13}}Nothing was checked on the ground.",
-   "l": "Leaves were on, so only Tract 3’s young planted rows are marked as pine; older pine and hardwood both show as trees."
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
+   "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 50 of 51|too unclear to read: 13}}That was before the paths were traced.  Counting the paths, 49 of 51 matched, because some paths are shaded, covered by trees or a few feet off.  Nothing was checked on the ground.",
+   "l": "Leaves were on, so only Tract 3’s young planted rows are marked as pine; older pine and hardwood both show as trees.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p2022": {
    "c": [
@@ -1471,39 +1471,39 @@
      0.1
     ],
     [
-     72.5,
-     14.2,
+     72.0,
+     14.8,
      1.6
     ],
     [
-     85.6,
-     5.2,
+     83.3,
+     7.5,
      0.2
     ],
     [
-     81.3,
-     8.7,
+     78.8,
+     11.2,
      0.6
     ],
     [
-     50.3,
-     6.4,
+     48.7,
+     8.0,
      0.8
     ],
     [
-     4.9,
-     5.4,
+     4.8,
+     5.5,
      0.0
     ],
     [
-     300.4,
-     60.7,
+     293.3,
+     67.7,
      3.3
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.",
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand where they show on the photo, because the computer merges narrow openings into the trees beside them.",
    "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 54 of 54|too unclear to read: 10}}Nothing was checked on the ground.",
-   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees.  Tract 3’s planted rows had closed in and also show as trees."
+   "l": "Leaves were on, so pine and hardwood can’t be told apart; both show as trees.  Tract 3’s planted rows had closed in and also show as trees.  Path widths are approximate, and short stretches under trees were filled in."
   },
   "p2024": {
    "c": [
@@ -1572,9 +1572,9 @@
      7.2
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Lanes and roads were traced by hand from the two 2024 photos, because the computer merges narrow openings into the trees beside them.",
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand from the two 2024 photos, because the computer merges narrow openings into the trees beside them.",
    "k": "Random spots were compared with a by-eye reading of the same photo, before the hand corrections.{{matched: 47 of 56|too unclear to read: 8}}Nothing was checked on the ground.",
-   "l": "Hardwood and mixed trees were sometimes marked as pine."
+   "l": "Hardwood and mixed trees were sometimes marked as pine.  Path widths are approximate.  One path in Tract 2, west of the well pad, is mostly hidden by trees: it follows its route in January 2015, and its last ~260 feet to the pad is a guess."
   },
   "p2024b": {
    "c": [
@@ -1619,9 +1619,9 @@
      3.7
     ]
    ],
-   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Lanes and roads were traced by hand from the two 2024 photos, because the computer merges narrow openings into the trees beside them.",
+   "m": "Areas drawn by a computer trained on 128 spots labeled by eye on this photo, then corrected by hand where a second look showed mistakes.  Patches under 0.05 acre are merged into their neighbors.  Pond outlines were drawn by hand, some on a nearby date’s photo, so they show the full pond even when it is low, shaded or covered in green growth.  Paths and roads were then traced by hand from the two 2024 photos, because the computer merges narrow openings into the trees beside them.",
    "k": "Random spots were compared with a by-eye reading of the same photo.{{matched: 50 of 50|too unclear to read: 14}}42 of the 50 spots were trees and 8 were open ground.  Nothing was checked on the ground.",
-   "l": "Taken August 18, 2024 with leaves on, so pine and hardwood both show as trees; the early 2024 photo separates them.  Some lanes are partly under tree shade, and one in Tract 2 is hidden by trees and follows its route in January 2015.  Lane widths are approximate."
+   "l": "Taken August 18, 2024 with leaves on, so pine and hardwood both show as trees; the early 2024 photo separates them.  Some paths are partly under tree shade, and path widths are approximate.  One path in Tract 2, west of the well pad, is mostly hidden by trees: it follows its route in January 2015, and its last ~260 feet to the pad is a guess."
   }
  }
 }

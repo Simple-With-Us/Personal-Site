@@ -1,5 +1,6 @@
 # Status
 
+- 2026-12-21: Added the Tree Farm Analysis map page source in `farm/`, code only with no data.  See [the rollout note](docs/rollouts/2026-12-21-farm-map-source.md).
 - 2026-12-21: Refreshed the public portfolio app copy, links, and artwork while keeping the approved app roster. See [the rollout note](docs/rollouts/2026-12-21-public-portfolio-refresh.md).
 
 ## 2026-11-25 ZC — Fleet-Wide PR Title Header Rule ([OPS-1122](https://linear.app/simple-with-us/issue/OPS-1122))

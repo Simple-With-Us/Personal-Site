@@ -1,0 +1,6 @@
+# Only the page code belongs in this public repository.
+*
+!.gitignore
+!README.md
+!index.html
+!farm.js

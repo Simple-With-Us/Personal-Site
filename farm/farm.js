@@ -214,7 +214,7 @@ function paint(){
 const boxW=()=>$('ph').offsetWidth,boxH=()=>$('ph').offsetHeight;
 const side=()=>matchMedia('(max-height:500px)').matches;
 const phone=()=>matchMedia('(max-width:780px),(max-height:500px)').matches;
-function size(){W=map.clientWidth;Hh=map.clientHeight;if(photo)boxFit();const q=window.devicePixelRatio||1;cv.width=Math.round(W*q);cv.height=Math.round(Hh*q);draw()}
+function size(){W=map.clientWidth;Hh=map.clientHeight;map.classList.toggle('room',W>=1000);map.classList.toggle('slim',W<720);if(photo)boxFit();const q=window.devicePixelRatio||1;cv.width=Math.round(W*q);cv.height=Math.round(Hh*q);draw()}
 function fit(b,m){m=m==null?40:m;const L=phone()?(side()?boxW()+16:0):90,U=phone()?(side()?0:boxH()+14):90;s=Math.max(.12,Math.min(30,(W-L-m*2)/(b[2]-b[0]),(Hh-U-m*2)/(b[3]-b[1])));ox=L+(W-L)/2-(b[0]+b[2])/2*s;oy=U+(Hh-U)/2-(b[1]+b[3])/2*s;tip.style.display='none';draw()}
 function zoom(f,x,y){x=x==null?W/2:x;y=y==null?Hh/2:y;const z=Math.max(.12,Math.min(24,s*f));ox=x-(x-ox)*z/s;oy=y-(y-oy)*z/s;s=z;tip.style.display='none';draw()}
 const bb=r=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const v of r){if(v[0]<a)a=v[0];if(v[1]<b)b=v[1];if(v[0]>c)c=v[0];if(v[1]>d)d=v[1]}return[a,b,c,d]};

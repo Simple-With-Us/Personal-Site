@@ -79,8 +79,8 @@ canvas.meas{cursor:crosshair}
 .tr input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:#fff;border:2px solid #17694e;box-shadow:0 1px 3px #0005}.tr input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #17694e}
 .tr input:focus-visible{outline:2px solid #17694e;outline-offset:-4px;border-radius:8px}[hidden]{display:none!important}
 #tp{position:absolute;right:calc(var(--ir) + 54px);top:var(--it);width:330px;max-width:calc(100% - var(--il) - var(--ir) - 54px);max-height:calc(100% - 2*var(--in));overflow:auto;background:#fff;border-radius:12px;padding:13px 16px;box-shadow:0 4px 18px #0007;display:none;font-size:14px;z-index:4}#tp.on{display:block}
-/* a message stays clear of the open panel */
-#msg{z-index:5}@media(min-width:1280px) and (min-height:501px){#map:has(#tp.on) #msg{right:calc(var(--ir) + 396px)}}
+/* a message sits beside the open panel when the map itself is wide enough, and over it when not */
+#msg{z-index:5}@media(min-height:501px){#map.room:has(#tp.on) #msg{right:calc(var(--ir) + 396px)}}@media(min-width:781px) and (min-height:501px){#map.slim #msg{left:var(--il);right:calc(var(--ir) + 56px);top:calc(var(--it) + var(--ph,150px) + 12px)}}
 #tp h3{margin:0 0 2px;font-size:15.5px}#tp .tb+h3{margin-top:8px}#tp .tb{display:flex;gap:18px}#tp label.l{min-height:44px;padding:0}#tp .mut{margin:2px 0 4px}#tp .x{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--mut)}
 /* messages sit in the space between the date box and the buttons */
 #msg{position:absolute;left:calc(var(--il) + var(--pw,280px) + 12px);right:calc(var(--ir) + 56px);margin:0 auto;width:fit-content;top:var(--it);background:#1b1f1aee;color:#fff;border-radius:9px;padding:9px 13px;font-size:13.5px;display:none;max-width:430px;text-align:center}

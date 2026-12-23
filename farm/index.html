@@ -41,6 +41,11 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 .dot.x{position:relative}
 .dot.x:after{content:"";position:absolute;inset:-1px;background:linear-gradient(45deg,transparent 43%,#000 43%,#000 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,#000 43%,#000 57%,transparent 57%);border-radius:50%}
 .dot.hw{border-radius:4px;background-size:8px 8px;width:18px;height:18px}.lg .dot.hw{width:16px;height:16px}
+.dot.sv,.lg .dot.sv{border:0;border-radius:0;width:18px;height:18px;background-size:18px 18px}
+@media(max-width:359px){.pane .fg>span{white-space:normal}}
+.rg{font-size:12px;font-weight:400;white-space:nowrap}
+.kpis.est{grid-template-columns:1fr 1fr 1.4fr}
+@media(max-width:360px){.kpis.est{grid-template-columns:1fr 1fr}}
 .leg{display:flex;gap:0;margin:6px 0 2px}
 .leg span{flex:1;height:12px}
 .legl{display:flex;font-size:12px;color:var(--mut)}

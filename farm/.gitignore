@@ -14,6 +14,7 @@
 !data/trees/*.csv
 !data/older/
 !data/older/p*.png
+!data/older/s*.png
 !data/dots/
 !data/dots/p*.json
 !data/dots/jan.json

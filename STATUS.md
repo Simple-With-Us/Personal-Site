@@ -1,5 +1,6 @@
 # Status
 
+- 2026-12-23: The Tree Farm Analysis map gives live pines as likely trees with a range, shows which older pines still have a live crown, and goes back through the 1970s.  See [the rollout note](docs/rollouts/2026-12-23-farm-counts-and-survival.md).
 - 2026-12-22: The Tree Farm Analysis map has hillshade, contour lines and a translucency slider for each overlay.  See [the rollout note](docs/rollouts/2026-12-22-farm-topography.md).
 - 2026-12-22: The Tree Farm Analysis map notes which possible dead pines were probably green in February 2026, by color.  See [the rollout note](docs/rollouts/2026-12-22-farm-blur-note.md).
 - 2026-12-22: The Tree Farm Analysis map marks single trees on 15 older dates.  See [the rollout note](docs/rollouts/2026-12-22-farm-tree-dots.md).

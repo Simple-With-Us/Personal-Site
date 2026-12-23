@@ -1,4 +1,4 @@
-"""Pack data/ into farm-data.js, the one file the page loads, and copy the older areas to areas/.
+"""Pack data/ into farm-data.js, the one file the page loads, and copy the older areas to areas/ and the older tree dots to dots/.
 
     python3 pack.py OUT_FOLDER [PHOTOS.json]
 
@@ -42,7 +42,7 @@ def pack(photos=()):
         'tracts': [{'n': t['name'], 'x': t['x'], 'y': t['y'], 'r': t['outline']} for t in load('tracts.json')], 'spots': spots,
         'cells': {'x': b16([int(r['x']) for r in sq]), 'y': b16([int(r['y']) for r in sq]), 'l': b8([int(r['live']) for r in sq]), 'size': m['frame']['square']},
         'hw': {**m['hardwood'], 'd': base64.b64encode((HERE / 'hardwood.png').read_bytes()).decode()},
-        'old': m['older_photos'], 'areas': m['older_areas'],
+        'old': m['older_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'],
     }
 
 
@@ -52,3 +52,5 @@ if __name__ == '__main__':
     (out / 'areas').mkdir(parents=True, exist_ok=True)
     (out / 'farm-data.js').write_text('window.FARM_DATA=' + json.dumps(pack(photos), ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
     for p in (HERE / 'older').glob('*.png'): shutil.copy(p, out / 'areas' / p.name)
+    (out / 'dots').mkdir(exist_ok=True)
+    for p in (HERE / 'dots').glob('*.json'): shutil.copy(p, out / 'dots' / p.name)

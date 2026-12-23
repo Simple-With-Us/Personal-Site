@@ -17,5 +17,5 @@ Run on December 23, 2026 in Chrome, against a local build of this page and the l
 - `topotest.py http://localhost:8828/ https://farm.jays.services/` draws all 23 dates on both pages at two zoom levels, and six of the dates at four, then compares every pixel of the canvas.
   - 1375 x 820 (desktop): 58 of 58 pictures identical, 146 checks, 0 failed
   - 390 x 844 (phone): 58 of 58 pictures identical, 147 checks, 0 failed
-- `kodytest.py http://localhost:8828/` checks 13 window sizes from 320 x 568 to 1920 x 1080, with the side panel at its normal and wide sizes and in full screen.  Every slider and the reset button can be reached, messages stay readable and clear of the open panel and the note under the date box, and a drag is stored once.
-  - 114 checks, 0 failed
+- `kodytest.py http://localhost:8828/` checks 13 window sizes from 320 x 568 to 1920 x 1080, with the side panel at its normal and wide sizes and in full screen.  Every slider and the reset button can be reached, messages stay readable and clear of the open panel and the note under the date box, on phones too, and a drag is stored once.
+  - 146 checks, 0 failed

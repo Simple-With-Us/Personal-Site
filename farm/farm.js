@@ -296,6 +296,8 @@ function bindDates(r){r.querySelectorAll('input[data-s=show]').forEach(e=>e.onch
 function syncDates(){document.querySelectorAll('input[data-s=show]').forEach(e=>e.checked=shown);document.querySelectorAll('select[data-s=photo]').forEach(e=>e.value=photo);document.querySelectorAll('select[data-s=ov]').forEach(e=>{e.options[0].textContent=ov||HAS(photo)?'same as photo':'no overlay for this date';e.value=ov;e.classList.toggle('off',!HAS(yr))});boxFit()}
 // the box is as wide as the longer of the two picked dates
 function boxFit(){const m=document.createElement('canvas').getContext('2d');let w=0;for(const e of $('ph').querySelectorAll('select')){const c=getComputedStyle(e);m.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily;w=Math.max(w,m.measureText(e.selectedOptions[0].textContent).width+parseFloat(c.paddingLeft)+parseFloat(c.paddingRight)+4)}$('ph').style.setProperty('--sw',Math.ceil(w)+'px');map.style.setProperty('--pw',boxW()+'px');map.style.setProperty('--ph',boxH()+'px')}
+// the date box and the note under it, so a message can sit below both
+new ResizeObserver(()=>{const h=$('tl').offsetHeight;if(h)map.style.setProperty('--tl',h+'px')}).observe($('tl'));
 function setPhoto(id){prevPhoto=photo===id?'':photo;photo=id;tilesOf(id);refresh()}
 function refresh(){const was=yr;yr=ov||photo;if(shown&&AREAS[yr])oldLoad(yr);if(shown)dotLoad(yr);
  if(was!==yr){sel=-1;selDot=null;selSpot=-1;hwSel=null;card.style.display='none';tip.style.display='none';if(yr!=='dec')shade=''}

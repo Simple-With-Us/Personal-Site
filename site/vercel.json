@@ -7,6 +7,18 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "ignoreCommand": "bash vercel-ignore-hourly.sh",
+  "redirects": [
+    {
+      "source": "/activity",
+      "destination": "https://activity.jays.services/",
+      "permanent": false
+    },
+    {
+      "source": "/fleet-operations",
+      "destination": "https://simple-with-us.github.io/AI-Fleet-Coordinator/fleet-operations/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",

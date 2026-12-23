@@ -240,14 +240,23 @@ export function FleetActivity() {
             Recent activity
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-muted">
-            A public log of recent changes.
+            A public log of recent changes.{"\u00A0"} Fleet Operations shows how the coding agents
+            behind it work together.
           </p>
-          <a
-            href={site.fleet.html}
-            className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-link hover:underline"
-          >
-            View Full Activity Log
-          </a>
+          <div className="mt-2 flex flex-wrap gap-x-6">
+            <a
+              href={site.fleet.html}
+              className="inline-flex min-h-11 items-center text-sm font-medium text-link hover:underline"
+            >
+              View Full Activity Log
+            </a>
+            <a
+              href={site.fleet.operations}
+              className="inline-flex min-h-11 items-center text-sm font-medium text-link hover:underline"
+            >
+              See Fleet Operations
+            </a>
+          </div>
         </div>
 
         {q.isLoading ? (

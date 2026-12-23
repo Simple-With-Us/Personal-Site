@@ -21,6 +21,18 @@ Older photos come from `photos/`, older areas from `areas/` and single trees fro
 
 `.gitignore` in this folder keeps out everything else.
 
+## Topography
+
+The hillshade and contour lines come from `topo/hillshade.jpg` and `topo/contours.json`, kept with the photos outside this repository and fetched only when turned on.
+
+- Source: the U.S. Geological Survey 3D Elevation Program's 1 meter bare-ground elevation, made from lidar flown January 20 to March 1, 2017.  It is in the public domain.
+- Stated height accuracy, for 95% of check points: 4 inches on open ground and 6 inches under trees.  That supports lines 2 ft apart.
+- Position: the elevation was moved 4.1 m west and 5.1 m north onto the page's frame.  This is the same steady move the public photos need.  Nothing was bent to fit.
+- Hillshade: 1 m cells, slopes drawn 3 times as steep, lit from six sides with the most light from the northwest.
+- Contours: heights are smoothed over ~2 m first, and closed bumps under 80 square meters are left out.  Heights are feet above sea level (NAVD88).
+
+Each overlay has a translucency setting.  Only settings that differ from the defaults are kept, in the browser's own storage, and nothing is sent anywhere.
+
 ## Deploying
 
 This folder is outside `site/` and `start/`, so neither Vercel project serves it.  The page is hosted on its own and updated by hand after a farm pull request merges.

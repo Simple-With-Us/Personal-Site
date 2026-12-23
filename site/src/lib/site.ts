@@ -32,7 +32,7 @@ export const site = {
     "Studied medicine at UTHealth San Antonio School of Medicine and UTRGV, public health at UTHealth Houston and George Washington University, and biochemistry at Baylor University.",
   ],
   social: [
-    { id: "github", label: "GitHub", href: "https://github.com/jaywedgeworth22" },
+    { id: "github", label: "GitHub Profile", href: "https://github.com/jaywedgeworth22" },
     { id: "linkedin", label: "LinkedIn", href: "https://linkedin.com/in/JayWedgeworth" },
     {
       id: "doximity",
@@ -195,6 +195,8 @@ export const site = {
     fleet: "/app-icons/fleet.png",
   } as const,
   catalog: publicCatalog,
+  /** The Simple With Us organization.  The personal profile is in `social`. */
+  github: "https://github.com/Simple-With-Us",
   media: {
     sketchfab:
       "https://sketchfab.com/models/33cd23b2245b422e926b37d2172e3e4e/embed",
@@ -204,6 +206,8 @@ export const site = {
   },
   fleet: {
     html: "https://activity.jays.services/",
+    // The full address, because the short activity address drops the path.
+    operations: "https://simple-with-us.github.io/AI-Fleet-Coordinator/fleet-operations/",
     markdown: "https://simple-with-us.github.io/AI-Fleet-Coordinator/digest.md",
     icsDaily:
       "https://simple-with-us.github.io/AI-Fleet-Coordinator/calendar/daily-digest.ics",

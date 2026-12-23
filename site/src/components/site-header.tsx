@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import { site } from "@/lib/site";
 import { SocialIcon } from "@/components/social-icons";
 import { MorphingNavBrand } from "@/components/morphing-name";
@@ -11,7 +11,18 @@ const nav = [
   { href: "/#work", label: "Work" },
   { href: "/#apps", label: "Apps" },
   { href: site.fleet.html, label: "Activity" },
+  { href: site.fleet.operations, label: "Fleet Operations" },
 ] as const;
+
+// Simple With Us has its own menu item, so the social lists leave it out.
+const social = site.social.filter((s) => s.id !== "simplewithus");
+
+// The whole row needs 72rem.  Narrower screens get the menu button instead.
+const desktopItem =
+  "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 text-sm text-fg-muted transition-colors hover:bg-bg-subtle hover:text-fg";
+
+const mobileItem =
+  "flex min-h-11 items-center gap-2 px-3 text-base font-medium tracking-tight text-fg transition-colors hover:bg-bg-subtle";
 
 type OpenMenu = "none" | "links";
 
@@ -54,24 +65,34 @@ export function SiteHeader({ className }: { className?: string }) {
         className,
       )}
     >
-      <div className="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:min-h-[4.25rem] sm:gap-4 sm:px-6 sm:py-3.5">
+      <div className="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:min-h-[4.25rem] sm:gap-4 sm:px-6 sm:py-3.5 min-[72rem]:max-w-6xl">
         <MorphingNavBrand />
 
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1" ref={rootRef}>
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+          <nav className="hidden items-center min-[72rem]:flex" aria-label="Primary">
             {nav.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
-                className="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] px-2.5 text-sm text-fg-muted transition-colors hover:bg-bg-subtle hover:text-fg sm:px-3"
+                className={desktopItem}
               >
                 {item.label}
               </a>
             ))}
+            <span className="mx-1 h-5 w-px shrink-0 bg-border-strong" aria-hidden />
+            <a href={site.github} rel="noopener" className={desktopItem}>
+              <SocialIcon id="github" className="size-4" />
+              GitHub
+              <ArrowUpRight className="size-3 text-fg-subtle" aria-hidden />
+            </a>
+            <a href={site.catalog.root} rel="noopener" className={desktopItem}>
+              Simple With Us
+              <ArrowUpRight className="size-3 text-fg-subtle" aria-hidden />
+            </a>
           </nav>
 
           {/* Native disclosure works on the first tap even before hydration. */}
-          <details ref={mobileMenuRef} suppressHydrationWarning className="group relative md:hidden">
+          <details ref={mobileMenuRef} suppressHydrationWarning className="group relative min-[72rem]:hidden">
             <summary
               aria-label="Site menu"
               className="inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-[var(--radius-sm)] text-fg-muted transition-colors hover:bg-bg-subtle hover:text-fg group-open:bg-bg-subtle group-open:text-fg [&::-webkit-details-marker]:hidden"
@@ -87,14 +108,25 @@ export function SiteHeader({ className }: { className?: string }) {
                 <a
                   key={item.href}
                   href={item.href}
-                  className="flex min-h-11 items-center px-3 text-base font-medium tracking-tight text-fg transition-colors hover:bg-bg-subtle"
+                  className={mobileItem}
                   onClick={close}
                 >
                   {item.label}
                 </a>
               ))}
               <div className="my-1 border-t border-border" />
-              {site.social.map((s) => (
+              <a href={site.github} rel="noopener" className={mobileItem} onClick={close}>
+                <SocialIcon id="github" />
+                GitHub
+                <ArrowUpRight className="size-3.5 text-fg-subtle" aria-hidden />
+              </a>
+              <a href={site.catalog.root} rel="noopener" className={mobileItem} onClick={close}>
+                <SocialIcon id="simplewithus" />
+                Simple With Us
+                <ArrowUpRight className="size-3.5 text-fg-subtle" aria-hidden />
+              </a>
+              <div className="my-1 border-t border-border" />
+              {social.map((s) => (
                 <a
                   key={s.id}
                   href={s.href}
@@ -112,11 +144,11 @@ export function SiteHeader({ className }: { className?: string }) {
             </nav>
           </details>
 
-          <div className="relative hidden md:block">
+          <div className="relative hidden min-[72rem]:block">
             <button
               type="button"
               className={cn(
-                "inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-sm)] px-2.5 text-sm text-fg-muted transition-colors hover:bg-bg-subtle hover:text-fg sm:px-3",
+                desktopItem,
                 open === "links" && "bg-bg-subtle text-fg",
               )}
               aria-expanded={open === "links"}
@@ -141,7 +173,7 @@ export function SiteHeader({ className }: { className?: string }) {
                 aria-label="Social links"
                 className="absolute right-0 top-[calc(100%+0.35rem)] z-50 max-h-[calc(100dvh-4.5rem)] w-56 overflow-y-auto overscroll-contain rounded-[var(--radius-md)] border border-border bg-bg-elevated/95 py-1 shadow-[var(--shadow-soft)] backdrop-blur-sm"
               >
-                {site.social.map((s) => (
+                {social.map((s) => (
                   <a
                     key={s.id}
                     href={s.href}

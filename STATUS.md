@@ -6,6 +6,7 @@
 - 2026-12-22: Marked paths and roads on 17 older dates of the Tree Farm Analysis map.  See [the rollout note](docs/rollouts/2026-12-22-farm-older-paths.md).
 - 2026-12-22: Added the Tree Farm Analysis map data in `farm/data/`, only what the page shows and no photos.  See [the rollout note](docs/rollouts/2026-12-22-farm-map-data.md).
 - 2026-12-22: Fixed margins, tabs, headings and the date box on the Tree Farm Analysis map page in `farm/`.  See [the rollout note](docs/rollouts/2026-12-22-farm-map-layout.md).
+- 2026-12-22: The site menu adds Fleet Operations, GitHub and Simple With Us.  See [the rollout note](docs/rollouts/2026-12-22-fleet-operations-menu.md).
 - 2026-12-21: Added the Tree Farm Analysis map page source in `farm/`, code only with no data.  See [the rollout note](docs/rollouts/2026-12-21-farm-map-source.md).
 - 2026-12-21: Refreshed the public portfolio app copy, links, and artwork while keeping the approved app roster. See [the rollout note](docs/rollouts/2026-12-21-public-portfolio-refresh.md).
 

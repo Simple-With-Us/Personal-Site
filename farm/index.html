@@ -63,7 +63,7 @@ canvas.meas{cursor:crosshair}
 #card .x{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--mut)}
 #zc{position:absolute;right:var(--ir);top:var(--it);display:grid;gap:7px}
 #zc button{width:44px;height:44px;border:0;border-radius:8px;background:#fff;cursor:pointer;box-shadow:0 1px 5px #0005;font-size:22px;line-height:1;display:grid;place-items:center;color:var(--ink)}
-#zc button[aria-pressed=true]{background:#17694e;color:#fff}
+#zc button[aria-pressed=true],#zc button[aria-expanded=true]{background:#17694e;color:#fff}
 #zc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tl{position:absolute;left:var(--il);top:var(--it);max-width:calc(100% - var(--il) - var(--ir) - 54px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
 #ph{pointer-events:auto;background:#fff;border-radius:10px;box-shadow:0 1px 5px #0005;padding:4px 14px;max-width:100%}
@@ -72,6 +72,14 @@ canvas.meas{cursor:crosshair}
 #phn{color:#fff;font-size:12.5px;max-width:300px}#phn:not(:empty){background:#1b1f1ae6;border-radius:8px;padding:5px 10px}
 #sc{position:absolute;left:var(--il);bottom:var(--ib);background:#1b1f1ae6;color:#fff;border-radius:8px;padding:5px 10px 7px;font-size:12.5px;line-height:1.3;display:flex;gap:14px;align-items:flex-end;pointer-events:none}
 #sc i{display:block;height:4px;background:#fff;border-radius:1px;margin-top:3px}
+/* translucency: name, slider, value.  The slider is 44px tall to touch, and a sideways drag on it never scrolls. */
+.tr{display:grid;grid-template-columns:104px minmax(0,1fr) 42px;align-items:center;gap:8px;min-height:44px;font-size:14px}.tr output{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+.tr input{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+.tr input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#17694e var(--v,0%),#c3cabf var(--v,0%))}.tr input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#17694e var(--v,0%),#c3cabf var(--v,0%))}
+.tr input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:#fff;border:2px solid #17694e;box-shadow:0 1px 3px #0005}.tr input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #17694e}
+.tr input:focus-visible{outline:2px solid #17694e;outline-offset:-4px;border-radius:8px}[hidden]{display:none!important}
+#tp{position:absolute;right:calc(var(--ir) + 54px);top:var(--it);width:330px;max-width:calc(100% - var(--il) - var(--ir) - 54px);max-height:calc(100% - 2*var(--in));overflow:auto;background:#fff;border-radius:12px;padding:13px 16px;box-shadow:0 4px 18px #0007;display:none;font-size:14px;z-index:4}#tp.on{display:block}
+#tp h3{margin:0 0 2px;font-size:15.5px}#tp .tb+h3{margin-top:8px}#tp .tb{display:flex;gap:18px}#tp label.l{min-height:44px;padding:0}#tp .mut{margin:2px 0 4px}#tp .x{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--mut)}
 /* messages sit in the space between the date box and the buttons */
 #msg{position:absolute;left:calc(var(--il) + var(--pw,280px) + 12px);right:calc(var(--ir) + 56px);margin:0 auto;width:fit-content;top:var(--it);background:#1b1f1aee;color:#fff;border-radius:9px;padding:9px 13px;font-size:13.5px;display:none;max-width:430px;text-align:center}
 #msg button{font:inherit;font-size:13px;margin-left:8px;border:1px solid #fff8;background:none;color:#fff;border-radius:6px;padding:3px 12px;min-height:36px;cursor:pointer}
@@ -79,6 +87,7 @@ canvas.meas{cursor:crosshair}
 .lg{display:flex;gap:7px;align-items:center;margin-top:4px}.lg .dot{width:11px;height:11px}.hn{margin-top:7px;max-width:235px;font-size:12px;line-height:1.35;text-wrap:pretty;color:#4b544e}.pane .dt td,.pane .dt th{padding-left:3px;padding-right:3px}.dk{margin-top:8px}.dr{display:flex;flex-wrap:wrap;gap:3px 16px;margin-top:4px}.dr>span{display:flex;gap:7px;align-items:center;white-space:nowrap}.dr .dot{width:12px;height:12px}.dk .hn{margin-top:5px}
 #full{position:absolute;right:var(--ir);bottom:var(--ib);height:48px;padding:0 16px 0 12px;border:0;border-radius:24px;background:#17694e;color:#fff;font:600 15px/1 inherit;font-family:inherit;display:flex;align-items:center;gap:9px;cursor:pointer;box-shadow:0 2px 10px #0007;z-index:3}
 #full svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:781px) and (min-height:501px){#ml{max-height:calc(100% - var(--ph,130px) - 100px);overflow:auto}}
 /* On a wide screen the key sits at the bottom left, clear of the tracts, and moves right while a tree card is open there. */
 @media(min-width:781px) and (min-height:501px){#ml{right:auto;left:var(--il);bottom:64px}#map:has(#card[style*="block"]) #ml{left:auto;right:var(--ir);bottom:calc(var(--ib) + 60px)}}
 #tomap{display:none}
@@ -106,12 +115,14 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #ph label{font-size:14px;height:45px}#ph{padding:4px 12px}#ph label{font-size:13.5px;grid-template-columns:80px minmax(0,1fr);column-gap:2px}#ph select{font-size:16px;height:44px;padding:0 17px 0 6px}#phn{font-size:14px}
  #card{bottom:var(--ib);left:var(--il);right:var(--ir);width:auto;max-width:none;font-size:16px;z-index:4;padding:12px 14px}#card .fg{font-size:15px}#card .btn{font-size:15px;padding:0 11px;min-height:44px;margin-top:4px;display:inline-flex;align-items:center;vertical-align:top}
  #zc button:nth-child(1),#zc button:nth-child(2){display:none}
+ /* on phones the box takes the bottom of the map, and the dates step aside so some map still shows */
+ #tp{left:var(--il);right:var(--ir);top:auto;bottom:var(--ib);width:auto;max-width:none;max-height:calc(100% - 150px);padding:10px 14px;font-size:15px}#tp .btn{min-height:44px}#tp .mut{font-size:14px}.tr{font-size:15px;grid-template-columns:112px minmax(0,1fr) 44px}body:not(.full) #map:has(#tp.on) #tl{display:none}body:not(.full) #tp{max-height:calc(100% - 110px)}body.full #map:has(#tp.on) #ml{display:none}
  #ml{display:none}#sc{font-size:13px}#msg{left:var(--il);right:var(--ir);top:calc(var(--it) + var(--ph,150px) + 12px)}#msg button{min-height:44px;font-size:15px}label.l input{width:20px;height:20px}
  #tomap{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));height:52px;padding:0 20px 0 16px;border:0;border-radius:26px;background:#17694e;color:#fff;font:600 17px/1 inherit;font-family:inherit;box-shadow:0 3px 12px #0006;z-index:10;align-items:center;gap:8px;cursor:pointer}
  body.read:not(.full) #tomap{display:flex}
  body.full #ml{display:block;max-height:calc(100% - var(--ph,150px) - 210px);overflow:auto}#mk{float:right;margin:-10px -14px 0 6px;min-width:44px;height:44px;padding:0 14px;border:0;background:none;font:inherit;font-size:14px;text-decoration:underline;color:#17694e;cursor:pointer}#ml.min>:not(#mk){display:none}#ml.min{padding:0}#ml.min #mk{float:none;margin:0;display:block}#ml .legl{font-size:12px}
 }
-@media(max-height:500px){#map{height:60vh;height:60svh}#zc{grid-auto-flow:column}#side{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}#top,#tabs,.pane{max-width:760px;margin:0 auto}#msg{left:calc(var(--il) + var(--pw,280px) + 12px);right:calc(var(--ir) + 158px);top:var(--it)}#tl{flex-direction:row;max-width:calc(100% - var(--il) - var(--ir) - 158px)}#ph{flex:none}#map:has(#msg[style*="block"]) #phn{visibility:hidden}body.full #ml{display:none}#card{right:auto;width:290px;max-height:calc(100% - 28px);overflow:auto}}
+@media(max-height:500px){#map{height:60vh;height:60svh}#zc{grid-auto-flow:column}#side{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}#top,#tabs,.pane{max-width:760px;margin:0 auto}#msg{left:calc(var(--il) + var(--pw,280px) + 12px);right:calc(var(--ir) + 209px);top:var(--it)}#tl{flex-direction:row;max-width:calc(100% - var(--il) - var(--ir) - 209px)}#tp,body:not(.full) #tp{left:auto;width:340px;top:calc(var(--it) + 52px);max-height:none}#ph{flex:none}#map:has(#msg[style*="block"]) #phn{visibility:hidden}body.full #ml{display:none}#card{right:auto;width:290px;max-height:calc(100% - 28px);overflow:auto}}
 @media(max-height:500px) and (min-width:760px){#card{left:calc(var(--il) + var(--pw,280px) + 12px)}}
 @media(max-width:359px){#ph{padding:4px 8px}#ph label{font-size:12.5px;grid-template-columns:72px minmax(0,1fr)}#tabs button{font-size:14.5px}.pane table,.pane .ar td,.pane .ar th,.pane th{font-size:12px}.pane td,.pane th{padding-left:1px;padding-right:1px}.an{gap:3px}#card{max-height:calc(100% - 28px);overflow:auto}}
 .fl td:first-child{box-shadow:inset 4px 0 #e0b400}
@@ -131,11 +142,13 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
    <button id="zf" aria-label="show the whole farm" title="show the whole farm"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6.5 9.5V20h11V9.5"/></svg></button>
    <button id="zg" aria-label="show where I am" aria-pressed="false" title="show where I am"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
    <button id="zm" aria-label="measure a distance" aria-pressed="false" title="measure a distance or an area"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
+   <button id="zl" aria-label="topography and translucency" aria-expanded="false" aria-controls="tp" title="topography and translucency"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg></button>
   </div>
   <button id="full" aria-pressed="false"></button>
   <div id="msg" role="status"></div>
   <div id="tip"></div>
   <div id="card"></div>
+  <div id="tp" role="group" aria-label="topography and translucency"></div>
   <div id="ml"></div>
   <div id="sc"><div><span id="scl"></span><i id="scb"></i></div><div>N &uarr;</div></div>
  </div>

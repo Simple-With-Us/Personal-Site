@@ -61,8 +61,8 @@ const trBox=()=>'<div class="trs" role="group" aria-label="translucency"></div><
 function trSync(){const ks=Object.keys(TR).filter(k=>TRON[k]()),key=ks.map(trName).join();document.querySelectorAll('.trs').forEach(b=>{if(b.dataset.k!==key){b.dataset.k=key;b.innerHTML=ks.map(k=>'<label class="tr"><span>'+trName(k)+'</span><input type="range" min="0" max="100" step="1" data-tr="'+k+'" aria-label="translucency of '+trName(k)+'"><output></output></label>').join('')}});
  document.querySelectorAll('input[data-tr]').forEach(e=>{const v=trOf(e.dataset.tr);if(+e.value!==v)e.value=v;e.style.setProperty('--v',v+'%');e.setAttribute('aria-valuetext',v+'%');e.nextElementSibling.textContent=v+'%'});document.querySelectorAll('input[data-topo]').forEach(e=>e.checked=topo[e.dataset.topo]);document.querySelectorAll('[data-trr]').forEach(e=>e.hidden=!Object.keys(trs).length)}
 function trSave(){try{Object.keys(trs).length?localStorage.setItem(TRK,JSON.stringify(trs)):localStorage.removeItem(TRK)}catch(e){}}
-document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.tr;if(!k)return;const v=+e.target.value;if(v===TR[k][1])delete trs[k];else trs[k]=v;trSave();trSync();draw()});
-document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.topo;if(k)topoSet(k,e.target.checked)});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.tr;if(!k)return;const v=+e.target.value;if(v===TR[k][1])delete trs[k];else trs[k]=v;trSync();draw()});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d&&d.tr)trSave();if(d&&d.topo)topoSet(d.topo,e.target.checked)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-trr]');if(!b)return;trs={};trSave();const f=b.parentElement.querySelector('input[data-tr]');trSync();if(f)f.focus({preventScroll:true});draw()});
 
 // ---- a coarse grid so only the trees in view are touched

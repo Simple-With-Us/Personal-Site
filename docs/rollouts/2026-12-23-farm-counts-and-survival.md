@@ -29,7 +29,7 @@ The satellite pictures are from NASA and USGS Landsat.  They are not in this re
 Run on December 23, 2026 in Chrome against a local build.  The test scripts need the photos, so they are not in this repository.
 
 - `estlook.py`: every new figure, no old figure left as a number of trees, and no side scroll at 1375, 390 and 320 px.  141 checks, 0 failed
-- `survtest.py`: counts, colors, labels and wording of the survival layer.  1375 x 820 and 390 x 844: 59 checks each, 0 failed
+- `survtest.py`: counts, colors, labels and wording of the survival layer.  1375 x 820 and 390 x 844: 66 checks each, 0 failed
 - `test17.py`: every date and panel.  1440, 390 and 844 px wide: 0 failed
 - `kodytest.py`: the layers panel and messages at 13 window sizes.  146 checks, 0 failed
 - `dottest.py`, `topotest.py` and `notetest26.py`: 0 failed

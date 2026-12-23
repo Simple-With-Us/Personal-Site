@@ -100,7 +100,7 @@ function hwCard(at,px,py){hwSel=hwPatch(at);sel=-1;const p=hwSel,ll=toLL((px-ox)
 const hwSw=c=>'<span class="dot hw" style="background-image:url('+areaTile(HWC[c],2).toDataURL()+')"></span>';
 const areaSw=c=>'<span class="dot hw" style="background-image:url('+areaTile(AREAC[c],2).toDataURL()+')"></span>';
 const hwTable=()=>'<table><thead><tr><th>tract</th>'+[1,2,3].map(c=>'<th>'+hwSw(c)+'<br>'+HWC[c].name+', acres</th>').join('')+'</tr></thead><tbody>'+HWD.a.map((r,i)=>'<tr'+(i===6?' style="font-weight:600"':'')+'><td>'+(i===6?'all':i+1)+'</td>'+r.map(v=>'<td>'+v.toFixed(1)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
-let hwHid=null;function dotsAway(v){if(v&&!hwHid){hwHid=LAYERS.filter(l=>on[l.k]).map(l=>l.k);hwHid.forEach(k=>on[k]=false)}if(!v&&hwHid&&!hwOn&&!svOn){hwHid.forEach(k=>on[k]=true);hwHid=null}}
+let hwHid=null;function dotsAway(v){if(v){hwHid=(hwHid||[]).concat(LAYERS.filter(l=>on[l.k]).map(l=>l.k));hwHid.forEach(k=>on[k]=false)}if(!v&&hwHid&&!hwOn&&!svOn){hwHid.forEach(k=>on[k]=true);hwHid=null}}
 function hwSet(v){if(v)showOn();hwOn=v;dotsAway(v);if(v)hwLoad();else{hwSel=null;closeCard()}layPane();legend();draw()}
 
 // ---- single trees on older photos.  Each date's dots are one file, fetched only when that date is picked.  Positions are tenths of a meter.
@@ -143,9 +143,11 @@ function svEach(c,x0,y0,x1,y1,fn){for(let b=Math.max(0,Math.floor(y0/GS));b<=Mat
 // 0 filled, 1 filled and small, 2 an open ring, 3 filled with a cross, so the kinds differ by shape as well as color once zoomed in
 function svDot(h,c,x,r){const C=SVC[c].col;h.beginPath();h.arc(x,x,c===2?r-1:c===1?r*.8:r,0,7);if(c===2){h.lineWidth=5.5;h.strokeStyle='#000c';h.stroke();h.lineWidth=2.8;h.strokeStyle=C;h.stroke()}else{h.lineWidth=2.6;h.strokeStyle='#000c';h.stroke();h.fillStyle=C;h.fill()}if(c===3){const d=r*.5;h.beginPath();h.moveTo(x-d,x-d);h.lineTo(x+d,x+d);h.moveTo(x-d,x+d);h.lineTo(x+d,x-d);h.lineWidth=2;h.strokeStyle='#fff';h.stroke()}}
 const svR=()=>Math.max(.8,Math.min(7,s*.8));
+// the four marks are drawn once for each dot size and screen, then stamped
+let svS={};function svStamps(r,z,q){const k=r+' '+q;if(svS.k!==k)svS={k,t:SVC.map((_,c)=>{const t=document.createElement('canvas');t.width=t.height=2*z*q;const h=t.getContext('2d');h.scale(q,q);svDot(h,c,z,r);return t})};return svS.t}
 function svPaint(){if(!svNow())return;const r=svR(),V=[-ox/s-2,-oy/s-2,(W-ox)/s+2,(Hh-oy)/s+2];
  layer('surv',()=>{if(r<3.2){if(r>1.3){g.fillStyle='#000b';for(const c of[0,1,2,3])svEach(c,...V,p=>g.fillRect(sx(p[0])-r-.7,sy(p[1])-r-.7,r*2+1.4,r*2+1.4))}const Q=[];for(const c of[0,1,2,3])svEach(c,...V,p=>(Q[p[4]*4+c]||(Q[p[4]*4+c]=[])).push(p));Q.forEach((q,i)=>{g.fillStyle=SVC[i%4].col;for(const p of q)g.fillRect(sx(p[0])-r,sy(p[1])-r,r*2,r*2)})}
-  else{const q=window.devicePixelRatio||1,z=Math.ceil(r)+3;for(const c of[0,1,2,3]){const t=document.createElement('canvas');t.width=t.height=2*z*q;const h=t.getContext('2d');h.scale(q,q);svDot(h,c,z,r);svEach(c,...V,p=>g.drawImage(t,sx(p[0])-z,sy(p[1])-z,2*z,2*z))}}});
+  else{const q=window.devicePixelRatio||1,z=Math.ceil(r)+3,T=svStamps(r,z,q);for(const c of[0,1,2,3])svEach(c,...V,p=>g.drawImage(T[c],sx(p[0])-z,sy(p[1])-z,2*z,2*z))}});
  if(selDot&&selDot[3]==='v'){g.beginPath();g.arc(sx(selDot[0]),sy(selDot[1]),r+6,0,7);g.strokeStyle='#000';g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}}
 function svPick(px,py,t){if(s<2||AL('surv')<=0)return null;const x=(px-ox)/s,y=(py-oy)/s,m=svR()+(t?12:6);let b=null,bd=m;for(const c of[3,2,1,0])svEach(c,x-m/s,y-m/s,x+m/s,y+m/s,p=>{const d=Math.hypot(p[0]-x,p[1]-y)*s;if(d<bd){bd=d;b=[p[0],p[1],p[2],'v',c]}});return b}
 const svFrom=t=>SV.find(v=>v[0]===t)[1],svSw=c=>{const t=document.createElement('canvas');t.width=t.height=36;const h=t.getContext('2d');h.scale(2,2);svDot(h,c,9,6);return'<span class="dot sv" style="background-image:url('+t.toDataURL()+')"></span>'};
@@ -389,7 +391,7 @@ function layPane(){const top='<h1>Map Layers</h1><div class="dates">'+dates()+'<
  h+='<h2>Clusters</h2><label class="l"><input type="checkbox" id="clus" '+(clus?'checked':'')+'><span class="dot" style="background:none;border:2px solid #d98f73;border-radius:4px"></span>cluster outlines and numbers<b>'+D.spots.length+'</b></label><p class="mut">Tap an outline or number for details.  More numbers show as you zoom in.</p>';
  h+='<h2>Live Pine Dots per Acre</h2><label class="l"><input type="checkbox" id="den" '+(shade?'checked':'')+'>shade the pine stands</label>'+shadeLeg(SHADES.den)+'<p class="mut">'+SHADES.den.note+'</p>';
  h+='<h2>Hardwood Areas</h2><label class="l"><input type="checkbox" id="hw" '+(hwOn?'checked':'')+'>show hardwood areas</label><p class="mut">This hides the tree dots, which would cover the areas.  You can turn the dots back on above.  Tap an area for its type and acres.</p>'+hwTable()+'<div style="margin-top:10px">'+ps(D.txt.hw,1)+'</div>';
- const p=$('p-lay');p.innerHTML=h;p.querySelectorAll('input[data-k]').forEach(e=>e.onchange=()=>{if(e.checked)showOn();on[+e.dataset.k]=e.checked;legend();draw()});
+ const p=$('p-lay');p.innerHTML=h;p.querySelectorAll('input[data-k]').forEach(e=>e.onchange=()=>{if(e.checked)showOn();const k=+e.dataset.k;on[k]=e.checked;if(hwHid)hwHid=hwHid.filter(n=>n!==k);legend();draw()});
  $('den').onchange=e=>{if(e.target.checked)showOn();shade=e.target.checked?'den':'';legend();draw()};$('clus').onchange=e=>{if(e.target.checked)showOn();clus=e.target.checked;if(!clus){selSpot=-1;closeCard()}legend();draw()};$('hw').onchange=e=>hwSet(e.target.checked);$('sv').onchange=e=>{svSet(e.target.checked);$('sv').focus({preventScroll:true})};bindDates(p);syncDates()}
 
 function spotRows(f){return D.spots.filter(p=>!f||p.t===f).map(p=>'<tr class="s'+(p.q?' fl':'')+'" tabindex="0" data-n="'+p.n+'"><td>'+p.n+'</td><td>'+p.k+'</td><td>'+(p.d-p.k)+'</td><td>'+p.l+'</td><td>'+p.a.toFixed(1)+'</td><td>'+p.t+'</td></tr>').join('')}

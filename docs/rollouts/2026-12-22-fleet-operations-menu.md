@@ -12,5 +12,5 @@ The site menu now reads Home, About, Work, Apps, Activity, Fleet Operations, the
 
 - `npm run typecheck`, `npm run lint` (no errors) and `npm run build`
 - `npm run test:unit` (17 passed)
-- `npx playwright test` (11 passed, committed baselines unchanged)
+- `npx playwright test` (11 passed, home page baseline regenerated for the new header)
 - A local production build lists both redirects as 307 to the right addresses.

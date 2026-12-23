@@ -38,7 +38,11 @@ Two old U.S. Geological Survey paper maps are `topo/map-1983.jpg` and `topo/map-
 - Position: the scans use the position the Survey gave them, then the same steady move as the elevation.  Against the 2017 survey, roads and ponds on the 1983 map sit within ~25 ft.  Roads on the 1958 map sit within ~50 ft, and its creeks can be ~150 ft off.
 - Neither map can show a small change in the ground, so there is no map of changes.
 
-Each overlay has a translucency setting.  Only settings that differ from the defaults are kept, in the browser's own storage, and nothing is sent anywhere.
+## Layers
+
+Every layer is one entry in the `OV` table in `farm.js`: its group, name, detail, color sample, switch, starting translucency and note.  The Layers tab, the panel on the map, the sliders and the Photo Only button are all built from that table, so a new layer is one new entry.
+
+Each layer that is on has a translucency slider under its row, from solid to see-through.  Only settings that differ from the defaults are kept, in the browser's own storage, and nothing is sent anywhere.  Settings saved by the earlier version carry over.
 
 ## Deploying
 

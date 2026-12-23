@@ -31,6 +31,13 @@ The hillshade and contour lines come from `topo/hillshade.jpg` and `topo/contour
 - Hillshade: 1 m cells, slopes drawn 3 times as steep, lit from six sides with the most light from the northwest.
 - Contours: heights are smoothed over ~2 m first, and closed bumps under 80 square meters are left out.  Heights are feet above sea level (NAVD88).
 
+Two old U.S. Geological Survey paper maps are `topo/map-1983.jpg` and `topo/map-1958.jpg`, also kept outside this repository and fetched only when turned on.
+
+- 1983 map: scale 1:24,000, aerial photos from 1975, field checked in 1977, contour lines every 10 ft.
+- 1958 map: scale 1:62,500, aerial photos from 1954, contour lines every 20 ft.
+- Position: the scans use the position the Survey gave them, then the same steady move as the elevation.  Against the 2017 survey, roads and ponds on the 1983 map sit within ~25 ft.  Roads on the 1958 map sit within ~50 ft, and its creeks can be ~150 ft off.
+- Neither map can show a small change in the ground, so there is no map of changes.
+
 Each overlay has a translucency setting.  Only settings that differ from the defaults are kept, in the browser's own storage, and nothing is sent anywhere.
 
 ## Deploying

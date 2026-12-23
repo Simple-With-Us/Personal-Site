@@ -1888,13 +1888,13 @@
    "pine": [
     [
      3,
-     22136,
-     55.2,
+     22274,
+     55.9,
      "94 to 99%",
      "94 to 98%"
     ]
    ],
-   "note": "The rows have grown together, so splitting them into trees is partly a judgment."
+   "note": "The rows have grown together, so splitting them into trees is partly a judgment.  ~140 dots added later along the edges were not part of the test."
   },
   "p2022": {
    "seen": false,
@@ -1923,8 +1923,8 @@
    "pine": [
     [
      3,
-     28449,
-     54.3,
+     28793,
+     55.2,
      "97 to 98%",
      "92 to 97%"
     ],
@@ -1936,7 +1936,7 @@
      "91 to 92%"
     ]
    ],
-   "note": "There are fewer dots than trees the readers saw when counting faint ones: ~5 to 10% fewer in Tract 3 and ~20% fewer in Tract 4, where crowns touch."
+   "note": "There are fewer dots than trees the readers saw when counting faint ones: ~5 to 10% fewer in Tract 3 and ~20% fewer in Tract 4, where crowns touch.  ~350 Tract 3 dots added later along the edges were looked over once, not tested."
   },
   "p2020": {
    "seen": false,
@@ -1952,13 +1952,13 @@
    "pine": [
     [
      3,
-     23461,
-     54.3,
+     23804,
+     55.2,
      "97 to 98%",
      "92 to 97%"
     ]
    ],
-   "note": "It is weaker in the northeast corner of Tract 3: 68% of the dots there match a January 2022 tree, against 86% on most of the rest."
+   "note": "It is weaker in the northeast corner of Tract 3: 68% of the dots there match a January 2022 tree, against 86% on most of the rest.  ~340 dots added later along the edges were not part of the test."
   },
   "p2018b": {
    "seen": false,
@@ -2140,10 +2140,10 @@
    3,
    "January 2022",
    [
-    15290,
-    5550,
-    6271,
-    1338
+    15462,
+    5671,
+    6310,
+    1350
    ]
   ],
   [

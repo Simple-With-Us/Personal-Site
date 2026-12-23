@@ -12,6 +12,7 @@ Everything was read from photos.  Nothing was checked on the ground.  Counts a
 | `trees/tract-1.csv` to `tract-6.csv` | Tree dots inside each tract |
 | `trees/outside.csv` | Tree dots just outside the tract lines |
 | `trees/lost-since-2022.csv` | Possible pines seen in January 2022 and not in December 2026 |
+| `feb-blur-green.json` | Ids of possible dead pines with no February 2026 reading that were probably green then, judged by color on the blurred map.  It is not a reading from a sharp photo, and it does not say what kind of tree it is |
 | `pine-squares.csv` | 20 m squares that are mostly pine, with live pines in each |
 | `hardwood.png` | Hardwood areas in December 2026 |
 | `older/<date>.png` | Areas marked on each of the 20 older photos |

@@ -1,5 +1,6 @@
 # Status
 
+- 2026-12-22: The Tree Farm Analysis map notes which possible dead pines were probably green in February 2026, by color.  See [the rollout note](docs/rollouts/2026-12-22-farm-blur-note.md).
 - 2026-12-22: The Tree Farm Analysis map marks single trees on 15 older dates.  See [the rollout note](docs/rollouts/2026-12-22-farm-tree-dots.md).
 - 2026-12-22: The Tree Farm Analysis map says why hardwoods are not marked on some dates.  See [the rollout note](docs/rollouts/2026-12-22-farm-hardwood-note.md).
 - 2026-12-22: Marked paths and roads on 17 older dates of the Tree Farm Analysis map.  See [the rollout note](docs/rollouts/2026-12-22-farm-older-paths.md).

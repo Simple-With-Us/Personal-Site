@@ -15,6 +15,7 @@ Everything was read from photos.  Nothing was checked on the ground.  Counts a
 | `pine-squares.csv` | 20 m squares that are mostly pine, with live pines in each |
 | `hardwood.png` | Hardwood areas in December 2026 |
 | `older/<date>.png` | Areas marked on each of the 20 older photos |
+| `dots/<date>.json` | Single trees marked on 15 dates.  `jan` is January 2022 |
 
 ## Positions
 
@@ -38,6 +39,20 @@ In `pine-squares.csv` `x` and `y` count squares, not meters.
 Each pixel is 1 m.  In `hardwood.png` a pixel is 10 x (tract x 4 + class), with tract counted from 0 and classes 1 likely hardwood, 2 possible hardwood, 3 can't tell.
 
 In `older/` a pixel is 5 x (tract x 8 + class), with classes 1 pine, 2 hardwood, 3 mixed trees, 4 trees, 5 cleared or open, 6 water, 7 can't tell.  Class 1 means young planted pine on the dates where `map.json` says so.
+
+## Single Trees
+
+Each file in `dots/` has three parts.  `single_trees` in `map.json` has the counts per tract, the acres counted and the test results.
+
+| Part | Meaning |
+|---|---|
+| `outlines` | Edges of the ground where pines were counted, in meters |
+| `pine` | Pines by tract, as x, y, x, y and so on, in tenths of a meter |
+| `hardwood` | Hardwoods as x, y, tract and so on, with x and y in tenths of a meter |
+
+Pines are there only for the dates and tracts that passed a test.  A lower count on a later date does not mean trees died, because growing crowns hide smaller trees.
+
+Hardwoods are only the clearest ones.  Where `seen` is false in `map.json`, the marks are trees seen on a Winter photo and carried to this date, so they can sit ~25 feet off.
 
 ## Using It
 

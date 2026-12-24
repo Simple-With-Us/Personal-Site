@@ -17,7 +17,7 @@ The page looks for `farm-data.js` beside `index.html`.  That file sets `window.
 
 Run `python3 pack.py OUT_FOLDER` to make it from `data/`, then copy `index.html` and `farm.js` into the same folder.  The photos are kept outside this repository, so a page built this way has no photos behind the map.
 
-Older photos come from `photos/`, older areas from `areas/` and single trees from `dots/`, each fetched only when picked.  Pines followed to December 2026 are in `survival.json`, fetched when that layer is turned on.
+Older photos come from `photos/`, older areas from `areas/`, single trees from `dots/` and pine rings from `carried/`, each fetched only when picked.  Pines followed to December 2026 are in `survival.json`, fetched when that layer is turned on.
 
 `.gitignore` in this folder keeps out everything else.
 

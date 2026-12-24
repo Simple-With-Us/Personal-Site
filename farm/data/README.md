@@ -17,6 +17,7 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 | `hardwood.png` | Hardwood areas in December 2026 |
 | `older/<date>.png` | Areas marked on each of the 22 older dates.  The two that start with `s` are satellite pictures |
 | `dots/<date>.json` | Single trees marked on 15 dates.  `jan` is January 2022 |
+| `carried/<date>.json` | Pines not seen on that photo but known from another one, on 6 dates.  The page draws them as rings |
 | `survival.json` | Pines followed from an older photo to December 2026 |
 
 ## Positions
@@ -55,6 +56,17 @@ Each file in `dots/` has three parts.  `single_trees` in `map.json` has the cou
 Pines are there only for the dates and tracts that passed a test.  A lower count on a later date does not mean trees died.  Growing crowns hide smaller trees, and rows were thinned out of Tract 4 and likely Tract 2.
 
 Hardwoods are only the clearest ones.  Where `seen` is false in `map.json`, the marks are trees seen on a Winter photo and carried to this date, so they can sit ~25 feet off.
+
+## Rings
+
+Each file in `carried/` has `kind` and `pine`.  `pine` is pines by tract, as x, y, x, y and so on, in tenths of a meter.  They are never part of a count of pines seen.
+
+| Kind | Meaning |
+|---|---|
+| `back` | Seen on a later photo, so it was already standing.  Tract 3 is carried back from January 2022, Tracts 2 and 4 from January 2018 |
+| `live` | Seen in January 2018, and a live crown covers the spot on this photo.  It can be a neighbor's crown |
+
+Carried-back rings cover only trees that lived to be seen later, so they are not a count of what stood then.  In January and November 2018 only the planted rows show in Tract 3, not single seedlings, so a ring can sit a few feet off.
 
 ## Survival
 

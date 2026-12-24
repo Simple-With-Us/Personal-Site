@@ -1,4 +1,4 @@
-"""Pack data/ into farm-data.js, the one file the page loads, and copy the older areas to areas/ and the older tree dots to dots/, and the survival dots beside it.
+"""Pack data/ into farm-data.js, the one file the page loads, and copy the older areas to areas/ and the older tree dots to dots/, and the survival dots beside it, and the pine rings to carried/.
 
     python3 pack.py OUT_FOLDER [PHOTOS.json]
 
@@ -22,6 +22,11 @@ def rows(name):
     with open(HERE / name, encoding='utf-8', newline='') as f: return list(csv.DictReader(f))
 
 
+def rings():
+    files = {p.stem: json.loads(p.read_text(encoding='utf-8')) for p in sorted((HERE / 'carried').glob('*.json'))}
+    return {d: {'k': f['kind'], 'n': [[int(t), len(v) // 2] for t, v in f['pine'].items()]} for d, f in files.items()}
+
+
 def pack(photos=()):
     m, a = load('map.json'), load('map.json')['frame']['latlon']
     trees = sorted(({**r, 'tract': i, 'id': int(r['id'])} for i, n in enumerate(FILES) for r in rows(f'trees/{n}.csv')), key=lambda r: r['id'])
@@ -42,7 +47,7 @@ def pack(photos=()):
         'tracts': [{'n': t['name'], 'x': t['x'], 'y': t['y'], 'r': t['outline']} for t in load('tracts.json')], 'spots': spots,
         'cells': {'x': b16([int(r['x']) for r in sq]), 'y': b16([int(r['y']) for r in sq]), 'l': b8([int(r['live']) for r in sq]), 'size': m['frame']['square']},
         'hw': {**m['hardwood'], 'd': base64.b64encode((HERE / 'hardwood.png').read_bytes()).decode()},
-        'old': m['older_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'fb': load('feb-blur-green.json'),
+        'old': m['older_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'car': rings(), 'fb': load('feb-blur-green.json'),
     }
 
 
@@ -55,3 +60,5 @@ if __name__ == '__main__':
     shutil.copy(HERE / 'survival.json', out / 'survival.json')
     (out / 'dots').mkdir(exist_ok=True)
     for p in (HERE / 'dots').glob('*.json'): shutil.copy(p, out / 'dots' / p.name)
+    (out / 'carried').mkdir(exist_ok=True)
+    for p in (HERE / 'carried').glob('*.json'): shutil.copy(p, out / 'carried' / p.name)

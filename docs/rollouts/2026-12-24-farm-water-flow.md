@@ -4,7 +4,7 @@ The Tree Farm Analysis map can now show how water would drain, where it could st
 
 - Three new layers under Water, all off at first: water flow, low spots, and ponds by first photo.  Each has the same switch and slider as the other layers, and a tap opens a card.
 - The flow lines and low spots are modeled from the 2017 laser ground.  Nobody watched the water.  Stretches the model is less sure of are dashed.  See [the map's README](../../farm/README.md) for the method and limits.
-- Only the ponds and one draw follow the photo date.  The other lines are the 2017 ground on every date, because no older laser survey was found.
+- Only the ponds and one draw follow the overlay date.  The other lines are the 2017 ground on every date, because no older laser survey was found.
 - The Layers tab has a short section on what changed over the years.
 - With the three layers off, the map draws the same pixels as before.  See Checks.
 

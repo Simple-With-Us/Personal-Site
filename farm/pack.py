@@ -1,10 +1,10 @@
-"""Pack data/ into farm-data.js, the one file the page loads, and copy the older areas to areas/ and the older tree dots to dots/, and the survival dots beside it.
+"""Pack data/ into farm-data.js, the one file the page loads, and copy the older areas to areas/ and the older tree dots to dots/, and the survival dots beside it, and the pine rings to carried/.
 
     python3 pack.py OUT_FOLDER [PHOTOS.json]
 
 The photos are kept outside this repository.  Without PHOTOS.json the map still works, with no December 2026, February 2026 or January 2022 photo behind it.
 """
-import base64, csv, json, pathlib, shutil, struct, sys
+import base64, csv, json, math, pathlib, shutil, struct, sys
 
 HERE = pathlib.Path(__file__).resolve().parent / 'data'
 KIND = ['dead red', 'live', 'bare', 'hardwood', 'red maybe not pine', 'dead bare', 'lost since 2022', 'live outside', 'dead outside']
@@ -20,6 +20,15 @@ def tenth(v): return round(float(v) * 10)
 def load(name): return json.loads((HERE / name).read_text(encoding='utf-8'))
 def rows(name):
     with open(HERE / name, encoding='utf-8', newline='') as f: return list(csv.DictReader(f))
+
+
+def rings():
+    files = {p.stem: json.loads(p.read_text(encoding='utf-8')) for p in sorted((HERE / 'carried').glob('*.json'))}
+    for d, f in files.items():
+        for tr, v in f['pine'].items():
+            if not isinstance(v, list) or len(v) % 2 or any(not isinstance(x, (int, float)) or isinstance(x, bool) or not math.isfinite(x) for x in v):
+                raise SystemExit(f'carried/{d}.json tract {tr}: pine coordinates must be complete finite (x, y) pairs')
+    return {d: {'k': f['kind'], 'n': [[int(t), len(v) // 2] for t, v in f['pine'].items()]} for d, f in files.items()}
 
 
 def pack(photos=()):
@@ -42,7 +51,7 @@ def pack(photos=()):
         'tracts': [{'n': t['name'], 'x': t['x'], 'y': t['y'], 'r': t['outline']} for t in load('tracts.json')], 'spots': spots,
         'cells': {'x': b16([int(r['x']) for r in sq]), 'y': b16([int(r['y']) for r in sq]), 'l': b8([int(r['live']) for r in sq]), 'size': m['frame']['square']},
         'hw': {**m['hardwood'], 'd': base64.b64encode((HERE / 'hardwood.png').read_bytes()).decode()},
-        'old': m['older_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'fb': load('feb-blur-green.json'),
+        'old': m['older_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'car': rings(), 'fb': load('feb-blur-green.json'),
     }
 
 
@@ -55,3 +64,5 @@ if __name__ == '__main__':
     shutil.copy(HERE / 'survival.json', out / 'survival.json')
     (out / 'dots').mkdir(exist_ok=True)
     for p in (HERE / 'dots').glob('*.json'): shutil.copy(p, out / 'dots' / p.name)
+    (out / 'carried').mkdir(exist_ok=True)
+    for p in (HERE / 'carried').glob('*.json'): shutil.copy(p, out / 'carried' / p.name)

@@ -118,14 +118,14 @@
     ],
     "likely": 1326,
     "est": [
-     16300,
-     14600,
-     18300
+     19700,
+     18400,
+     21200
     ],
     "est_acre": [
-     270,
-     240,
-     300
+     325,
+     305,
+     350
     ],
     "est_dead": [
      1800,
@@ -222,9 +222,9 @@
    "spots": 180,
    "likely": 2842,
    "est": [
-    41700,
-    39700,
-    44100
+    45100,
+    43400,
+    47000
    ],
    "est_dead": [
     4300,
@@ -232,19 +232,19 @@
     4900
    ],
    "est_stand": [
-    38500,
-    36600,
-    40700
+    41700,
+    40100,
+    43400
    ],
    "est_acre": [
-    180,
-    175,
-    190
+    195,
+    190,
+    205
    ],
    "est_land": [
-    115,
-    110,
-    120
+    125,
+    120,
+    130
    ]
   },
   "in_spots": 2259,
@@ -264,7 +264,7 @@
   ],
   "trust": [
    "Trees were found by software on the photos.  Nothing was checked on the ground.",
-   "The live pine numbers come from AI readers counting 310 random squares without seeing the dots.{{Tract 1: 16 squares|Tract 2: 77 squares|Tract 3: 46 squares|Tract 4: 73 squares|Tract 5: 84 squares|Tract 6: 14 squares}}Where a big crown has more than one dot, which one is extra is not known, so none were removed.",
+   "The live pine numbers come from AI readers counting 338 random squares without seeing the dots.{{Tract 1: 16 squares|Tract 2: 77 squares|Tract 3: 74 squares|Tract 4: 73 squares|Tract 5: 84 squares|Tract 6: 14 squares}}In Tract 3 the squares were counted on single February 2026 photos, and the pines that died since were taken off.  Tracts 2 and 4 were checked the same way, 30 squares each, and held.  Where a big crown has more than one dot, which one is extra is not known, so none were removed.",
    "The ranges cover only the luck of which squares were picked.  They leave out differences between readers, up to ~25%, and trees hidden under others.",
    "Two other AI readers looked at 220 random dead pine dots.  This is the share that looked like a dead pine:{{likely ones, Tracts 2 to 5: 82 to 88%|possible ones, Tract 2: 77%|possible ones, Tract 3: 77%|possible ones, Tract 4: 62%|possible ones, Tract 5: 40%}}In Tract 5 most of the possible ones look like hardwood."
   ],

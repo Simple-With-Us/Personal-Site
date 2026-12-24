@@ -18,3 +18,6 @@
 !data/dots/
 !data/dots/p*.json
 !data/dots/jan.json
+!data/carried/
+!data/carried/p*.json
+!data/carried/jan.json

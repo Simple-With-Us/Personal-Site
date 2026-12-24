@@ -55,6 +55,17 @@ Three layers, all off at first, come from one file, `topo/water.json`, kept with
 - Over the years: only the ponds and one draw follow the overlay date.  The 2017 survey is the oldest detailed one found, so the other lines are the 2017 ground on every date.  The one draw is the old course under the largest Tract 2 pond's dam, traced from the 1968 and 1984 photos.
 - Tested against the federal stream map: 87% of its stream length inside the tracts is within 10 m of a modeled line, against 27% for random points.  Not checked on the ground, and not a basis for grading or drainage work.
 
+## Canopy Height
+
+One layer, `canopy height`, draws tree heights in eight ranges, in feet, over any photo.  It is off at first.
+
+- Each date with heights is its own entry in the overlay list, with no photo of its own, so the layer can sit over every photo.  The list has them newest first, and turning the layer on picks the newest.
+- Picture: `heights/<date>.png` beside the photos, outside this repository and fetched only when its date is picked.  It is 2016 by 1880 pixels, one per meter of the page's frame, and every pixel is a gray whose value is 25 times its range number: 0 for no tested height, 1 to 8 for the ranges.  The page refuses a picture of any other shape and says so.
+- Figures: `data/canopy.json` holds the range edges, the colors and, for each date, the acres in each range for each tract.  See [the data notes](data/README.md).
+- On the page: the key lists the ranges with their acres, and ground with no tested height is striped.  A tap gives the range at that spot and the most common range within 37 ft.  The Summary, Layers and Tracts tabs give the acres by range and the median height where trees stand over 15 ft, in whole feet.
+- Not shown: a growth or change figure between dates, and any height as single feet.  The heights come from laser or from photos, and nothing was checked on the ground.  Each date's note says which, word for word.
+- Before a picture is published, `python3 tools/canopy_heights.py check PICTURE --date ID` confirms its shape and that its acres by range, and its ground with no tested height, match `data/canopy.json`.  A tract that the date lists in `unfigured` is passed where the picture has heights in it, and named where it has none.  It needs Pillow and numpy.
+
 ## Layers
 
 Every layer is one entry in the `OV` table in `farm.js`: its group, name, detail, color sample, switch, starting translucency and note.  The Layers tab, the panel on the map, the sliders and the Photo Only button are all built from that table, so a new layer is one new entry.
@@ -63,4 +74,4 @@ Each layer that is on has a translucency slider under its row, from solid to see
 
 ## Deploying
 
-This folder is outside `site/` and `start/`, so neither Vercel project serves it.  The page is hosted on its own and updated by hand after a farm pull request merges.
+This folder is outside `site/` and `start/`, so neither Vercel project serves it.  The page is hosted on its own and updated by hand after a farm pull request merges.  Copy each height picture to `heights/` at the same time, and check it first as above.

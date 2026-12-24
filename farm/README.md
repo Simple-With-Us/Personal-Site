@@ -22,6 +22,8 @@ Older photos come from `photos/`, older areas from `areas/`, single trees from `
 
 A photo that covers only part of the map has `b`, its box in meters, and `lv`, its sets of pieces from coarse to sharp, in `data/map.json`.  Its pieces are WebP pictures that are clear where there is no photo, and the page draws slanted lines there.  The sharpest pieces are asked for only close in, and the ones out of view are let go.
 
+Two dates have a sharper photo laid over the first one: December 2026 and September 2020.  They are in `sharper_photos` in `data/map.json`, with the same `b` and `lv`, and `dir`, their folder in `photos/`.  Their pieces fade out over 20 feet at the edge.  Close in they cover the first photo, which still shows where they have none.  To go back to the first photo, take the date out of `sharper_photos`.
+
 `.gitignore` in this folder keeps out everything else.
 
 ## Topography

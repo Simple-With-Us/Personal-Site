@@ -275,6 +275,11 @@ test("a link opens the page on the newest height date", async ({ page }) => {
   await expect(page.locator("#phn")).toHaveText("The canopy heights are from December 2026.");
   await expect(page.locator("#ml")).toContainText("Canopy Height, December 2026");
   await expect(page.locator("#ml")).toContainText("no height: 20.9 acres");
+  // The notes Claude asked for on this date, under the table in Layers.
+  await page.locator("#t-lay").click();
+  const layers = page.locator("#p-lay");
+  await expect(layers).toContainText("Tract 3 mixes the 2017 pines");
+  await expect(layers).toContainText("Narrow gaps between trees can read as trees.");
   expect(faults).toEqual([]);
 });
 

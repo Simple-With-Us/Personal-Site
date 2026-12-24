@@ -238,7 +238,7 @@ export function FleetActivity() {
             Activity
           </p>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
-            Recent activity
+            Recent Activity
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-muted">
             A public log of recent changes.{"\u00A0"} Fleet Operations shows how the coding agents

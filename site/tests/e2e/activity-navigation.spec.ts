@@ -152,7 +152,10 @@ test("the site's security rule allows everything the home page loads", async ({ 
   await expect(page.frameLocator('iframe[title="Spaceport3D on YouTube"]').getByText("www.youtube.com")).toBeVisible();
   await media.getByRole("button", { name: "Load Model" }).click();
   await expect(page.frameLocator('iframe[title="Spaceport3D on Sketchfab"]').getByText("sketchfab.com")).toBeVisible();
-  const blocked = () => page.evaluate(() => (window as unknown as { blocked: string[] }).blocked);
+    // Only the dev server loads these.  The built site serves its analytics itself.
+  const devOnly = /^script-src-elem https:\/\/va\.vercel-scripts\.com\/v1\/(speed-insights\/)?script\.debug\.js$/;
+const blocked = () => page.evaluate(() => (window as unknown as { blocked: string[] }).blocked);)
+    .then((all) => all.filter((entry) => !devOnly.test(entry))
   expect(await blocked()).toEqual([]);
   // The rule is really on:  an address it does not list stays blocked.
   await page.evaluate(() => fetch("https://example.com/").catch(() => null));

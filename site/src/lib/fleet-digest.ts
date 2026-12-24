@@ -15,6 +15,8 @@ export type RepoCode =
   | "HH"
   | "HR"
   | "CK"
+  | "FL"
+  | "SWU"
   | "shared"
   | "fleet"
   | "other";
@@ -23,6 +25,8 @@ export type DigestItem = {
   repo: RepoCode;
   title: string;
   href?: string;
+  /** Addresses of links written inside the title, which shows only their text. */
+  links?: string[];
   agent?: string;
 };
 
@@ -62,7 +66,11 @@ const REPO_MAP: Record<string, RepoCode> = {
   HH: "HH",
   HR: "HR",
   CK: "CK",
+  C: "CK",
   CLUTCH: "CK",
+  FL: "FL",
+  FLL: "FL",
+  SWU: "SWU",
   CODECAPS: "CC",
   MINIMAX: "MM",
   HOGHUNTER: "HH",
@@ -84,21 +92,27 @@ function stripMd(text: string): string {
   return text
     .replace(/\*\*(.+?)\*\*/g, "$1")
     .replace(/`([^`]+)`/g, "$1")
-    .replace(/_(.+?)_/g, "$1")
+    // Emphasis only:  names such as snake_case keep their underscores.
+    .replace(/(^|[^\w])_(.+?)_(?!\w)/g, "$1$2")
     .trim();
+}
+
+function httpsUrl(value: string): string | undefined {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function parseItem(line: string): DigestItem | null {
   const raw = line.replace(/^-+\s*/, "").trim();
   if (!raw) return null;
 
-  const linkMatch = raw.match(/\[#(\d+)\]\((https?:\/\/[^)]+)\)/);
-  const href = linkMatch?.[2];
-  const num = linkMatch?.[1];
-
-  const repoMatch = raw.match(
-    /\*\*(ST|CT|UM|DD|AR|CL|PS|CTS|AFC|AFL|BF|OPS|CC|MM|HH|HR|CK|CODECAPS|MINIMAX|HOGHUNTER|HARNESS|CLUTCH|shared|fleet|SHARED|FLEET)\*\*/i,
-  );
+  // A line opens with its app code in bold.  A code this page does not know
+  // still comes off the title.
+  const repoMatch = raw.match(/^\*\*([A-Z]{1,12})\*\*/i);
   const repoKey = repoMatch?.[1]?.toUpperCase() ?? "other";
   const repo = REPO_MAP[repoKey] ?? REPO_MAP[repoMatch?.[1] ?? ""] ?? "other";
 
@@ -119,14 +133,27 @@ function parseItem(line: string): DigestItem | null {
 
   let title = raw
     .replace(
-      /\*\*(ST|CT|UM|DD|AR|CL|PS|CTS|AFC|AFL|BF|OPS|CC|MM|HH|HR|CK|CODECAPS|MINIMAX|HOGHUNTER|HARNESS|CLUTCH|shared|fleet|SHARED|FLEET)\*\*/i,
+      /^\*\*[A-Z]{1,12}\*\*/i,
       "",
     )
-    .replace(/`[^`]+`/g, "")
-    .replace(/\[#\d+\]\([^)]+\)/g, num ? `#${num}` : "")
+    // The seat tags sit before the reference.  Code in the title itself stays.
+    .replace(/^\s*(?:`[^`]+`\s*)+/, "")
     .replace(/_\(by [^)]+\)_/g, "")
     .replace(/^[:\s—-]+/, "")
     .trim();
+
+  // A line opens with its pull request or issue:  [#12](url) or [ABC-12](url).
+  let href: string | undefined;
+  title = title.replace(/^\[(#\d+|[A-Z][A-Z0-9]*-\d+)\]\(([^\s()]*)\)/, (_, label: string, url: string) => {
+    href = httpsUrl(url);
+    return label;
+  });
+
+  const links: string[] = [];
+  title = title.replace(/\[([^[\]]*)\]\(([a-z][a-z0-9+.-]*:[^\s()]*)\)/gi, (_, text: string, url: string) => {
+    links.push(url);
+    return text;
+  });
 
   // Surface-level name cleanup for collapsed seats
   title = title
@@ -137,7 +164,7 @@ function parseItem(line: string): DigestItem | null {
   title = stripMd(title);
   if (!title) return null;
 
-  return { repo, title, href, agent };
+  return { repo, title, href, agent, ...(links.length > 0 ? { links } : {}) };
 }
 
 /** Parse fleet digest.md into structured days (latest-first). Stops after maxDays. */
@@ -237,6 +264,10 @@ export function repoLabel(code: RepoCode): string {
       return "Harness";
     case "CK":
       return "Clutch";
+    case "FL":
+      return "FleetLink";
+    case "SWU":
+      return "Simple With Us";
     default:
       return "Repo";
   }

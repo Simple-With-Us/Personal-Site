@@ -17,7 +17,7 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 | `hardwood.png` | Hardwood areas in December 2026 |
 | `older/<date>.png` | Areas marked on each of the 22 older dates.  The two that start with `s` are satellite pictures |
 | `dots/<date>.json` | Single trees marked on 16 dates.  `jan` is January 2022, and `p2019` is December 2019, Tract 3 only |
-| `carried/<date>.json` | Pines not seen on that photo but known from another one, on 6 dates.  The page draws them as rings |
+| `carried/<date>.json` | Pines not seen on that photo but known from another one, on 5 dates.  The page draws them as rings |
 | `survival.json` | Pines followed from an older photo to December 2026 |
 | `survival-2019.json` | Tract 3 pines followed from December 2019 to three later dates |
 
@@ -59,6 +59,8 @@ Pines are there only for the dates and tracts that passed a test.  A lower coun
 Hardwoods are only the clearest ones.  Where `seen` is false in `map.json`, the marks are trees seen on a Winter photo and carried to this date, so they can sit ~25 feet off.
 
 December 2019 has pines in Tract 3 only and no hardwoods.  `est` is the likely number of live pines with its range.  It is higher than the dots because 3% of the planted ground has no photo.
+
+September 2020 has its pines from the drone photos of September 5 and 6.  `tot` is the likely number of live pines by tract with its range: Tract 3, and Tract 4, which has no dots.  The areas on that date were read on the September 30 photo.  Neither they nor the hardwood marks were read again.
 
 ## Rings
 

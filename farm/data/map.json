@@ -1,5 +1,5 @@
 {
- "updated": "December 23, 2026",
+ "updated": "December 24, 2026",
  "frame": {
   "note": "x is meters east and y is meters south of the top left corner of the photos; latlon turns them into latitude and longitude",
   "latlon": [
@@ -20,6 +20,7 @@
   "p2022",
   "jan",
   "p2020",
+  "p2019",
   "p2018b",
   "p2018a",
   "p2016",
@@ -362,6 +363,82 @@
    "px": "2 ft",
    "z": 504,
    "fc": 0
+  },
+  {
+   "id": "p2019",
+   "name": "December 2019",
+   "when": "It was taken on December 21, 2019, and covers Tract 3 only.  Slanted lines mark ground with no photo.",
+   "cr": "drone flight, December 21, 2019",
+   "px": "2 inches",
+   "z": 0,
+   "fc": 0,
+   "b": [
+    920,
+    560,
+    720,
+    680
+   ],
+   "lv": [
+    [
+     160,
+     2.5,
+     [
+      "4_0",
+      "0_4",
+      "1_4"
+     ]
+    ],
+    [
+     40,
+     7,
+     [
+      "0_0",
+      "1_0",
+      "2_0",
+      "3_0",
+      "4_0",
+      "5_0",
+      "6_0",
+      "7_0",
+      "8_0",
+      "16_0",
+      "17_0",
+      "0_1",
+      "1_1",
+      "16_1",
+      "17_1",
+      "0_2",
+      "1_2",
+      "16_2",
+      "17_2",
+      "0_3",
+      "1_3",
+      "16_3",
+      "17_3",
+      "0_4",
+      "16_4",
+      "17_4",
+      "0_5",
+      "17_5",
+      "0_6",
+      "17_6",
+      "0_7",
+      "17_7",
+      "17_8",
+      "17_9",
+      "17_10",
+      "0_16",
+      "1_16",
+      "2_16",
+      "3_16",
+      "4_16",
+      "5_16",
+      "6_16",
+      "7_16",
+      "8_16"
+     ]
+    ]
+   ]
   },
   {
    "id": "p2018b",
@@ -1960,6 +2037,27 @@
    ],
    "note": "It is weaker in the northeast corner of Tract 3: 68% of the dots there match a January 2022 tree, against 86% on most of the rest.  ~340 dots added later along the edges were not part of the test."
   },
+  "p2019": {
+   "seen": true,
+   "hardwood": null,
+   "pine": [
+    [
+     3,
+     28745,
+     54.7,
+     "99.8%",
+     "97%"
+    ]
+   ],
+   "est": [
+    29600,
+    29200,
+    30000
+   ],
+   "acre": 540,
+   "day": "December 21, 2019",
+   "note": "The test used 40 random squares the tree finder never saw.  Two AI readers who couldn’t see each other’s marks counted 1163 and 1156 pines in them, and the dots came to 1161.  The range covers only the luck of which squares were picked, not reader error.  Nothing was checked on the ground."
+  },
   "p2018b": {
    "seen": false,
    "hardwood": [
@@ -2156,5 +2254,26 @@
     627
    ]
   ]
- ]
+ ],
+ "survival_2019": {
+  "from": "December 2019",
+  "n": {
+   "jan": [
+    26138,
+    1217,
+    1390
+   ],
+   "p2024": [
+    21478,
+    4241,
+    3026
+   ],
+   "dec": [
+    14938,
+    5914,
+    6541,
+    1352
+   ]
+  }
+ }
 }

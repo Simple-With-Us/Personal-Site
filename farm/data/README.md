@@ -16,10 +16,11 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 | `pine-squares.csv` | 20 m squares that are mostly pine, with live pine dots in each |
 | `hardwood.png` | Hardwood areas in December 2026 |
 | `older/<date>.png` | Areas marked on each of the 22 older dates.  The two that start with `s` are satellite pictures |
-| `dots/<date>.json` | Single trees marked on 15 dates.  `jan` is January 2022 |
+| `dots/<date>.json` | Single trees marked on 16 dates.  `jan` is January 2022, and `p2019` is December 2019, Tract 3 only |
 | `carried/<date>.json` | Pines not seen on that photo but known from another one, on 6 dates.  The page draws them as rings |
 | `survival.json` | Pines followed from an older photo to December 2026 |
 | `canopy.json` | The ranges of canopy height in feet, and one entry per date with tested heights. The pictures are not here |
+| `survival-2019.json` | Tract 3 pines followed from December 2019 to three later dates |
 
 ## Positions
 
@@ -58,6 +59,8 @@ Pines are there only for the dates and tracts that passed a test.  A lower coun
 
 Hardwoods are only the clearest ones.  Where `seen` is false in `map.json`, the marks are trees seen on a Winter photo and carried to this date, so they can sit ~25 feet off.
 
+December 2019 has pines in Tract 3 only and no hardwoods.  `est` is the likely number of live pines with its range.  It is higher than the dots because 3% of the planted ground has no photo.
+
 ## Rings
 
 Each file in `carried/` has `kind` and `pine`.  `pine` is pines by tract, as x, y, x, y and so on, in tenths of a meter.  They are never part of a count of pines seen.
@@ -74,6 +77,8 @@ Carried-back rings cover only trees that lived to be seen later, so they are not
 `survival.json` has one entry per tract, each with four lists of x, y, x, y and so on, in tenths of a meter, at the December 2026 position.  The lists are, in order: live crown, edge of a live crown, no live crown, dead pine.  Tract 3 is followed from January 2022, Tracts 2 and 4 from January 2018.
 
 A live crown can be a neighbor's, so the first list is the most that can have survived.  It does not show that the same tree lived.
+
+`survival-2019.json` follows the Tract 3 pines seen on December 21, 2019.  `at` holds their places as x, y, x, y and so on, in tenths of a meter, and `move` the step from there to the December 2026 position.  `jan` (January 2022), `p2024` (early 2024) and `dec` (December 2026) hold one digit for each pine: 0 live crown, 1 edge of a live crown, 2 no live crown, 3 dead pine.  Dead pines were looked for only in December 2026.  The December 2019 count is not to be set against later counts as a loss.
 
 ## Canopy Height
 

@@ -1,4 +1,4 @@
-"""Pack data/ into farm-data.js, the one file the page loads, and copy the older areas to areas/ and the older tree dots to dots/, and the survival dots beside it, and the pine rings to carried/.
+"""Pack data/ into farm-data.js, the one file the page loads, and copy the older areas to areas/ and the older tree dots to dots/, and the survival dots beside it (survival.json and survival-2019.json), and the pine rings to carried/.
 
     python3 pack.py OUT_FOLDER [PHOTOS.json]
 
@@ -89,7 +89,7 @@ def pack(photos=()):
         'tracts': [{'n': t['name'], 'x': t['x'], 'y': t['y'], 'r': t['outline']} for t in load('tracts.json')], 'spots': spots,
         'cells': {'x': b16([int(r['x']) for r in sq]), 'y': b16([int(r['y']) for r in sq]), 'l': b8([int(r['live']) for r in sq]), 'size': m['frame']['square']},
         'hw': {**m['hardwood'], 'd': base64.b64encode((HERE / 'hardwood.png').read_bytes()).decode()},
-        'old': m['older_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'car': rings(), 'fb': load('feb-blur-green.json'), 'canopy': canopy(m['order']),
+        'old': m['older_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'sv2': m['survival_2019'], 'car': rings(), 'fb': load('feb-blur-green.json'), 'canopy': canopy(m['order']),
     }
 
 
@@ -99,7 +99,7 @@ if __name__ == '__main__':
     (out / 'areas').mkdir(parents=True, exist_ok=True)
     (out / 'farm-data.js').write_text('window.FARM_DATA=' + json.dumps(pack(photos), ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
     for p in (HERE / 'older').glob('*.png'): shutil.copy(p, out / 'areas' / p.name)
-    shutil.copy(HERE / 'survival.json', out / 'survival.json')
+    for n in ('survival.json', 'survival-2019.json'): shutil.copy(HERE / n, out / n)
     (out / 'dots').mkdir(exist_ok=True)
     for p in (HERE / 'dots').glob('*.json'): shutil.copy(p, out / 'dots' / p.name)
     (out / 'carried').mkdir(exist_ok=True)

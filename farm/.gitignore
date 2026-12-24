@@ -24,3 +24,4 @@
 !tools/
 !tools/README.md
 !tools/inventory_pointclouds.py
+!tools/canopy_heights.py

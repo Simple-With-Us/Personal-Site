@@ -312,5 +312,21 @@ test("a picture that cannot be loaded is refused with a message", async ({ page 
   await expect(page.locator("#msg")).toContainText("could not be loaded");
   await expect(page.locator("#ml")).toContainText("Its picture could not be loaded.");
   await expect(page.locator("#ml")).not.toContainText("Canopy Height,");
+  await expect(page.locator("#phn")).toContainText("could not be loaded");
+  expect(faults).toEqual([]);
+});
+
+test("the key says so while a picture is still on its way", async ({ page }) => {
+  const faults = faultsOf(page);
+  await page.route("**/heights/*.png", async (route) => {
+    await new Promise((done) => setTimeout(done, 3000));
+    await route.continue();
+  });
+  await page.goto("/#canopy=1", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#ml")).toContainText("Its picture is loading.");
+  await expect(page.locator("#ml")).not.toContainText("could not be loaded");
+  await expect(page.locator("#ml")).not.toContainText("Canopy Height,");
+  await expect(page.locator("#ml")).toContainText("Canopy Height, December 2026", { timeout: 15000 });
+  await expect(page.locator("#phn")).toHaveText("The canopy heights are from December 2026.");
   expect(faults).toEqual([]);
 });

@@ -92,10 +92,12 @@ A live crown can be a neighbor's, so the first list is the most that can have su
 | `colors` | The color of each palette number, 0 to 8 |
 | `id` | The date's name.  It is its own overlay date and never a photo date of `order` in `map.json`, so the heights draw over any photo |
 | `when` | When the heights were measured, as the page shows it |
+| `date` | The year and month the heights are of, as `YYYY-MM`, or the year alone when the month is not known.  The packer refuses a list that is not newest first by it, because the page shows the dates in the order of this file |
 | `how` | `photos` for heights read from drone photos, `laser` for heights measured by laser |
 | `about` | One sentence on what the heights were made from.  The page shows it word for word |
 | `note` | Optional.  What the Layers and Tracts tabs say in place of their list of tracts with no tested height, for a date that needs its own words |
 | `tracts` | The tracts with tested heights, keyed `1` to `6`.  Each holds `acres`, `covered` (the share of the tract with a tested height), `median`, `p95` (the height the tallest 5% reach), `ranges` (the acres in each of the 8 ranges), `over15` where a median of the trees over 15 ft means something, and an optional `note` |
+| `unfigured` | Optional. Tracts where the picture has heights but this page gives no figures for that date, as Tract 2 in September 2020.  A tap there still shows a height, the Tracts tab says so, and the checker passes such a tract |
 
 `over15` is left out where the tall trees are too few to read one by one, as in Tract 3 in April 2021.  There the page shows the acres by range instead, with the tract's note.  The page shows `p95` and `over15` in whole feet.
 

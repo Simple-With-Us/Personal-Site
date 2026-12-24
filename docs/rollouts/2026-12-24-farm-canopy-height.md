@@ -25,11 +25,18 @@ Both reviews ran on the first head, and all of it is fixed here.
 - The page crashed at start when the packed data has no photos, which is how the CI job assembles it.  The packer says the map works without photos, and now it does.
 - Smaller: the heights in whole feet, one line per tract under a heading so the unit is not cut off, a shorter name in the date list, no row for what there is none of, the last rows of a picture in the 37 ft search, and the date list newest first.
 
+Kody's second pass ran on the head after those fixes, and left four findings.  All four are fixed here.
+
+- September 2020 said that Tract 2 has no figures, but the data had no way to say so, and the checker counted its acres as missing.  A date can now list such tracts in `unfigured`.  A tap there still gives a height, the Tracts tab says so, and the checker passes the tract when its picture has heights in it.
+- The date on screen could be dropped from the kept pictures while two others were loading, and its layer went blank.  The date on screen and any picture still loading are never dropped now, and a date asked for again moves to the front, so the two kept are the last two used.
+- The key said a picture could not be loaded while it was still loading.  It says "Its picture is loading." until the picture is read.  After a failure the key and the note under the date box say so at once, and the picture is asked for again when its date is picked again or the layer is turned on again, never in a loop.
+- The packed dates could be in any order, and the page lists them as packed.  Each date now has a `date`, and the packer refuses a list that is not newest first by it.
+
 ## Checks
 
 Run on December 24, 2026.
 
-- 97 checks of the page script against a stub page in Node, 0 failed: 79 of the page and 5 of its links, each run with a made-up picture and with no photo packed, and 13 for December 2019 beside this layer.  They cover the key, the three tabs, the spot card and its close in a later tract, four dates, the layer switch, Photo Only, a picture of the wrong size or color, and a link that opens on a height date.
+- 107 checks of the page script against a stub page in Node, 0 failed: 89 of the page and 5 of its links, each run with a made-up picture and with no photo packed, and 13 for December 2019 beside this layer.  They cover the key, the three tabs, the spot card and its close in a later tract, four dates, the layer switch, Photo Only, a picture of the wrong size or color, a picture held back while the key says it is loading, the date on screen kept when other pictures finish, a failed picture marked and asked for again on a new visit, and a link that opens on a height date.
 - The checker's `--selftest`: 15 checks, 0 failed.
 - Main is taken in twice, after #356 (December 2019) and after #357 (sharper photos for December 2026 and September 2020).  The stub checks were run again on each merged script.
-- A Playwright spec runs in CI at 1375, 390 and 320 pixels wide, with made-up pictures and no photo: `site/tests/farm-e2e/canopy.spec.ts`.  One test reads the canvas: every changed pixel inside the made-up picture's block is one of the key's colors seen through the layer's translucency once, and nothing changes outside the tracts.
+- A Playwright spec runs in CI at 1375, 390 and 320 pixels wide, with made-up pictures and no photo: `site/tests/farm-e2e/canopy.spec.ts`.  One test reads the canvas: every changed pixel inside the made-up picture's block is one of the key's colors seen through the layer's translucency once, and nothing changes outside the tracts.  One holds a picture back for three seconds and reads "Its picture is loading." in the key until it arrives.

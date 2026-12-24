@@ -9,7 +9,7 @@ A picture is 2016 by 1880 pixels, one for each meter of the map's frame (x east,
     0  no tested height     1  under 3 ft      2  3 to 8 ft      3  8 to 15 ft     4  15 to 30 ft
     5  30 to 45 ft          6  45 to 60 ft     7  60 to 75 ft    8  over 75 ft
 
-check says what is wrong with a picture, or prints the acres of each range in each tract the way the picture itself reads.  With --date it also compares those acres with the ranges in farm/data/canopy.json for that date, and exits 1 when one is off by more than --tol acres (1.0), because then the picture and the page would tell different stories.
+check says what is wrong with a picture, or prints the acres of each range in each tract the way the picture itself reads.  A tract the date lists in `unfigured` has heights in the picture but no figures on the page, so only that is checked.  With --date it also compares those acres with the ranges in farm/data/canopy.json for that date, and exits 1 when one is off by more than --tol acres (1.0), because then the picture and the page would tell different stories.
 
 Needs Pillow and numpy.  Nothing here writes to the repository or to the server.
 """
@@ -98,7 +98,12 @@ def check(path, date=None, tol=1.0):
             continue
         row = date['tracts'].get(str(i + 1))
         if not row:
-            if measured >= .5:
+            # a tract the date lists as unfigured has heights in its picture but no figures on the page
+            if str(i + 1) in date.get('unfigured', []) and measured >= .5:
+                print(f'    canopy.json gives no figures for tract {i + 1} on this date, as it says')
+            elif str(i + 1) in date.get('unfigured', []):
+                print(f'    but the picture has no heights in tract {i + 1}, and canopy.json lists it as unfigured'); wrong += 1
+            elif measured >= .5:
                 print(f'    but canopy.json has no heights for tract {i + 1} on this date'); wrong += 1
             continue
         for line in compare(a, row, tol):

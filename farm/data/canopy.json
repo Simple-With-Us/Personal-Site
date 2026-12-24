@@ -23,6 +23,7 @@
   {
    "id": "december-2026",
    "when": "December 2026",
+   "date": "2026-12",
    "how": "photos",
    "about": "Heights are of the canopy surface, read from photos, not checked on the ground.",
    "tracts": {
@@ -135,6 +136,7 @@
   {
    "id": "april-2021",
    "when": "April 2021",
+   "date": "2021-04",
    "how": "photos",
    "about": "Heights are of the canopy surface, read from photos, not checked on the ground.",
    "tracts": {
@@ -194,9 +196,13 @@
   {
    "id": "september-2020",
    "when": "September 2020",
+   "date": "2020-09",
    "how": "photos",
    "about": "Heights are of the canopy surface, read from photos, not checked on the ground.",
    "note": "Tracts 1 and 5 have no photos on this date.  Tract 2 has no figures: only its east side (37%) is covered, so a tap there can still show a height where one exists.",
+   "unfigured": [
+    "2"
+   ],
    "tracts": {
     "3": {
      "acres": 91.0,
@@ -255,6 +261,7 @@
   {
    "id": "winter-2017",
    "when": "Winter 2017",
+   "date": "2017",
    "how": "laser",
    "about": "Heights are of the canopy surface, measured by laser.",
    "tracts": {

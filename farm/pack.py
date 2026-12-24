@@ -43,17 +43,25 @@ def canopy(order):
     if len(cols) != 9 or any(not isinstance(x, str) or len(x) != 7 or x[0] != '#' or any(h not in '0123456789abcdef' for h in x[1:].lower()) for x in cols):
         raise SystemExit('canopy.json: colors must be 9 hex colors, for palette numbers 0 to 8')
     if not isinstance(dates, list): raise SystemExit('canopy.json: dates must be a list')
-    out = {}
+    out, last = {}, None
     for d in dates:
-        on, when, how, rows_ = d.get('id'), d.get('when'), d.get('how'), d.get('tracts')
+        on, when, how, rows_, day, loose = d.get('id'), d.get('when'), d.get('how'), d.get('tracts'), d.get('date'), d.get('unfigured', [])
         if not isinstance(on, str) or not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', on) or on in order or on in out:
             raise SystemExit(f'canopy.json: "id" must be a lowercase name that is not a photo date of map.json order, once per date, not {on!r}')
         if how not in ('photos', 'laser') or not word(when): raise SystemExit(f'canopy.json {on}: "how" must be photos or laser, and "when" a name')
+        # the page lists the dates as they are packed, newest first; a year alone comes before that year's months
+        if not isinstance(day, str) or not re.fullmatch(r'\d{4}(-\d{2})?', day) or len(day) > 4 and not 1 <= int(day[5:]) <= 12:
+            raise SystemExit(f'canopy.json {on}: "date" must be the year and month of the heights, as YYYY-MM, or the year alone')
+        if last is not None and not day <= last:
+            raise SystemExit(f'canopy.json: dates must be newest first by "date", and {on} ({day}) does not come before {last}')
+        last = day
         about, dnote = d.get('about', ''), d.get('note', '')
         if not isinstance(dnote, str): raise SystemExit(f'canopy.json {on}: "note" must be one sentence')
         if not isinstance(about, str): raise SystemExit(f'canopy.json {on}: "about" must be one sentence')
         if not isinstance(rows_, dict) or not rows_ or any(k not in [str(i) for i in range(1, 7)] for k in rows_):
             raise SystemExit(f'canopy.json {on}: "tracts" must hold the tracts with tested heights, keyed "1" to "6"')
+        if not isinstance(loose, list) or len(set(loose)) != len(loose) or any(k not in [str(i) for i in range(1, 7)] or k in rows_ for k in loose):
+            raise SystemExit(f'canopy.json {on}: "unfigured" must list, once each, tracts of 1 to 6 that have no figures on this date')
         t = {}
         for k, r in rows_.items():
             acres, cov, med, p95, over, rng = (r.get(x) for x in ('acres', 'covered', 'median', 'p95', 'over15', 'ranges'))
@@ -65,7 +73,7 @@ def canopy(order):
             if not (isinstance(rng, list) and len(rng) == 8 and all(num(a) and a >= 0 for a in rng)) or abs(sum(rng) - acres * cov) > .5:
                 raise SystemExit(f'canopy.json {on} tract {k}: "ranges" must be the acres in each of the 8 ranges, adding up to the measured ground')
             t[k] = [acres, cov, med, p95, over, rng, note.strip()]
-        out[on] = {'w': when.strip(), 'h': how, 'a': about.strip(), 'n': dnote.strip(), 't': t}
+        out[on] = {'w': when.strip(), 'h': how, 'a': about.strip(), 'n': dnote.strip(), 't': t, 'u': loose}
     return {'e': edges, 'c': cols, 'd': out}
 
 

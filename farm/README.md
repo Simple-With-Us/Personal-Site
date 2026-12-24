@@ -63,7 +63,7 @@ One layer, `canopy height`, draws tree heights in eight ranges, in feet, over an
 - Figures: `data/canopy.json` holds the range edges, the colors and, for each date, the acres in each range for each tract.  See [the data notes](data/README.md).
 - On the page: the key lists the ranges with their acres, and ground with no tested height is striped.  A tap gives the range at that spot and the most common range within 37 ft.  The Summary, Layers and Tracts tabs give the acres by range and the median height where trees stand over 15 ft, in whole feet.
 - Not shown: a growth or change figure between dates, and any height as single feet.  The heights come from laser or from photos, and nothing was checked on the ground.  Each date's note says which, word for word.
-- Before a picture is published, `python3 tools/canopy_heights.py check PICTURE --date ID` confirms its shape and that its acres by range, and its ground with no tested height, match `data/canopy.json`.  It needs Pillow and numpy.
+- Before a picture is published, `python3 tools/canopy_heights.py check PICTURE --date ID` confirms its shape and that its acres by range, and its ground with no tested height, match `data/canopy.json`.  A tract that the date lists in `unfigured` is passed where the picture has heights in it, and named where it has none.  It needs Pillow and numpy.
 
 ## Layers
 

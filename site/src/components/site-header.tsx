@@ -51,7 +51,6 @@ export function SiteHeader({ className }: { className?: string }) {
       // Focus anywhere else on the page stays where it is.
       if (document.activeElement?.closest('[role="menu"]')) {
         socialButtonRef.current?.focus();
-        socialButtonRef.current.focus();
       }
       close();
     };

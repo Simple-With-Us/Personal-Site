@@ -70,7 +70,7 @@ Carried-back rings cover only trees that lived to be seen later, so they are not
 
 ## Survival
 
-`survival.json` has one entry per tract, each with four lists of x, y, x, y and so on, in tenths of a meter, at the December 2026 position.  The lists are, in order: live crown there, edge of a live crown, no live crown there, dead pine there.  Tract 3 is followed from January 2022, Tracts 2 and 4 from January 2018.
+`survival.json` has one entry per tract, each with four lists of x, y, x, y and so on, in tenths of a meter, at the December 2026 position.  The lists are, in order: live crown, edge of a live crown, no live crown, dead pine.  Tract 3 is followed from January 2022, Tracts 2 and 4 from January 2018.
 
 A live crown can be a neighbor's, so the first list is the most that can have survived.  It does not show that the same tree lived.
 

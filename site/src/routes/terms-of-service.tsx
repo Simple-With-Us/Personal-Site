@@ -12,6 +12,7 @@ export const Route = createFileRoute("/terms-of-service")({
         content: `Terms of Service for ${domainsLabel}`,
       },
     ],
+    links: [{ rel: "canonical", href: `https://${site.domain}/terms-of-service` }],
   }),
   component: TermsPage,
 });

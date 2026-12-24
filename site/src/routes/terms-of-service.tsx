@@ -47,7 +47,7 @@ function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-lg font-medium text-fg">Electronic communications</h2>
+          <h2 className="text-lg font-medium text-fg">Electronic Communications</h2>
           <p>
             Visiting the Site or sending emails to {site.email} constitutes electronic
             communications. You consent to receive electronic communications and you agree that
@@ -58,7 +58,7 @@ function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-lg font-medium text-fg">Children under thirteen</h2>
+          <h2 className="text-lg font-medium text-fg">Children Under Thirteen</h2>
           <p>
             The Operator does not knowingly collect, either online or offline, personal information
             from persons under the age of thirteen. If you are under 18, you may use the Site only
@@ -67,13 +67,13 @@ function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-lg font-medium text-fg">Cancellation / refund policy</h2>
+          <h2 className="text-lg font-medium text-fg">Cancellation / Refund Policy</h2>
           <p>Cancellations and refunds honored within 14 days of payment.</p>
         </section>
 
         <section className="space-y-3">
           <h2 className="text-lg font-medium text-fg">
-            Links to third-party sites / third-party services
+            Links to Third-Party Sites / Third-Party Services
           </h2>
           <p>
             The Site may contain links to other websites ("Linked Sites"). The Linked Sites are not
@@ -94,7 +94,7 @@ function TermsPage() {
 
         <section className="space-y-3">
           <h2 className="text-lg font-medium text-fg">
-            No unlawful or prohibited use / intellectual property
+            No Unlawful or Prohibited Use / Intellectual Property
           </h2>
           <p>
             You are granted a non-exclusive, non-transferable, revocable license to access and use

@@ -318,15 +318,22 @@ test("a picture that cannot be loaded is refused with a message", async ({ page 
 
 test("the key says so while a picture is still on its way", async ({ page }) => {
   const faults = faultsOf(page);
+  // The request waits at this gate until the loading state has been read, so
+  // the test does not depend on how long a picture takes.
+  let open = () => {};
+  const gate = new Promise<void>((done) => {
+    open = done;
+  });
   await page.route("**/heights/*.png", async (route) => {
-    await new Promise((done) => setTimeout(done, 3000));
+    await gate;
     await route.continue();
   });
   await page.goto("/#canopy=1", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#ml")).toContainText("Its picture is loading.");
   await expect(page.locator("#ml")).not.toContainText("could not be loaded");
   await expect(page.locator("#ml")).not.toContainText("Canopy Height,");
-  await expect(page.locator("#ml")).toContainText("Canopy Height, December 2026", { timeout: 15000 });
+  open();
+  await expect(page.locator("#ml")).toContainText("Canopy Height, December 2026");
   await expect(page.locator("#phn")).toHaveText("The canopy heights are from December 2026.");
   expect(faults).toEqual([]);
 });

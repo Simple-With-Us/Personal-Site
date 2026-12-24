@@ -69,6 +69,13 @@ test('the TV-Face page never scrolls sideways', async ({ page }) => {
   await expect(page.locator('#board tv-face')).toHaveCount(10);
   // Links that start with a slash point at pages this site does not have.
   await expect(page.locator('a[href^="/"]')).toHaveCount(0);
+  // The hub's only public copy downloads a file, so its name stays plain text.
+  await expect(page.getByRole('link', { name: 'SVG craft notes', exact: true })).toHaveAttribute(
+    'href',
+    'https://fleetlink.online/TV-Face/docs/SVG-BLOUB-NOTES.md',
+  );
+  await expect(page.getByText('Hub: AVATARS hub')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'AVATARS hub' })).toHaveCount(0);
   const sideways = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

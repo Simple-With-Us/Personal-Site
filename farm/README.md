@@ -10,6 +10,7 @@ This repository is public.  It holds the page code and the map data the page al
 | `farm.js` | The map, layers, panels and tools |
 | `data/` | The map data.  See [its notes](data/README.md) |
 | `pack.py` | Turns `data/` into the one file the page loads |
+| `tools/` | The command-line tools. See [their notes](tools/README.md) |
 
 ## Data
 

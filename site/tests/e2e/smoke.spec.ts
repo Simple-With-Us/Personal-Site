@@ -67,6 +67,15 @@ test('the TV-Face page never scrolls sideways', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/tv-face/index.html');
   await expect(page.locator('#board tv-face')).toHaveCount(10);
+  // Links that start with a slash point at pages this site does not have.
+  await expect(page.locator('a[href^="/"]')).toHaveCount(0);
+  // The hub's only public copy downloads a file, so its name stays plain text.
+  await expect(page.getByRole('link', { name: 'SVG craft notes', exact: true })).toHaveAttribute(
+    'href',
+    'https://fleetlink.online/TV-Face/docs/SVG-BLOUB-NOTES.md',
+  );
+  await expect(page.getByText('Hub: AVATARS hub')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'AVATARS hub' })).toHaveCount(0);
   const sideways = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
@@ -80,7 +89,7 @@ test('usage monitor displays each edition icon once', async ({ page }) => {
   });
   for (const [name, icon] of [['Client', 'usage-client.png'], ['Local', 'usage-local.png']]) {
     await expect(card.locator(`img[src="/app-icons/${icon}"]`)).toHaveCount(1);
-    await expect(card.getByRole('link', { name: `View Usage Monitor ${name} edition` }).locator('img'))
+    await expect(card.getByRole('link', { name: `View Usage Monitor ${name} Edition`, exact: true }).locator('img'))
       .toHaveAttribute('src', `/app-icons/${icon}`);
   }
 });

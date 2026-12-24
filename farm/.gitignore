@@ -21,3 +21,6 @@
 !data/carried/
 !data/carried/p*.json
 !data/carried/jan.json
+!tools/
+!tools/README.md
+!tools/inventory_pointclouds.py

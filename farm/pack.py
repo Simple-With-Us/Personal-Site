@@ -2,7 +2,7 @@
 
     python3 pack.py OUT_FOLDER [PHOTOS.json]
 
-The photos are kept outside this repository.  Without PHOTOS.json the map still works, with no December 2026, February 2026 or January 2022 photo behind it.
+The photos are kept outside this repository.  Without PHOTOS.json the map still works, with no December 2026, February 2026 or January 2022 photo behind it.   The canopy height pictures (heights/) stay on the server beside the photos too, so nothing copies them.
 """
 import base64, csv, json, math, pathlib, shutil, struct, sys
 
@@ -31,6 +31,29 @@ def rings():
     return {d: {'k': f['kind'], 'n': [[int(t), len(v) // 2] for t, v in f['pine'].items()]} for d, f in files.items()}
 
 
+def canopy(order):
+    """The canopy height ranges and the dates with tested heights, or None while there are none.   It is small, so it is packed whole.   The pictures stay on the server."""
+    if not (HERE / 'canopy.json').exists(): return None
+    c = load('canopy.json')
+    edges, cols, dates = c.get('edges') or [], c.get('colors') or [], c.get('dates') or []
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    if len(edges) != 7 or any(not num(e) or e <= 0 for e in edges) or sorted(set(edges)) != edges:
+        raise SystemExit('canopy.json: edges must be 7 rising numbers of feet')
+    if len(cols) != 9 or any(not isinstance(x, str) or len(x) != 7 or x[0] != '#' for x in cols):
+        raise SystemExit('canopy.json: colors must be 9 hex colors, for palette numbers 0 to 8')
+    out = {}
+    for d in dates:
+        on, when, how, rows_ = d.get('on'), d.get('when'), d.get('how'), d.get('tracts')
+        if on not in order or on in out: raise SystemExit(f'canopy.json: "on" must be one photo date of map.json order, once per date, not {on!r}')
+        if how not in ('photos', 'laser') or not isinstance(when, str) or not when.strip(): raise SystemExit(f'canopy.json {on}: "how" must be photos or laser, and "when" a name')
+        if not isinstance(d.get('about', ''), str): raise SystemExit(f'canopy.json {on}: "about" must be one sentence')
+        good = lambda r: isinstance(r, list) and len(r) == 3 and num(r[0]) and num(r[1]) and r[1] >= r[0] >= 0 and isinstance(r[2], list) and len(r[2]) == 8 and all(num(a) and a >= 0 for a in r[2])
+        if not (isinstance(rows_, list) and len(rows_) == 7 and all(good(r) for r in rows_)):
+            raise SystemExit(f'canopy.json {on}: "tracts" must be 7 rows (Tract 1 to 6, then all) of median, tallest 5%, and acres in the 8 ranges')
+        out[on] = {'w': when.strip(), 'h': how, 'a': d.get('about', '').strip(), 't': rows_}
+    return {'e': edges, 'c': cols, 'd': out}
+
+
 def pack(photos=()):
     m, a = load('map.json'), load('map.json')['frame']['latlon']
     trees = sorted(({**r, 'tract': i, 'id': int(r['id'])} for i, n in enumerate(FILES) for r in rows(f'trees/{n}.csv')), key=lambda r: r['id'])
@@ -51,7 +74,7 @@ def pack(photos=()):
         'tracts': [{'n': t['name'], 'x': t['x'], 'y': t['y'], 'r': t['outline']} for t in load('tracts.json')], 'spots': spots,
         'cells': {'x': b16([int(r['x']) for r in sq]), 'y': b16([int(r['y']) for r in sq]), 'l': b8([int(r['live']) for r in sq]), 'size': m['frame']['square']},
         'hw': {**m['hardwood'], 'd': base64.b64encode((HERE / 'hardwood.png').read_bytes()).decode()},
-        'old': m['older_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'car': rings(), 'fb': load('feb-blur-green.json'),
+        'old': m['older_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'car': rings(), 'fb': load('feb-blur-green.json'), 'canopy': canopy(m['order']),
     }
 
 

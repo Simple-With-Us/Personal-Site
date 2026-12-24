@@ -19,6 +19,7 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 | `dots/<date>.json` | Single trees marked on 15 dates.  `jan` is January 2022 |
 | `carried/<date>.json` | Pines not seen on that photo but known from another one, on 6 dates.  The page draws them as rings |
 | `survival.json` | Pines followed from an older photo to December 2026 |
+| `canopy.json` | The ranges of canopy height in feet, and one entry per date with tested heights. The pictures are not here |
 
 ## Positions
 
@@ -73,6 +74,24 @@ Carried-back rings cover only trees that lived to be seen later, so they are not
 `survival.json` has one entry per tract, each with four lists of x, y, x, y and so on, in tenths of a meter, at the December 2026 position.  The lists are, in order: live crown, edge of a live crown, no live crown, dead pine.  Tract 3 is followed from January 2022, Tracts 2 and 4 from January 2018.
 
 A live crown can be a neighbor's, so the first list is the most that can have survived.  It does not show that the same tree lived.
+
+## Canopy Height
+
+`canopy.json` holds the ranges of canopy height, in feet, and one entry for each date that has heights that passed their test.  A date that fails its test is left out, not filled in from another date.  Nothing is checked on the ground.
+
+| Part | Meaning |
+|---|---|
+| `edges` | The 7 numbers that split the 8 ranges: under the first, between each pair, and over the last.  The page makes every label from them, so a change is made here only |
+| `colors` | The color of each palette number, 0 to 8 |
+| `on` | The photo date the heights draw on, one of `order` in `map.json`.  A photo has at most one entry |
+| `when` | When the heights were measured.  It can differ from the photo's own date |
+| `how` | `photos` for heights read from drone photos, `laser` for heights measured by laser |
+| `about` | Optional: one sentence on what the heights were made from |
+| `tracts` | Seven rows: Tract 1 to Tract 6, then all.  Each is the median height, the height the tallest 5% reaches, and the acres in each of the 8 ranges, over measured ground only |
+
+The picture for each date is `heights/<on>.png` on the server, beside the photo tiles and `topo/`.  It is never in this repository.  It is 2016 x 1880 pixels, one per meter of the photo frame, in true position moved onto that frame once.  It is an 8-bit palette PNG, and the gray level of palette number `n` is 25 x `n`, from 0 to 200, so the page can read the number back.  Palette 0 is no height for that date, which is not the same as open ground.  `farm/tools/canopy_heights.py` checks a picture and makes the per-tract rows.
+
+A lower range or an empty cell on a later date is never described as a tree dying.  No growth or change figure is given between dates.
 
 ## Using It
 

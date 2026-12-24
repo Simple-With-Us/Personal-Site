@@ -74,8 +74,10 @@ def acres(cls, ring):
 
 
 def compare(found, row, tol):
-    """How the picture's ranges differ from one tract's row in canopy.json."""
-    return [f'{LABEL[c + 1]}: picture {a} acres, page {b} acres' for c, (a, b) in enumerate(zip(found[1:], row['ranges'])) if abs(a - b) > tol]
+    """How the picture's ranges differ from one tract's row in canopy.json.  The ground with no tested height counts too:  the page takes it as the acres the row leaves unmeasured."""
+    none = row['acres'] * (1 - row['covered'])
+    out = [f'{LABEL[0]}: picture {found[0]} acres, page {none:.1f} acres'] if abs(found[0] - none) > tol else []
+    return out + [f'{LABEL[c + 1]}: picture {a} acres, page {b} acres' for c, (a, b) in enumerate(zip(found[1:], row['ranges'])) if abs(a - b) > tol]
 
 
 def check(path, date=None, tol=1.0):
@@ -147,8 +149,10 @@ def selftest():
         p = tmp / 'small.png'
         Image.fromarray(np.zeros((100, 100), dtype=np.uint8)).save(p)
         ok('a picture of another size is refused', classes(p)[0] is None)
-    row = {'ranges': [10.0, 0, 0, 0, 0, 0, 0, 0]}
+    row = {'acres': 12.0, 'covered': 1.0, 'ranges': [10.0, 0, 0, 0, 0, 0, 0, 0]}
     ok('ranges within the tolerance match', compare([0, 10.4, 0, 0, 0, 0, 0, 0, 0], row, 1.0) == [])
+    ok('ground with no tested height is compared too', compare([2.0, 10.0, 0, 0, 0, 0, 0, 0, 0], row, 1.0) == ['no tested height: picture 2.0 acres, page 0.0 acres'])
+    ok('a partly measured tract matches on its unmeasured ground', compare([9.6, 90.0, 0, 0, 0, 0, 0, 0, 0], {'acres': 100.0, 'covered': 0.9, 'ranges': [90.0, 0, 0, 0, 0, 0, 0, 0]}, 1.0) == [])
     ok('a range off by more than the tolerance is named', compare([0, 10.0, 12.4, 0, 0, 0, 0, 0, 0], row, 1.0) == ['3 to 8 ft: picture 12.4 acres, page 0 acres'])
     print(f'selftest: {n} checks, {len(bad)} failed')
     for b in bad:

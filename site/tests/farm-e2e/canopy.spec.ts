@@ -4,6 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 // per date from heights/ on the server.  build.mjs puts made-up pictures there,
 // so every number below comes from those pictures and from the committed
 // farm/data/canopy.json.
+//
+// The made-up picture is "no tested height" everywhere except a block from
+// x 600 to 1400 and y 500 to 1300 in the map's frame, which steps through the
+// eight ranges in 64 meter squares.  Nearly all of that block lies inside the
+// tracts.
 
 // The date list of the top bar, which also holds the height dates.
 const DATES = 'select[data-s="ov"]';
@@ -23,12 +28,35 @@ async function pickDate(page: Page, id: string) {
   await page.locator(DATES).first().selectOption(id);
 }
 
-test("the height dates are listed and the layer starts off", async ({ page }) => {
+// Waits until the height picture of the date on screen is read and drawn.
+async function heightsReady(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const g = (name) => (0, eval)(name);
+        return g("canLive")() as boolean;
+      }),
+    )
+    .toBe(true);
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+}
+
+test("the height dates are listed, newest first, and the layer starts off", async ({ page }) => {
   const faults = faultsOf(page);
   await page.goto("/");
+  const newest = page.locator(DATES).first().locator("option", { hasText: "heights, December 2026" });
+  await expect(newest).toHaveCount(1);
   const labels = await page.locator(DATES).first().locator("option").allTextContents();
-  expect(labels.some((label) => label.includes("canopy heights, Winter 2017"))).toBe(true);
-  expect(labels.some((label) => label.includes("canopy heights, April 2021"))).toBe(true);
+  const at = ["December 2026", "April 2021", "September 2020", "Winter 2017"].map((when) =>
+    labels.findIndex((label) => label.trim() === `heights, ${when}`),
+  );
+  expect(at.every((index) => index >= 0)).toBe(true);
+  expect([...at].sort((a, b) => a - b)).toEqual(at);
   await expect(page.locator("#phn")).toHaveText("");
   await expect(page.locator("#ml")).not.toContainText("Canopy Height");
   expect(faults).toEqual([]);
@@ -36,17 +64,18 @@ test("the height dates are listed and the layer starts off", async ({ page }) =>
 
 test("Winter 2017 heights: note, key, Summary and Layers", async ({ page }) => {
   const faults = faultsOf(page);
-  await page.goto("/");
-  await pickDate(page, "winter-2017");
+  await page.goto("/#canopy=winter-2017");
   await expect(page.locator("#phn")).toHaveText("The canopy heights are from Winter 2017.");
   const key = page.locator("#ml");
   await expect(key).toContainText("Canopy Height, Winter 2017");
   await expect(key).toContainText("under 3 ft: 180.4 acres");
   await expect(key).toContainText("measured by laser");
-  await expect(key).not.toContainText("no height: 0.3 acres");
+  // Every acre is measured on this date, so there is no row for ground without a height.
+  await expect(key).not.toContainText("no height");
   const summary = page.locator("#p-sum");
-  await expect(summary).toContainText("Canopy Height");
-  await expect(summary).toContainText("median where trees stand over 15 ft: 49.5 ft");
+  await expect(summary).toContainText("Median Where Trees Stand Over 15 ft");
+  await expect(summary).toContainText("Tract 1: 50 ft");
+  await expect(summary).not.toContainText("49.5");
   await expect(summary).toContainText("No growth or change figure is given between dates.");
   await page.locator("#t-lay").click();
   const layers = page.locator("#p-lay");
@@ -55,12 +84,14 @@ test("Winter 2017 heights: note, key, Summary and Layers", async ({ page }) => {
   expect(faults).toEqual([]);
 });
 
-test("the map paints the picture's ranges in the key's colors", async ({ page }) => {
+test("the map paints the picture's ranges in the key's colors, inside the tracts only", async ({
+  page,
+}) => {
   test.skip(test.info().project.name !== "desktop", "pixel reading needs the laptop layout");
   const faults = faultsOf(page);
-  await page.goto("/");
-  await pickDate(page, "winter-2017");
+  await page.goto("/#canopy=winter-2017");
   await expect(page.locator("#phn")).toHaveText("The canopy heights are from Winter 2017.");
+  await heightsReady(page);
   const share = await page.evaluate(async () => {
     const g = (name) => (0, eval)(name);
     const frame = () =>
@@ -82,82 +113,118 @@ test("the map paints the picture's ranges in the key's colors", async ({ page })
     const palette: number[][] = g("HCOL")
       .slice(1)
       .map((hex: string) => [1, 3, 5].map((at: number) => parseInt(hex.slice(at, at + 2), 16)));
+    // A canvas pixel back to the map's frame, in meters.
+    const scale = g("s") as number;
+    const left = g("ox") as number;
+    const top = g("oy") as number;
+    const perCss = canvas.width / canvas.getBoundingClientRect().width;
+    const tractAt = g("tractAt") as (x: number, y: number) => number;
+    const width = canvas.width;
     let changed = 0;
     let close = 0;
-    for (let i = 0; i < withLayer.length; i += 4) {
+    let outside = 0;
+    for (let p = 0; p < withLayer.length; p += 4) {
       const moved =
-        Math.abs(withLayer[i] - without[i]) +
-        Math.abs(withLayer[i + 1] - without[i + 1]) +
-        Math.abs(withLayer[i + 2] - without[i + 2]);
+        Math.abs(withLayer[p] - without[p]) +
+        Math.abs(withLayer[p + 1] - without[p + 1]) +
+        Math.abs(withLayer[p + 2] - without[p + 2]);
       if (moved < 12) continue;
+      const k = p / 4;
+      const x = (((k % width) + 0.5) / perCss - left) / scale;
+      const y = ((Math.floor(k / width) + 0.5) / perCss - top) / scale;
+      const inside = tractAt(x, y) >= 0;
+      // Pixels two canvas steps from a tract edge mix the layer with what is
+      // under it, or sit on a line or a label, so they are left out.
+      const m = 2 / perCss / scale;
+      const nearEdge =
+        [x - m, x + m].some((at) => (tractAt(at, y) >= 0) !== inside) ||
+        [y - m, y + m].some((at) => (tractAt(x, at) >= 0) !== inside);
+      if (nearEdge) continue;
+      if (!inside) {
+        outside += 1;
+        continue;
+      }
+      if (!(x >= 600 && x < 1400 && y >= 500 && y < 1300)) continue;
       changed += 1;
       let best = Infinity;
       for (const [red, green, blue] of palette) {
         best = Math.min(
           best,
-          Math.abs(withLayer[i] - (alpha * red + (1 - alpha) * without[i])) +
-            Math.abs(withLayer[i + 1] - (alpha * green + (1 - alpha) * without[i + 1])) +
-            Math.abs(withLayer[i + 2] - (alpha * blue + (1 - alpha) * without[i + 2])),
+          Math.abs(withLayer[p] - (alpha * red + (1 - alpha) * without[p])) +
+            Math.abs(withLayer[p + 1] - (alpha * green + (1 - alpha) * without[p + 1])) +
+            Math.abs(withLayer[p + 2] - (alpha * blue + (1 - alpha) * without[p + 2])),
         );
       }
       if (best <= 12) close += 1;
     }
-    return { changed, close, all: withLayer.length / 4 };
+    return { changed, close, outside, all: withLayer.length / 4 };
   });
-  expect(share.changed).toBeGreaterThan(share.all * 0.01);
+  // The block has a height everywhere, so each of its changed pixels is one
+  // of the key's colors seen through the layer's translucency, once.
+  expect(share.changed).toBeGreaterThan(share.all * 0.02);
   expect(share.close / share.changed).toBeGreaterThan(0.95);
+  // Stripes for ground without a height stay inside the tracts too.
+  expect(share.outside).toBeLessThan(50);
   expect(faults).toEqual([]);
 });
 
 test("a tap on the map gives the range at that spot", async ({ page }) => {
   const faults = faultsOf(page);
-  await page.goto("/");
-  await pickDate(page, "winter-2017");
+  await page.goto("/#canopy=winter-2017");
   await expect(page.locator("#phn")).toHaveText("The canopy heights are from Winter 2017.");
+  await heightsReady(page);
   // A spot inside a tract where the made-up picture has a height: its block
   // runs from x 600 to 1400 and y 500 to 1300 in the map's frame.
-  const spot = await page.evaluate(() => {
+  const spot = await page.evaluate(async () => {
     const g = (name) => (0, eval)(name);
-    const tractAt = g("tractAt");
+    const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
+    const tractAt = g("tractAt") as (x: number, y: number) => number;
     const heights: number[] = g("CANF")[g("yr")].v;
     const perPicture = g("HN") as number;
-    for (let y = 505; y < 1295; y += 7) {
-      for (let x = 605; x < 1395; x += 7) {
-        if (tractAt(x + 0.5, y + 0.5) < 0) continue;
-        const cell = g("canCell")(g("sx")(x + 0.5), g("sy")(y + 0.5));
-        if (cell >= 0 && heights[cell % perPicture] > 0) {
-          return { x: x + 0.5, y: y + 0.5, tract: Math.floor(cell / perPicture) };
+    const label = g("hLab") as (n: number, dash?: number) => string;
+    let first: { x: number; y: number; tract: number; label: string } | null = null;
+    // Zoom to the last tract that has such a spot on screen, so that a tap in
+    // a tract other than the first is tried too.
+    for (let tract = 5; tract >= 0; tract -= 1) {
+      g("goTract")(tract);
+      for (let i = 0; i < 3; i += 1) await frame();
+      const { l, u, r, b } = g("ins")() as { l: number; u: number; r: number; b: number };
+      // The card opens over the lower part of the map, so the spot is looked
+      // for above the middle of the map's free area.
+      const top = u + 20;
+      const bottom = u + (g("Hh") - u - b) / 2;
+      for (let y = 505; y < 1295; y += 7) {
+        for (let x = 605; x < 1395; x += 7) {
+          const px = g("sx")(x + 0.5) as number;
+          const py = g("sy")(y + 0.5) as number;
+          if (px < l + 20 || px > g("W") - r - 20 || py < top || py > bottom) continue;
+          if (tractAt(x + 0.5, y + 0.5) !== tract) continue;
+          const cell = g("canCell")(px, py) as number;
+          if (cell < 0 || heights[cell % perPicture] === 0) continue;
+          const range = heights[cell % perPicture];
+          // A range in the middle is preferred: its label has a dash in it.
+          if (range > 1) return { x: px, y: py, tract, label: label(range, 1) };
+          if (!first) first = { x: px, y: py, tract, label: label(range, 1) };
         }
       }
     }
-    return null;
+    return first;
   });
   if (!spot) throw new Error("no spot with a height inside a tract");
-  // Zoom to that tract so the spot is on screen, then read where it landed.
-  await page.evaluate((tract) => {
-    const g = (name) => (0, eval)(name);
-    g("goTract")(tract);
-  }, spot.tract);
-  const at = await page.evaluate(({ x, y }) => {
-    const g = (name) => (0, eval)(name);
-    return { x: g("sx")(x), y: g("sy")(y) };
-  }, spot);
   const canvas = page.locator("#c");
-  const touch = test.info().project.hasTouch;
-  if (touch) await canvas.tap({ position: at });
-  else await canvas.click({ position: at });
+  const touch = test.info().project.name !== "desktop";
+  if (touch) await canvas.tap({ position: { x: spot.x, y: spot.y } });
+  else await canvas.click({ position: { x: spot.x, y: spot.y } });
   const card = page.locator("#card");
   await expect(card).toContainText(`Canopy Height · Tract ${spot.tract + 1}`);
   await expect(card).toContainText("Winter 2017");
-  await expect(card).toContainText(
-    /height: (under 3 ft|3 to 8 ft|8 to 15 ft|15 to 30 ft|30 to 45 ft|45 to 60 ft|60 to 75 ft|over 75 ft)/,
-  );
+  await expect(card).toContainText(`height: ${spot.label}`);
   await expect(card).toContainText("most common within 37 ft:");
   await expect(card).toContainText("Heights are in ranges, not single feet.");
   if (!touch) {
     // A second tap on the same spot closes the card.  On a phone the card
     // covers the bottom of the map, so the spot may be under it.
-    await canvas.click({ position: at });
+    await canvas.click({ position: { x: spot.x, y: spot.y } });
     await expect(card).toBeHidden();
   }
   expect(faults).toEqual([]);
@@ -173,9 +240,9 @@ test("April 2021: ground without a tested height is said and striped", async ({ 
   await expect(key).toContainText("no height: 34.0 acres");
   await expect(key).toContainText("Striped ground has no tested height.");
   await expect(key).toContainText("read from photos, not checked on the ground");
-  await expect(page.locator("#p-sum")).toContainText(
-    "Tract 3, median where trees stand over 15 ft: shown by range below",
-  );
+  const summary = page.locator("#p-sum");
+  await expect(summary).toContainText("ground with no tested height: 34.0 acres");
+  await expect(summary).toContainText("Tract 3: shown by range below");
   await page.locator("#t-lay").click();
   await expect(page.locator("#p-lay")).toContainText(
     "Tracts 1, 5, 6 have no tested height for this date.",
@@ -184,6 +251,30 @@ test("April 2021: ground without a tested height is said and striped", async ({ 
   const tracts = page.locator("#p-tracts");
   await expect(tracts).toContainText("none tested");
   await expect(tracts).toContainText("most acres in: under 3 ft (41.9 acres)");
+  expect(faults).toEqual([]);
+});
+
+test("September 2020: a date that says what is missing", async ({ page }) => {
+  const faults = faultsOf(page);
+  await page.goto("/#canopy=1");
+  await pickDate(page, "september-2020");
+  await expect(page.locator("#phn")).toHaveText("The canopy heights are from September 2020.");
+  await expect(page.locator("#ml")).toContainText("Canopy Height, September 2020");
+  await page.locator("#t-lay").click();
+  const layers = page.locator("#p-lay");
+  await expect(layers).toContainText("Tracts 1 and 5 have no photos on this date.");
+  await expect(layers).toContainText("Tract 2 has no figures");
+  await expect(layers).toContainText("Tract 3's median is of the old trees along the creeks.");
+  await expect(layers).not.toContainText("have no tested height for this date");
+  expect(faults).toEqual([]);
+});
+
+test("a link opens the page on the newest height date", async ({ page }) => {
+  const faults = faultsOf(page);
+  await page.goto("/#canopy=1");
+  await expect(page.locator("#phn")).toHaveText("The canopy heights are from December 2026.");
+  await expect(page.locator("#ml")).toContainText("Canopy Height, December 2026");
+  await expect(page.locator("#ml")).toContainText("no height: 20.9 acres");
   expect(faults).toEqual([]);
 });
 
@@ -196,12 +287,12 @@ test("the switch in Layers turns the heights off and on again", async ({ page })
   await expect(page.locator("#phn")).toContainText("The canopy height layer is off.");
   await expect(page.locator("#ml")).not.toContainText("Canopy Height,");
   await toggle.check();
-  await expect(page.locator("#phn")).toHaveText("The canopy heights are from Winter 2017.");
-  await expect(page.locator("#ml")).toContainText("Canopy Height, Winter 2017");
+  await expect(page.locator("#phn")).toHaveText("The canopy heights are from December 2026.");
+  await expect(page.locator("#ml")).toContainText("Canopy Height, December 2026");
   expect(faults).toEqual([]);
 });
 
-test("a link can open the page on a height date", async ({ page }) => {
+test("a link can open the page on a chosen height date", async ({ page }) => {
   const faults = faultsOf(page);
   await page.goto("/#canopy=april-2021");
   await expect(page.locator("#phn")).toHaveText("The canopy heights are from April 2021.");
@@ -214,6 +305,7 @@ test("a picture that cannot be loaded is refused with a message", async ({ page 
   await page.route("**/heights/*.png", (route) => route.abort());
   await page.goto("/#canopy=1");
   await expect(page.locator("#msg")).toContainText("could not be loaded");
+  await expect(page.locator("#ml")).toContainText("Its picture could not be loaded.");
   await expect(page.locator("#ml")).not.toContainText("Canopy Height,");
   expect(faults).toEqual([]);
 });

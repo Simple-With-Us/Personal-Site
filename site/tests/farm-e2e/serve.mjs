@@ -21,7 +21,14 @@ const server = createServer((req, res) => {
   const url = new URL(req.url || "/", `http://127.0.0.1:${PORT}`);
   // normalize() collapses any ../ segments before the join, so a request can
   // never climb out of the served folder.
-  const rel = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
+  let asked;
+  try {
+    asked = decodeURIComponent(url.pathname);
+  } catch {
+    res.writeHead(400).end("bad request");
+    return;
+  }
+  const rel = normalize(asked).replace(/^(\.\.[/\\])+/, "");
   let file = join(SITE_DIR, rel);
   if (!file.startsWith(SITE_DIR)) {
     res.writeHead(403).end("forbidden");
@@ -29,6 +36,7 @@ const server = createServer((req, res) => {
   }
   try {
     if (statSync(file).isDirectory()) file = join(file, "index.html");
+    if (!statSync(file).isFile()) throw new Error("not a file");
   } catch {
     res.writeHead(404).end("not found");
     return;
@@ -37,7 +45,13 @@ const server = createServer((req, res) => {
     "content-type": TYPES[extname(file).toLowerCase()] || "application/octet-stream",
     "cache-control": "no-store",
   });
-  createReadStream(file).pipe(res);
+  const stream = createReadStream(file);
+  // a file that disappears between the check and the open must not end the server
+  stream.on("error", () => {
+    if (!res.headersSent) res.writeHead(404);
+    res.end("not found");
+  });
+  stream.pipe(res);
 });
 
 server.listen(PORT, "127.0.0.1", () => {

@@ -3,19 +3,32 @@
 The Tree Farm Analysis map can now show tree heights in ranges, in feet, over any photo.  This was asked for on December 24, 2026 (PS-152).
 
 - One new layer under Areas, `canopy height`, off at first, with the same switch and slider as the other layers.
-- Each date with heights is its own entry in the overlay list, with no photo of its own, so the heights can sit over every photo.  Two dates are in the data: Winter 2017, measured by laser, and April 2021, read from photos.  More are added in `farm/data/canopy.json`.
-- Eight ranges: under 3 ft, 3 to 8, 8 to 15, 15 to 30, 30 to 45, 45 to 60, 60 to 75 and over 75 ft.  Ground with no tested height is striped.
-- A tap gives the range at that spot and the most common range within 37 ft.  The Summary, Layers and Tracts tabs give the acres in each range and the median height where trees stand over 15 ft.  A link can open the page on a height date: `#canopy=<date>`.
+- Each date with heights is its own entry in the overlay list, with no photo of its own, so the heights can sit over every photo.  Four dates are in the data, newest first: December 2026, April 2021, September 2020 and Winter 2017.  September 2020 has Tracts 3, 4 and 6 only, and April 2021 Tracts 2, 3 and 4.  Winter 2017 was measured by laser and the others were read from photos.  More are added in `farm/data/canopy.json`.
+- Eight ranges: under 3 ft, 3 to 8, 8 to 15, 15 to 30, 30 to 45, 45 to 60, 60 to 75 and over 75 ft.  Ground with no tested height is striped, inside the tracts.
+- A tap gives the range at that spot and the most common range within 37 ft.  The Summary, Layers and Tracts tabs give the acres in each range and the median height where trees stand over 15 ft, in whole feet.  A link can open the page on a height date: `#canopy=<date>`, and `#canopy=1` opens the newest.
 - Not shown: a growth or change figure between dates, and any height as single feet.  Nothing was checked on the ground, and each date's note says whether its heights are from laser or from photos.
 
-The map is hosted on its own, so merging this does not update it.  The pictures are `heights/<date>.png` beside the photos, and they are not in this repository.  Until a picture is in place, picking its date shows a message that it could not be loaded.
+The map is hosted on its own, so merging this does not update it.  The pictures are `heights/<date>.png` beside the photos, and they are not in this repository.  Until a picture is in place, picking its date shows a message that it could not be loaded, and no key.
 
-`farm/tools/canopy_heights.py check PICTURE --date ID` checks a picture before it is published: its size, its grays, and that its acres by range match the figures in `farm/data/canopy.json`.
+`farm/tools/canopy_heights.py check PICTURE --date ID` checks a picture before it is published: its size, its grays, and that its acres by range and its ground with no tested height match the figures in `farm/data/canopy.json`.
+
+## What the reviews found
+
+Both reviews ran on the first head, and all of it is fixed here.
+
+- The colors drew as stripes after the first paint: the tract cut kept the hatch pattern as its fill.
+- The layer was two thirds see-through where the slider said 35%: the translucency was applied twice.
+- The stripes for ground with no tested height covered the whole map, not the tracts only.
+- A second tap on the same spot closed the card in Tract 1 only.
+- The key stayed on the page with the layer off, or after its picture failed to load.
+- Each date visited kept about 34 MB.  The last two dates read are kept now.  Reading a picture still takes place on the main thread, about one frame per picture; a worker was not added.
+- The page crashed at start when the packed data has no photos, which is how the CI job assembles it.  The packer says the map works without photos, and now it does.
+- Smaller: the heights in whole feet, one line per tract under a heading so the unit is not cut off, a shorter name in the date list, no row for what there is none of, the last rows of a picture in the 37 ft search, and the date list newest first.
 
 ## Checks
 
 Run on December 24, 2026.
 
-- 64 checks of the page script against a stub page in Node, 0 failed, with a made-up picture: the key, the three tabs, the spot card and its close, both dates, the layer switch, Photo Only, a picture of the wrong size or color, and a link that opens on a height date.
-- The checker's `--selftest`: 13 checks, 0 failed.
-- A Playwright spec runs in CI at 1375, 390 and 320 pixels wide, with made-up pictures and no photo: `site/tests/farm-e2e/canopy.spec.ts`.
+- 82 checks of the page script against a stub page in Node, 0 failed, with a made-up picture and with no photo packed: the key, the three tabs, the spot card and its close in a later tract, four dates, the layer switch, Photo Only, a picture of the wrong size or color, and a link that opens on a height date.
+- The checker's `--selftest`: 15 checks, 0 failed.
+- A Playwright spec runs in CI at 1375, 390 and 320 pixels wide, with made-up pictures and no photo: `site/tests/farm-e2e/canopy.spec.ts`.  One test reads the canvas: every changed pixel inside the made-up picture's block is one of the key's colors seen through the layer's translucency once, and nothing changes outside the tracts.

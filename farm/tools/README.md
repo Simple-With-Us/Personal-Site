@@ -50,7 +50,7 @@ venv/bin/python inventory_pointclouds.py "PATH/TO/FLIGHTS" --out inventory
 
 `canopy_heights.py` checks a canopy height picture before it is published beside the map's photos.  It needs Pillow and numpy and writes nothing.
 
-- `check PICTURE [--date ID] [--tol ACRES]` reports the picture's size and grays, then the acres of each range in each tract as the picture itself reads them.  With `--date` it compares those acres with the ranges in `farm/data/canopy.json` for that date, and exits 1 when one is off by more than `--tol` acres (1.0).
-- `--selftest` checks the checker with made-up pictures.  It must print `13 checks, 0 failed`.
+- `check PICTURE [--date ID] [--tol ACRES]` reports the picture's size and grays, then the acres of each range in each tract as the picture itself reads them.  With `--date` it compares those acres, and the ground with no tested height, with `farm/data/canopy.json` for that date, and exits 1 when one is off by more than `--tol` acres (1.0).
+- `--selftest` checks the checker with made-up pictures.  It must print `15 checks, 0 failed`.
 - A picture is 2016 by 1880 pixels, one per meter of the map's frame, and every pixel is a gray whose value is 25 times its range number, 0 to 8.  See [the map's README](../README.md) for what the layer shows.
 

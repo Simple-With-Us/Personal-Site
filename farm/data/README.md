@@ -87,11 +87,12 @@ A live crown can be a neighbor's, so the first list is the most that can have su
 | `when` | When the heights were measured, as the page shows it |
 | `how` | `photos` for heights read from drone photos, `laser` for heights measured by laser |
 | `about` | One sentence on what the heights were made from.  The page shows it word for word |
+| `note` | Optional.  What the Layers and Tracts tabs say in place of their list of tracts with no tested height, for a date that needs its own words |
 | `tracts` | The tracts with tested heights, keyed `1` to `6`.  Each holds `acres`, `covered` (the share of the tract with a tested height), `median`, `p95` (the height the tallest 5% reach), `ranges` (the acres in each of the 8 ranges), `over15` where a median of the trees over 15 ft means something, and an optional `note` |
 
-`over15` is left out where the tall trees are too few to read one by one, as in Tract 3 in April 2021.  There the page shows the acres by range instead, with the tract's note.
+`over15` is left out where the tall trees are too few to read one by one, as in Tract 3 in April 2021.  There the page shows the acres by range instead, with the tract's note.  The page shows `p95` and `over15` in whole feet.
 
-The picture for each date is `heights/<id>.png` on the server, beside the photo tiles and `topo/`.  It is never in this repository.  It is 2016 x 1880 pixels, one per meter of the photo frame, already in true position on that frame.  It is an 8-bit palette PNG, and the gray level of palette number `n` is 25 x `n`, from 0 to 200, so the page can read the number back.  Palette 0 is no height for that date, which is not the same as open ground.  `farm/tools/canopy_heights.py` checks a picture.
+The picture for each date is `heights/<id>.png` on the server, beside the photo tiles and `topo/`.  It is never in this repository.  It is 2016 x 1880 pixels, one per meter of the photo frame, already in true position on that frame.  It is an 8-bit PNG, gray or palette, and the value of range number `n` is 25 x `n`, from 0 to 200, so the page can read the number back.  Palette 0 is no height for that date, which is not the same as open ground.  `farm/tools/canopy_heights.py` checks a picture.
 
 A lower range or an empty cell on a later date is never described as a tree dying.  No growth or change figure is given between dates.
 

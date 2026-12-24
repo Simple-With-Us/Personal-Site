@@ -49,7 +49,8 @@ def canopy(order):
         if not isinstance(on, str) or not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', on) or on in order or on in out:
             raise SystemExit(f'canopy.json: "id" must be a lowercase name that is not a photo date of map.json order, once per date, not {on!r}')
         if how not in ('photos', 'laser') or not word(when): raise SystemExit(f'canopy.json {on}: "how" must be photos or laser, and "when" a name')
-        about = d.get('about', '')
+        about, dnote = d.get('about', ''), d.get('note', '')
+        if not isinstance(dnote, str): raise SystemExit(f'canopy.json {on}: "note" must be one sentence')
         if not isinstance(about, str): raise SystemExit(f'canopy.json {on}: "about" must be one sentence')
         if not isinstance(rows_, dict) or not rows_ or any(k not in [str(i) for i in range(1, 7)] for k in rows_):
             raise SystemExit(f'canopy.json {on}: "tracts" must hold the tracts with tested heights, keyed "1" to "6"')
@@ -64,7 +65,7 @@ def canopy(order):
             if not (isinstance(rng, list) and len(rng) == 8 and all(num(a) and a >= 0 for a in rng)) or abs(sum(rng) - acres * cov) > .5:
                 raise SystemExit(f'canopy.json {on} tract {k}: "ranges" must be the acres in each of the 8 ranges, adding up to the measured ground')
             t[k] = [acres, cov, med, p95, over, rng, note.strip()]
-        out[on] = {'w': when.strip(), 'h': how, 'a': about.strip(), 't': t}
+        out[on] = {'w': when.strip(), 'h': how, 'a': about.strip(), 'n': dnote.strip(), 't': t}
     return {'e': edges, 'c': cols, 'd': out}
 
 

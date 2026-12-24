@@ -110,10 +110,13 @@ test("activity rows show plain titles linked to their pull request or issue", as
     ["**BF** [BF-7](http://example.com/7): Not a secure link", "BF-7: Not a secure link", null],
     ["**BF** [BF-8](javascript:void): Not a web link", "BF-8: Not a web link", null],
     ["**BF** [BF-9](https://linear.app/a/issue/BF-9): See [the guide](https://example.com/g) <img src=x>", "BF-9: See the guide <img src=x>", "https://linear.app/a/issue/BF-9"],
+    ["**BF** Follow up to [#11](https://github.com/a/b/pull/11)", "Follow up to #11", "https://github.com/a/b/pull/11"],
+    ["**constructor** [#13](https://github.com/a/b/pull/13): Not an app code", "·#13: Not an app code", "https://github.com/a/b/pull/13"],
   ];
   await serveDigest(page, [
     ...rows.map(([line]) => line),
     "**BF** [BF-10](https://linear.app/a/issue/BF-10): A [private page](https://board.jays.services/x)",
+    "**BF** [BF-12](http://board.jays.services/x): A private page without a secure link",
   ]);
   await page.goto("/");
   const items = page.locator("#activity li");

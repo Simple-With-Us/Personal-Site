@@ -102,7 +102,7 @@ export function HomePage() {
         <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-20">
           <SectionLabel>Work</SectionLabel>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
-            Apps and tools
+            Apps and Tools
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-muted">
             Software I build for coding, financial research, and everyday tasks.
@@ -162,11 +162,11 @@ export function HomePage() {
                               href={edition.href}
                               target="_blank"
                               rel="noopener noreferrer"
-                              aria-label={`View Usage Monitor ${edition.name} edition`}
+                              aria-label={`View Usage Monitor ${edition.name} Edition`}
                               className="flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-border bg-bg-subtle px-2.5 py-2 text-xs font-medium text-fg transition-colors hover:border-border-strong hover:bg-bg-elevated"
                             >
                               <img src={edition.icon} alt="" width={32} height={32} className="size-8 shrink-0 rounded-[5px] object-cover" loading="lazy" decoding="async" />
-                              {edition.name} edition
+                              {edition.name} Edition
                             </a>
                           ))}
                         </div>
@@ -196,9 +196,9 @@ export function HomePage() {
       <section id="apps" className="scroll-mt-20">
         <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-20">
           <div className="flex flex-col gap-1">
-            <SectionLabel>App catalog</SectionLabel>
+            <SectionLabel>App Catalog</SectionLabel>
             <h2 className="text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
-              Explore the apps
+              Explore the Apps
             </h2>
             <p className="mt-1 text-sm text-fg-muted">
               Find product pages and current public links in the Simple With Us catalog.

@@ -29,7 +29,7 @@ test("portfolio links to the full activity site and keeps its recent preview", a
   await expect(page.getByRole("link", { name: "View Activity", exact: true })).toHaveAttribute("href", activity);
   await expect(page.getByRole("link", { name: "View Full Activity Log" })).toHaveAttribute("href", activity);
   await expect(page.getByRole("link", { name: "See Fleet Operations" })).toHaveAttribute("href", operations);
-  await expect(page.getByRole("heading", { name: "Recent activity" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recent Activity", exact: true })).toBeVisible();
 });
 
 test("the desktop menu lists every destination in order", async ({ page }) => {

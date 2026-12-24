@@ -29,6 +29,6 @@ Both reviews ran on the first head, and all of it is fixed here.
 
 Run on December 24, 2026.
 
-- 82 checks of the page script against a stub page in Node, 0 failed, with a made-up picture and with no photo packed: the key, the three tabs, the spot card and its close in a later tract, four dates, the layer switch, Photo Only, a picture of the wrong size or color, and a link that opens on a height date.
+- 97 checks of the page script against a stub page in Node, 0 failed: 79 of the page and 5 of its links, each run with a made-up picture and with no photo packed, and 13 for December 2019 beside this layer.  They cover the key, the three tabs, the spot card and its close in a later tract, four dates, the layer switch, Photo Only, a picture of the wrong size or color, and a link that opens on a height date.
 - The checker's `--selftest`: 15 checks, 0 failed.
 - A Playwright spec runs in CI at 1375, 390 and 320 pixels wide, with made-up pictures and no photo: `site/tests/farm-e2e/canopy.spec.ts`.  One test reads the canvas: every changed pixel inside the made-up picture's block is one of the key's colors seen through the layer's translucency once, and nothing changes outside the tracts.

@@ -19,8 +19,6 @@ const TYPES = {
 
 const server = createServer((req, res) => {
   const url = new URL(req.url || "/", `http://127.0.0.1:${PORT}`);
-  // normalize() collapses any ../ segments before the join, so a request can
-  // never climb out of the served folder.
   let asked;
   try {
     asked = decodeURIComponent(url.pathname);
@@ -28,6 +26,8 @@ const server = createServer((req, res) => {
     res.writeHead(400).end("bad request");
     return;
   }
+  // normalize() collapses any ../ segments before the join, so a request can
+  // never climb out of the served folder.
   const rel = normalize(asked).replace(/^(\.\.[/\\])+/, "");
   let file = join(SITE_DIR, rel);
   if (!file.startsWith(SITE_DIR)) {

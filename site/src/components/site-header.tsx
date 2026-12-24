@@ -29,6 +29,7 @@ type OpenMenu = "none" | "links";
 export function SiteHeader({ className }: { className?: string }) {
   const [open, setOpen] = useState<OpenMenu>("none");
   const mobileMenuRef = useRef<HTMLDetailsElement>(null);
+  const socialButtonRef = useRef<HTMLButtonElement>(null);
   const linksId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -45,6 +46,11 @@ export function SiteHeader({ className }: { className?: string }) {
       if (e.key !== "Escape") return;
       if (mobileMenuRef.current?.open) {
         mobileMenuRef.current.querySelector("summary")?.focus();
+      }
+      // Closing removes the focused link, so hand focus back to the button.
+      // Focus anywhere else on the page stays where it is.
+      if (document.activeElement?.closest('[role="menu"]')) {
+        socialButtonRef.current?.focus();
       }
       close();
     };
@@ -102,7 +108,7 @@ export function SiteHeader({ className }: { className?: string }) {
             </summary>
             <nav
               aria-label="Mobile navigation"
-              className="absolute right-0 top-[calc(100%+0.35rem)] z-50 max-h-[calc(100dvh-4.5rem)] w-56 overflow-y-auto overscroll-contain rounded-[var(--radius-md)] border border-border bg-bg-elevated/95 py-1 shadow-[var(--shadow-soft)] backdrop-blur-sm"
+              className="absolute right-0 top-[calc(100%+0.35rem)] z-50 max-h-[calc(100dvh-6rem)] w-56 overflow-y-auto overscroll-contain rounded-[var(--radius-md)] border border-border bg-bg-elevated/95 py-1 shadow-[var(--shadow-soft)] backdrop-blur-sm"
             >
               {nav.map((item) => (
                 <a
@@ -146,6 +152,7 @@ export function SiteHeader({ className }: { className?: string }) {
 
           <div className="relative hidden min-[72rem]:block">
             <button
+              ref={socialButtonRef}
               type="button"
               className={cn(
                 desktopItem,

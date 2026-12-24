@@ -13,7 +13,8 @@ import { site } from "@/lib/site";
 import appCss from "@/styles.css?url";
 
 export const Route = createRootRoute({
-  head: () => ({
+  // Only the root matches an address this site does not have.
+  head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -34,7 +35,7 @@ export const Route = createRootRoute({
       { name: "twitter:title", content: site.name },
       { name: "twitter:description", content: site.tagline },
       { name: "twitter:image", content: site.ogImage },
-      { title: site.name },
+      { title: matches.length > 1 ? site.name : `Page Not Found · ${site.name}` },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -44,7 +45,6 @@ export const Route = createRootRoute({
         href: "https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400;1,700&display=swap",
       },
       { rel: "stylesheet", href: appCss },
-      { rel: "canonical", href: `https://${site.domain}/` },
       {
         rel: "icon",
         href: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141417'/%3E%3Ctext x='16' y='20' text-anchor='middle' font-family='Lato,system-ui' font-size='10.5' font-weight='700'%3E%3Ctspan fill='%2336C6F4'%3ES%3C/tspan%3E%3Ctspan fill='%236A6A69'%3EW%3C/tspan%3E%3Ctspan fill='%2336C6F4'%3EU%3C/tspan%3E%3C/text%3E%3C/svg%3E",

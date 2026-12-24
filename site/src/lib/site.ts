@@ -40,7 +40,7 @@ export const site = {
       href: "https://www.doximity.com/profiles/3cb95815-2fd1-4985-94e5-3d6f932283bf/view",
     },
     { id: "sketchfab", label: "Sketchfab", href: "https://sketchfab.com/Spaceport3D" },
-    { id: "vimeo", label: "Vimeo", href: "http://vimeo.com/Advocacy" },
+    { id: "vimeo", label: "Vimeo", href: "https://vimeo.com/Advocacy" },
     { id: "facebook", label: "Facebook", href: "https://facebook.com/JayWedgeworth" },
     { id: "instagram", label: "Instagram", href: "https://instagram.com/JayWedgeworth" },
     { id: "x", label: "X", href: "https://x.com/JayWedgeworth" },

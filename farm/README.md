@@ -46,7 +46,7 @@ Three layers, all off at first, come from one file, `topo/water.json`, kept with
 - How it is modeled: each spot drains to its lowest neighbor.  Where a road or dam blocks the way, the model takes the easiest way through.  Lines that moved when small height errors were added are dashed as less sure.  Only lines that drain 2 acres or more are shown, because smaller ones moved too often.
 - Low spots: places the model finds that water could stand.  Pipes under roads do not show in laser data, so a low spot beside a road may drain fine.
 - Ponds: the first photo that clearly shows each one.  A pond may be older than that.
-- Over the years: only the ponds and one draw follow the photo date.  The 2017 survey is the oldest detailed one found, so the other lines are the 2017 ground on every date.  The one draw is the old course under the largest Tract 2 pond's dam, traced from the 1968 and 1984 photos.
+- Over the years: only the ponds and one draw follow the overlay date.  The 2017 survey is the oldest detailed one found, so the other lines are the 2017 ground on every date.  The one draw is the old course under the largest Tract 2 pond's dam, traced from the 1968 and 1984 photos.
 - Tested against the federal stream map: 87% of its stream length inside the tracts is within 10 m of a modeled line, against 27% for random points.  Not checked on the ground, and not a basis for grading or drainage work.
 
 ## Layers

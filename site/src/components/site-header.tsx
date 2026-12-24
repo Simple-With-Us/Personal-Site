@@ -48,7 +48,9 @@ export function SiteHeader({ className }: { className?: string }) {
         mobileMenuRef.current.querySelector("summary")?.focus();
       }
       // Closing removes the focused link, so hand focus back to the button.
-      if (socialButtonRef.current?.getAttribute("aria-expanded") === "true") {
+      // Focus anywhere else on the page stays where it is.
+      if (document.activeElement?.closest('[role="menu"]')) {
+        socialButtonRef.current?.focus();
         socialButtonRef.current.focus();
       }
       close();

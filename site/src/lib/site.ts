@@ -189,6 +189,7 @@ export const site = {
     HR: "/app-icons/ck.svg",
     HH: "/app-icons/hh.png",
     FL: "/app-icons/fl.png",
+    SWU: "/brand/simple-with-us-square.png",
     CTS: "/app-icons/fleet.png",
     AFC: "/app-icons/fleet.png",
     BF: "/app-icons/bf.png",

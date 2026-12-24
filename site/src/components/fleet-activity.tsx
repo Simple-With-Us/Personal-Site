@@ -18,7 +18,8 @@ const PRIVATE_DESTINATION = /(?:fleet-ops|mac\.jays\.services|board\.jays\.servi
 
 function isPublicItem(item: DigestItem): boolean {
   return item.repo !== "OPS" && !PRIVATE_DESTINATION.test(item.title) &&
-    !(item.href && PRIVATE_DESTINATION.test(item.href));
+    !(item.href && PRIVATE_DESTINATION.test(item.href)) &&
+    !item.links?.some((link) => PRIVATE_DESTINATION.test(link));
 }
 
 /** Remove private rows before choosing a date or computing pagination bounds. */

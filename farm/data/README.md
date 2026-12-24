@@ -83,13 +83,15 @@ A live crown can be a neighbor's, so the first list is the most that can have su
 |---|---|
 | `edges` | The 7 numbers that split the 8 ranges: under the first, between each pair, and over the last.  The page makes every label from them, so a change is made here only |
 | `colors` | The color of each palette number, 0 to 8 |
-| `on` | The photo date the heights draw on, one of `order` in `map.json`.  A photo has at most one entry |
-| `when` | When the heights were measured.  It can differ from the photo's own date |
+| `id` | The date's name.  It is its own overlay date and never a photo date of `order` in `map.json`, so the heights draw over any photo |
+| `when` | When the heights were measured, as the page shows it |
 | `how` | `photos` for heights read from drone photos, `laser` for heights measured by laser |
-| `about` | Optional: one sentence on what the heights were made from |
-| `tracts` | Seven rows: Tract 1 to Tract 6, then all.  Each is the median height, the height the tallest 5% reaches, and the acres in each of the 8 ranges, over measured ground only |
+| `about` | One sentence on what the heights were made from.  The page shows it word for word |
+| `tracts` | The tracts with tested heights, keyed `1` to `6`.  Each holds `acres`, `covered` (the share of the tract with a tested height), `median`, `p95` (the height the tallest 5% reach), `ranges` (the acres in each of the 8 ranges), `over15` where a median of the trees over 15 ft means something, and an optional `note` |
 
-The picture for each date is `heights/<on>.png` on the server, beside the photo tiles and `topo/`.  It is never in this repository.  It is 2016 x 1880 pixels, one per meter of the photo frame, in true position moved onto that frame once.  It is an 8-bit palette PNG, and the gray level of palette number `n` is 25 x `n`, from 0 to 200, so the page can read the number back.  Palette 0 is no height for that date, which is not the same as open ground.  `farm/tools/canopy_heights.py` checks a picture and makes the per-tract rows.
+`over15` is left out where the tall trees are too few to read one by one, as in Tract 3 in April 2021.  There the page shows the acres by range instead, with the tract's note.
+
+The picture for each date is `heights/<id>.png` on the server, beside the photo tiles and `topo/`.  It is never in this repository.  It is 2016 x 1880 pixels, one per meter of the photo frame, already in true position on that frame.  It is an 8-bit palette PNG, and the gray level of palette number `n` is 25 x `n`, from 0 to 200, so the page can read the number back.  Palette 0 is no height for that date, which is not the same as open ground.  `farm/tools/canopy_heights.py` checks a picture.
 
 A lower range or an empty cell on a later date is never described as a tree dying.  No growth or change figure is given between dates.
 

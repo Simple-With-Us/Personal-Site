@@ -21,3 +21,5 @@
 !data/carried/
 !data/carried/p*.json
 !data/carried/jan.json
+!tools/
+!tools/canopy_heights.py

@@ -4,7 +4,7 @@
 
 The photos are kept outside this repository.  Without PHOTOS.json the map still works, with no December 2026, February 2026 or January 2022 photo behind it.   The canopy height pictures (heights/) stay on the server beside the photos too, so nothing copies them.
 """
-import base64, csv, json, math, pathlib, shutil, struct, sys
+import base64, csv, json, math, pathlib, re, shutil, struct, sys
 
 HERE = pathlib.Path(__file__).resolve().parent / 'data'
 KIND = ['dead red', 'live', 'bare', 'hardwood', 'red maybe not pine', 'dead bare', 'lost since 2022', 'live outside', 'dead outside']
@@ -32,25 +32,39 @@ def rings():
 
 
 def canopy(order):
-    """The canopy height ranges and the dates with tested heights, or None while there are none.   It is small, so it is packed whole.   The pictures stay on the server."""
+    """The canopy height ranges and the dates with tested heights, or None while there are none.  It is small, so it is packed whole.  The pictures stay on the server."""
     if not (HERE / 'canopy.json').exists(): return None
     c = load('canopy.json')
     edges, cols, dates = c.get('edges') or [], c.get('colors') or [], c.get('dates') or []
     num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    word = lambda v: isinstance(v, str) and bool(v.strip())
     if len(edges) != 7 or any(not num(e) or e <= 0 for e in edges) or sorted(set(edges)) != edges:
         raise SystemExit('canopy.json: edges must be 7 rising numbers of feet')
-    if len(cols) != 9 or any(not isinstance(x, str) or len(x) != 7 or x[0] != '#' for x in cols):
+    if len(cols) != 9 or any(not isinstance(x, str) or len(x) != 7 or x[0] != '#' or any(h not in '0123456789abcdef' for h in x[1:].lower()) for x in cols):
         raise SystemExit('canopy.json: colors must be 9 hex colors, for palette numbers 0 to 8')
+    if not isinstance(dates, list): raise SystemExit('canopy.json: dates must be a list')
     out = {}
     for d in dates:
-        on, when, how, rows_ = d.get('on'), d.get('when'), d.get('how'), d.get('tracts')
-        if on not in order or on in out: raise SystemExit(f'canopy.json: "on" must be one photo date of map.json order, once per date, not {on!r}')
-        if how not in ('photos', 'laser') or not isinstance(when, str) or not when.strip(): raise SystemExit(f'canopy.json {on}: "how" must be photos or laser, and "when" a name')
-        if not isinstance(d.get('about', ''), str): raise SystemExit(f'canopy.json {on}: "about" must be one sentence')
-        good = lambda r: isinstance(r, list) and len(r) == 3 and num(r[0]) and num(r[1]) and r[1] >= r[0] >= 0 and isinstance(r[2], list) and len(r[2]) == 8 and all(num(a) and a >= 0 for a in r[2])
-        if not (isinstance(rows_, list) and len(rows_) == 7 and all(good(r) for r in rows_)):
-            raise SystemExit(f'canopy.json {on}: "tracts" must be 7 rows (Tract 1 to 6, then all) of median, tallest 5%, and acres in the 8 ranges')
-        out[on] = {'w': when.strip(), 'h': how, 'a': d.get('about', '').strip(), 't': rows_}
+        on, when, how, rows_ = d.get('id'), d.get('when'), d.get('how'), d.get('tracts')
+        if not isinstance(on, str) or not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', on) or on in order or on in out:
+            raise SystemExit(f'canopy.json: "id" must be a lowercase name that is not a photo date of map.json order, once per date, not {on!r}')
+        if how not in ('photos', 'laser') or not word(when): raise SystemExit(f'canopy.json {on}: "how" must be photos or laser, and "when" a name')
+        about = d.get('about', '')
+        if not isinstance(about, str): raise SystemExit(f'canopy.json {on}: "about" must be one sentence')
+        if not isinstance(rows_, dict) or not rows_ or any(k not in [str(i) for i in range(1, 7)] for k in rows_):
+            raise SystemExit(f'canopy.json {on}: "tracts" must hold the tracts with tested heights, keyed "1" to "6"')
+        t = {}
+        for k, r in rows_.items():
+            acres, cov, med, p95, over, rng = (r.get(x) for x in ('acres', 'covered', 'median', 'p95', 'over15', 'ranges'))
+            note = r.get('note', '')
+            if not (num(acres) and acres > 0 and num(cov) and 0 < cov <= 1 and num(med) and med >= 0 and num(p95) and p95 >= med):
+                raise SystemExit(f'canopy.json {on} tract {k}: acres, covered (0 to 1), median and p95 must be numbers')
+            if not (over is None or num(over) and over >= edges[2]) or not isinstance(note, str):
+                raise SystemExit(f'canopy.json {on} tract {k}: over15 must be a number of feet over {edges[2]}, or left out')
+            if not (isinstance(rng, list) and len(rng) == 8 and all(num(a) and a >= 0 for a in rng)) or abs(sum(rng) - acres * cov) > .5:
+                raise SystemExit(f'canopy.json {on} tract {k}: "ranges" must be the acres in each of the 8 ranges, adding up to the measured ground')
+            t[k] = [acres, cov, med, p95, over, rng, note.strip()]
+        out[on] = {'w': when.strip(), 'h': how, 'a': about.strip(), 't': t}
     return {'e': edges, 'c': cols, 'd': out}
 
 

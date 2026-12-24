@@ -2,7 +2,7 @@
 
 This is the data the Tree Farm Analysis map page shows.  It holds nothing the page does not show.  The photos are not here.
 
-Everything was read from photos.  Nothing was checked on the ground.  Dot counts are what the map holds.  Some big crowns have more than one dot, so there are fewer trees than dots.  `est` in `map.json` is the likely number of live pines, with its range.  The limits for each part are in `map.json`, in the same words as the page.
+Everything was read from photos.  Nothing was checked on the ground.  Dot counts are what the map holds.  In Tracts 2 and 4 some big crowns have more than one dot, so there are fewer trees than dots.  In Tract 3 the dots miss ~1 pine in 6, so there are more trees than dots.  `est` in `map.json` is the likely number of live pines, with its range.  The limits for each part are in `map.json`, in the same words as the page.
 
 | File | What it is |
 |---|---|

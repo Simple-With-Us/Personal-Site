@@ -1,4 +1,4 @@
-# Carried-back pines on the farm map
+# Carried-back pines and a better Tract 3 count on the farm map
 
 The Tree Farm Analysis map shows, as light blue rings, pines that were not seen on an older photo but are known from another one.
 
@@ -21,6 +21,20 @@ Three late review findings from the last change are fixed too.
 - Tree layers with the same translucency are drawn on one sheet, so dots that overlap no longer show through each other.
 - A slider value someone picks is kept even when it equals the starting value at that moment.
 - A tap somewhere else between two taps on a slider no longer counts as a double tap.
+
+## Live Pines
+
+Tract 3 was counted better, so its likely live pines and the total for all six tracts changed.  It is not growth or new trees.
+
+| | live pines | per acre of pine stand |
+|---|---|---|
+| Tract 3 | ~19,700 (18,400–21,200) | ~325 (305–350) |
+| All six tracts | ~45,100 (43,400–47,000) | ~195 (190–205) |
+
+- Over all the land it is ~125 (120–130) per acre.
+- 74 random squares in Tract 3 were counted on single February 2026 photos, and the pines that died since were taken off.  Tracts 2 and 4 were checked the same way, 30 squares each, and held.
+- The page no longer says there are fewer trees than dots everywhere.  That is so in Tracts 2 and 4, but in Tract 3 the dots miss ~1 pine in 6.
+- The dots, the dead pines and the other tracts did not change.
 
 ## Checks
 

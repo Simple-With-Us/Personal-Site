@@ -43,6 +43,15 @@ test('Escape closes the Social menu and returns focus to its button', async ({ p
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await expect(button).toBeFocused();
+
+  // Focus that is somewhere else on the page stays there.
+  await button.click();
+  await expect(menu).toBeVisible();
+  const elsewhere = page.getByRole('link', { name: 'View Activity', exact: true });
+  await elsewhere.focus();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(elsewhere).toBeFocused();
 });
 
 test('the phone menu fits on a small screen', async ({ page }) => {

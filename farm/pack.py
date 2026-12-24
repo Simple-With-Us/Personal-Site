@@ -7,8 +7,8 @@ The photos are kept outside this repository.  Without PHOTOS.json the map still 
 import base64, csv, json, math, pathlib, shutil, struct, sys
 
 HERE = pathlib.Path(__file__).resolve().parent / 'data'
-KIND = ['dead red', 'live', 'bare', 'hardwood', 'red maybe not pine', 'dead bare', 'lost since 2022', 'live outside', 'dead outside']
-JAN = ['', 'green', 'not green', 'unclear']
+KIND = ['dead red', 'live', 'bare', 'hardwood', 'red maybe not pine', 'dead bare', 'lost since 2022', 'live outside', 'dead outside', 'dead']
+JAN = ['', 'not green', 'green', 'unclear']
 FEB = ['', 'green', 'bare', 'brown', 'unclear', 'no photo']
 READ = {'group': ['lp'], 'likely': ['le'], 'likely, green in feb': ['le', 'lf'], 'not settled': ['pe'], 'moved to hardwood': ['mv'], '': []}
 FILES = [f'tract-{i}' for i in range(1, 7)] + ['outside', 'lost-since-2022']
@@ -36,11 +36,12 @@ def pack(photos=()):
     trees = sorted(({**r, 'tract': i, 'id': int(r['id'])} for i, n in enumerate(FILES) for r in rows(f'trees/{n}.csv')), key=lambda r: r['id'])
     # The ids are the drawing order, so they run from 0 with none missing.
     if [r['id'] for r in trees] != list(range(len(trees))): raise SystemExit('tree ids must run from 0 with none missing or repeated')
-    marks = {k: [] for k in ('lp', 'le', 'lf', 'pe', 'mv')}
+    marks = {k: [] for k in ('lp', 'le', 'lf', 'pe', 'mv', 'lk')}
     for r in trees:
         for k in READ[r['read']]: marks[k].append(r['id'])
+        if r['mark'] == 'likely': marks['lk'].append(r['id'])
     sq = rows('pine-squares.csv')
-    spots = [{'n': c['number'], 'd': c['dead'], 'o': c['bare'], 'l': c['live_within_50ft'], 'a': c['acres'], 't': c['tract'], 'x': c['x'], 'y': c['y'],
+    spots = [{'n': c['number'], 'd': c['likely'] + c['possible_inside'], 'j': c['read_jan2022'], 'l': c['live_within_50ft'], 'a': c['acres'], 't': c['tract'], 'x': c['x'], 'y': c['y'],
               'la': round(a[0] + a[1] * c['x'] + a[2] * c['y'], 6), 'lo': round(a[3] + a[4] * c['x'] + a[5] * c['y'], 6),
               'r': c['outline'], 'w': c['not_green_jan2022'], 'q': c['may_hold_hardwoods'], 'k': c['likely']} for c in load('clusters.json')]
     return {

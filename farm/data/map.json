@@ -78,16 +78,16 @@
     "n": "Tract 2",
     "ac": 88.4,
     "pine_ac": 55.5,
-    "live": 11100,
-    "dead": 1101,
-    "live_stand": 10286,
-    "spots": 37,
+    "live": 11078,
+    "dead": 1371,
+    "live_stand": 10264,
+    "spots": 41,
     "w": [
-     51,
-     878,
-     172
+     32,
+     810,
+     142
     ],
-    "likely": 631,
+    "likely": 1099,
     "est": [
      8000,
      7400,
@@ -108,16 +108,16 @@
     "n": "Tract 3",
     "ac": 91.0,
     "pine_ac": 56.5,
-    "live": 16656,
-    "dead": 1709,
-    "live_stand": 15515,
-    "spots": 86,
+    "live": 16599,
+    "dead": 2700,
+    "live_stand": 15459,
+    "spots": 88,
     "w": [
-     172,
-     1395,
-     142
+     143,
+     1360,
+     125
     ],
-    "likely": 1326,
+    "likely": 2148,
     "est": [
      19700,
      18400,
@@ -138,16 +138,16 @@
     "n": "Tract 4",
     "ac": 90.6,
     "pine_ac": 81.0,
-    "live": 18082,
-    "dead": 1161,
-    "live_stand": 17855,
-    "spots": 43,
+    "live": 18057,
+    "dead": 1315,
+    "live_stand": 17832,
+    "spots": 34,
     "w": [
-     54,
-     906,
-     201
+     35,
+     820,
+     154
     ],
-    "likely": 835,
+    "likely": 1052,
     "est": [
      13200,
      12500,
@@ -168,16 +168,16 @@
     "n": "Tract 5",
     "ac": 57.6,
     "pine_ac": 15.9,
-    "live": 4960,
-    "dead": 280,
-    "live_stand": 3414,
-    "spots": 14,
+    "live": 4952,
+    "dead": 429,
+    "live_stand": 3407,
+    "spots": 2,
     "w": [
-     69,
-     133,
-     78
+     41,
+     117,
+     58
     ],
-    "likely": 50,
+    "likely": 195,
     "est": [
      3900,
      3500,
@@ -217,11 +217,11 @@
    "n": "All tracts",
    "ac": 364.4,
    "pine_ac": 211.6,
-   "live": 51106,
-   "dead": 4258,
-   "live_stand": 47263,
-   "spots": 180,
-   "likely": 2842,
+   "live": 50994,
+   "dead": 5822,
+   "live_stand": 47155,
+   "spots": 165,
+   "likely": 4494,
    "est": [
     45100,
     43400,
@@ -248,26 +248,26 @@
     130
    ]
   },
-  "in_spots": 2259,
+  "in_spots": 2329,
   "w": [
-   346,
-   3317,
-   595
+   251,
+   3112,
+   481
   ],
-  "flag": 20
+  "flag": 4
  },
  "text": {
-  "dead": "Some of the possible dead pines are likely hardwoods in Fall color.",
+  "dead": "Possible ones are right about a third of the time, and some are likely hardwoods in Fall color.  They are off on the map at first.",
   "sorted": [
-   "We read 815 crowns by eye on photos from five dates.{{likely dead pines: 411|moved to hardwood: 61|not settled: 343}}The likely ones were green in two or more Winters and are red or bare now.",
-   "Another 2431 in Tracts 2, 3 and 4 were labeled likely dead pines as a group, because they were green in February 2026.  We checked 150 random ones on photos.{{likely dead pines: 142|not settled: 8|hardwood: 0}}Another evergreen such as cedar could pass too.",
+   "Software marked these on the new December 2026 photo.  It learned from 80 squares that two AI readers marked without seeing the dots, and from the older dots.  A likely one has a better than even chance of being a dead pine by the software’s own estimate, and a possible one less than that.",
+   "This is how the dots compare with the older set:{{kept: 3844|added: 1978|left out: 414}}Some of the kept ones were also read by eye on photos from five dates, and tapping one says so.",
    "Readings by eye were made by AI looking at the photos, not by a person and not on the ground."
   ],
   "trust": [
    "Trees were found by software on the photos.  Nothing was checked on the ground.",
    "The live pine numbers come from AI readers counting 338 random squares without seeing the dots.{{Tract 1: 16 squares|Tract 2: 77 squares|Tract 3: 74 squares|Tract 4: 73 squares|Tract 5: 84 squares|Tract 6: 14 squares}}In Tract 3 the squares were counted on single February 2026 photos, and the pines that died since were taken off.  Tracts 2 and 4 were checked the same way, 30 squares each, and held.  Where a big crown has more than one dot, which one is extra is not known, so none were removed.",
    "The ranges cover only the luck of which squares were picked.  They leave out differences between readers, up to ~25%, and trees hidden under others.",
-   "Two other AI readers looked at 220 random dead pine dots.  This is the share that looked like a dead pine:{{likely ones, Tracts 2 to 5: 82 to 88%|possible ones, Tract 2: 77%|possible ones, Tract 3: 77%|possible ones, Tract 4: 62%|possible ones, Tract 5: 40%}}In Tract 5 most of the possible ones look like hardwood."
+   "Two AI readers marked every dead pine in 72 random squares in Tracts 2 to 4 without seeing the dots.  This is how the dots compare:{{likely ones that are right: 82% (74–89)|dead pines the likely ones find: 80% (71–87)}}Possible ones are right about a third of the time.  Tract 5 had too few to tell."
   ],
   "hw": [
    "These areas were mapped by software from Winter and Fall photos, then checked by eye on the photos.  This is what the map shows at 185 hardwood spots found by eye:{{hardwood: 156|pine: 9|can’t tell or open ground: 20}}",
@@ -278,9 +278,8 @@
    "5": "Single pines can stand inside it."
   },
   "tract": {
-   "5": "We read 253 crowns here by eye on photos from five dates.{{moved to hardwood: 57|likely dead pines: 50|not settled: 146}}They are not a random sample, so that is not a share for the whole tract."
+   "5": "Only 9 likely dead pine dots could be checked here, too few to say how often they are right."
   },
-  "clusters": "Clusters 149, 157 and 162 now have 4 trees, below the minimum of 5.",
   "young": {
    "3": "This spot was not green in January 2022.  Some pines in Tract 3 may have been too young to show then, so it may be a hardwood or a young pine."
   },
@@ -2659,30 +2658,30 @@
    2,
    "January 2018",
    [
-    4206,
-    1147,
-    775,
-    588
+    4199,
+    1146,
+    728,
+    643
    ]
   ],
   [
    3,
    "January 2022",
    [
-    15462,
-    5671,
-    6310,
-    1350
+    15435,
+    5621,
+    5901,
+    1836
    ]
   ],
   [
    4,
    "January 2018",
    [
-    8445,
-    2335,
-    931,
-    627
+    8437,
+    2347,
+    907,
+    647
    ]
   ]
  ],
@@ -2700,10 +2699,10 @@
     3026
    ],
    "dec": [
-    14938,
-    5914,
-    6541,
-    1352
+    14907,
+    5847,
+    6161,
+    1830
    ]
   }
  }

@@ -1,5 +1,6 @@
 # Status
 
+- 2026-12-24: The Tree Farm Analysis map can show how water would drain, low spots, and when each pond first shows on a photo.  See [the rollout note](docs/rollouts/2026-12-24-farm-water-flow.md).
 - 2026-12-23: The Tree Farm Analysis map shows pines carried back to older photos as rings, and has a better live count for Tract 3.  See [the rollout note](docs/rollouts/2026-12-23-farm-carried-back-pines.md).
 - 2026-12-23: The Tree Farm Analysis map has one list of layers with a slider under each, and a Photo Only button.  See [the rollout note](docs/rollouts/2026-12-23-farm-overlay-controls.md).
 - 2026-12-23: The Tree Farm Analysis map gives the day its elevation was flown, with short labels for each topography layer.  See [the rollout note](docs/rollouts/2026-12-23-farm-flight-date.md).

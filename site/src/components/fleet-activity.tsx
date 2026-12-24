@@ -148,7 +148,7 @@ function ItemRow({ item }: { item: DigestItem }) {
   const body = (
     <>
       <RepoBadge code={item.repo} />
-      <span className="min-w-0 flex-1 text-sm text-fg/95">{item.title}</span>
+      <span className="min-w-0 flex-1 wrap-anywhere text-sm text-fg/95">{item.title}</span>
     </>
   );
 

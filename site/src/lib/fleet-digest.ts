@@ -114,7 +114,9 @@ function parseItem(line: string): DigestItem | null {
   // still comes off the title.
   const repoMatch = raw.match(/^\*\*([A-Z]{1,12})\*\*/i);
   const repoKey = repoMatch?.[1]?.toUpperCase() ?? "other";
-  const repo = REPO_MAP[repoKey] ?? REPO_MAP[repoMatch?.[1] ?? ""] ?? "other";
+  const repoCode = repoMatch?.[1] ?? "";
+  // Own keys only, so a word such as "constructor" is not taken for a code.
+  const repo = REPO_MAP[repoKey] ?? (Object.hasOwn(REPO_MAP, repoCode) ? REPO_MAP[repoCode] : "other");
 
   // Monet / Renoir / Fable collapse to Claude on personal site badges too
   const agentMatch = raw.match(
@@ -143,15 +145,19 @@ function parseItem(line: string): DigestItem | null {
     .trim();
 
   // A line opens with its pull request or issue:  [#12](url) or [ABC-12](url).
+  // Every address stays in links, even one not shown as a link, so the page can
+  // still hide rows that point somewhere private.
+  const links: string[] = [];
   let href: string | undefined;
   title = title.replace(/^\[(#\d+|[A-Z][A-Z0-9]*-\d+)\]\(([^\s()]*)\)/, (_, label: string, url: string) => {
+    links.push(url);
     href = httpsUrl(url);
     return label;
   });
-
-  const links: string[] = [];
   title = title.replace(/\[([^[\]]*)\]\(([a-z][a-z0-9+.-]*:[^\s()]*)\)/gi, (_, text: string, url: string) => {
     links.push(url);
+    // A reference further along the line still links the row.
+    if (/^(#\d+|[A-Z][A-Z0-9]*-\d+)$/.test(text)) href ??= httpsUrl(url);
     return text;
   });
 

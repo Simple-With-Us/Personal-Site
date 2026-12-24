@@ -1,5 +1,6 @@
 # Status
 
+- 2026-12-24: The Tree Farm Analysis map has a December 2019 photo of Tract 3 with its pines, and can follow those pines to three later dates.  See [the rollout note](docs/rollouts/2026-12-24-farm-december-2019.md).
 - 2026-12-24: Added a point cloud inventory tool in `farm/tools/` that lists what each drone flight produced.  See [the rollout note](docs/rollouts/2026-12-24-farm-point-cloud-inventory-tool.md).
 - 2026-12-24: The Tree Farm Analysis map can show how water would drain, low spots, and when each pond first shows on a photo.  See [the rollout note](docs/rollouts/2026-12-24-farm-water-flow.md).
 - 2026-12-23: The Tree Farm Analysis map shows pines carried back to older photos as rings, and has a better live count for Tract 3.  See [the rollout note](docs/rollouts/2026-12-23-farm-carried-back-pines.md).

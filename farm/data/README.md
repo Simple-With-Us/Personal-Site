@@ -8,7 +8,7 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 |---|---|
 | `map.json` | Dates, figures, limits, photo credits and the acres marked on each older photo |
 | `tracts.json` | Outlines of Tracts 1 to 6 |
-| `clusters.json` | Groups of 5 or more likely dead pines, largest first, one per line, with outline and counts.  Dots within 9 m are linked, and a linked dot needs 4 others within 9 m to link further, and the outline has a 4 m margin.  `live_within_50ft` counts dots |
+| `clusters.json` | Groups of 5 or more likely dead pines, largest first, one per line, with outline and counts.  Dots within 9 m are linked, and a linked dot needs 4 others within 9 m to link further, and the outline has a 4 m margin.  `live_within_50ft` counts live dots inside the outline and up to 15 m (about 50 ft) beyond it.  The outline is the whole one at two decimals, closed, and it holds exactly `possible_inside` possible dead pines.  `pack.py` checks this at build time.  `tools/cluster_outlines.py` writes and checks the outlines |
 | `trees/tract-1.csv` to `tract-6.csv` | Tree dots inside each tract |
 | `trees/outside.csv` | Tree dots just outside the tract lines |
 | `trees/lost-since-2022.csv` | Possible pines seen in January 2022 and not in December 2026 |
@@ -102,10 +102,10 @@ A live crown can be a neighbor's, so the first list is the most that can have su
 | `how` | `photos` for heights read from drone photos, `laser` for heights measured by laser |
 | `about` | One sentence on what the heights were made from.  The page shows it word for word |
 | `note` | Optional.  What the Layers and Tracts tabs say in place of their list of tracts with no tested height, for a date that needs its own words |
-| `tracts` | The tracts with tested heights, keyed `1` to `6`.  Each holds `acres`, `covered` (the share of the tract with a tested height), `median`, `p95` (the height the tallest 5% reach), `ranges` (the acres in each of the 8 ranges), `over15` where a median of the trees over 15 ft means something, and an optional `note` |
+| `tracts` | The tracts with tested heights, keyed `1` to `6`.  Each holds `acres` (the ground of the tract in the height data, a square meter at a time, so within about a tenth of an acre of the tract's acres in `map.json`, with a build tolerance of a quarter acre), `covered` (the share of the tract with a tested height), `median`, `p95` (the height the tallest 5% reach), `ranges` (the acres in each of the 8 ranges), `over15` where a median of the trees over 15 ft means something, and an optional `note` |
 | `unfigured` | Optional. Tracts where the picture has heights but this page gives no figures for that date, as Tract 2 in September 2020.  A tap there still shows a height, the Tracts tab says so, and the checker passes such a tract |
 
-`over15` is left out where the tall trees are too few to read one by one, as in Tract 3 in April 2021.  There the page shows the acres by range instead, with the tract's note.  The page shows `p95` and `over15` in whole feet.
+`over15` is left out where the tall trees are too few to read one by one, as in Tract 3 in April 2021.  There the page shows the acres by range instead, with the tract's note.  The page shows `p95` and `over15` in whole feet.  So the acres under the Canopy Height table can differ by a tenth of an acre from the tract's size on the Tracts tab.  Tract 5 reads 57.5 acres in the canopy table and 57.6 on the Tracts tab.
 
 The picture for each date is `heights/<id>.png` on the server, beside the photo tiles and `topo/`.  It is never in this repository.  It is 2016 x 1880 pixels, one per meter of the photo frame, already in true position on that frame.  It is an 8-bit PNG, gray or palette, and the value of range number `n` is 25 x `n`, from 0 to 200, so the page can read the number back.  Palette 0 is no height for that date, which is not the same as open ground.  `farm/tools/canopy_heights.py` checks a picture.
 

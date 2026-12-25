@@ -53,3 +53,13 @@ venv/bin/python inventory_pointclouds.py "PATH/TO/FLIGHTS" --out inventory
 - `check PICTURE [--date ID] [--tol ACRES]` reports the picture's size and grays, then the acres of each range in each tract as the picture itself reads them.  With `--date` it compares those acres, and the ground with no tested height, with `farm/data/canopy.json` for that date, and exits 1 when one is off by more than `--tol` acres (1.0).
 - `--selftest` checks the checker with made-up pictures.  It must print `15 checks, 0 failed`.
 - A picture is 2016 by 1880 pixels, one per meter of the map's frame, and every pixel is a gray whose value is 25 times its range number, 0 to 8.  See [the map's README](../README.md) for what the layer shows.
+
+## Cluster Outlines
+
+`pack.py` makes a cluster outline in one place (`whole`) and checks every stored outline against it at each build.  `cluster_outlines.py` uses that same routine.  Both run with the Python standard library.
+
+- An outline is the convex hull of the cluster's likely dead pines grown by 4 m, with the corners rounded, at two decimals and closed.  The counts of a row are made inside that whole outline, so the page draws the line the count was made in.
+- A build stops if any vertex differs or the outline contains the wrong number of possible dead pines.  Every cluster must have the stated number of likely dead dots.  Only likely dead dots within the six tracts may carry a cluster number, and every such number must refer to a row.
+- `python3 farm/pack.py --selftest` checks this on made-up dots and reads no data.  It must print `pack.py selftest: 15 checks, 0 failed`.
+- `python3 farm/tools/cluster_outlines.py check` runs the same checks on the real files and writes nothing.
+- `python3 farm/tools/cluster_outlines.py --selftest` runs both selftests.  It must print `pack.py selftest: 15 checks, 0 failed` and `selftest: 9 checks, 0 failed`.

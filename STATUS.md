@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-24: The farm map can open one overview at a time and fetch original photo detail as you zoom.  See [photo loading](docs/rollouts/2026-12-24-farm-photo-loading.md).
+
 - 2026-12-24: The farm map makes the key and ruler easier to use on phones, separates tree estimates from map dots, and keeps the distance bar to scale in print.  See [the phone checks](docs/rollouts/2026-12-24-farm-phone-controls.md).
 - 2026-12-24: The Tree Farm Analysis map words its before-and-after pine rings from the ring files, and a date without rings no longer stops the Layers tab.  See [the rollout note](docs/rollouts/2026-12-24-farm-ring-wording.md).
 - 2026-12-24: The Tree Farm Analysis map has an April 2021 photo of all six tracts with pine totals for Tracts 2 to 4, and pine rings on the January 2009 photo.  See [the rollout note](docs/rollouts/2026-12-24-farm-april-2021.md).

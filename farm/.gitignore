@@ -5,6 +5,7 @@
 !index.html
 !farm.js
 !pack.py
+!prepare_photos.py
 !data/
 !data/README.md
 !data/*.json

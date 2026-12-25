@@ -99,6 +99,8 @@ canvas.meas{cursor:crosshair}
 #tl{position:absolute;left:var(--il);top:var(--it);max-width:calc(100% - var(--il) - var(--ir) - 54px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
 #ph{pointer-events:auto;background:#fff;border-radius:10px;box-shadow:0 1px 5px #0005;padding:4px 14px;max-width:100%}
 #ph label,.dates label{display:grid;grid-template-columns:50px minmax(0,1fr);column-gap:8px;white-space:nowrap;align-items:center;font-size:13.5px;color:var(--ink)}#ph label{height:41px}#ph label+label{border-top:1px solid #d9ddd6}#ph select,.dates select{font-size:14px;font-weight:600;min-width:0}#ph select{border-color:transparent;padding:0 20px 0 6px;background-position:right 0 center;width:var(--sw,100%);max-width:100%}#ph select.off,.dates select.off{color:var(--mut);font-weight:400}#ph select:focus-visible{outline:2px solid #17694e;outline-offset:-2px}.dates label{grid-template-columns:56px minmax(0,1fr)}.dates{margin:4px 0 14px;display:grid;gap:8px}.dates select{height:44px;font-size:16px}#ph select option{background:#fff;color:#222;font-weight:400}
+#photoState{pointer-events:auto;background:white;color:var(--ink);display:flex;align-items:center;gap:8px;max-width:var(--pw);padding:4px 8px 4px 12px;border-radius:10px;font-size:14px}
+#retryPhoto{border:0;background:transparent;color:var(--acc);padding:0 10px;min-height:44px;font:inherit;font-weight:600;cursor:pointer}
 #ph.stack{width:100%}
 #ph.stack label{display:block;position:relative}
 #ph.stack label span{position:absolute;left:6px;top:2px;color:var(--mut);font-size:11.5px;line-height:1.2;pointer-events:none}
@@ -191,7 +193,7 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #card h3{margin-right:0}
  /* Reuse the date box's corner for the ruler so the center remains tappable. */
  #map.measuring #tl{visibility:hidden}
- body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 44px),calc(var(--tl,142px) + 239px))}
+ body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 44px),calc(var(--date-height,142px) + 239px))}
  #map.measuring #msg{top:var(--it);bottom:auto;left:var(--il);right:auto;margin:0;max-width:min(255px,calc(100% - var(--il) - var(--ir) - 54px));max-height:calc(100% - var(--it) - var(--ib));overflow:auto}
  #map.measuring #msg .fg>span{white-space:normal}
 }
@@ -207,7 +209,7 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #tl{flex-direction:column;max-width:min(300px,calc(100% - var(--il) - var(--ir) - 209px))}
  #phn{max-width:var(--pw);font-size:13px;line-height:1.3}
  #map:has(#phn:not(:empty)) #sc{max-width:var(--pw)}
- body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 24px),calc(var(--tl,142px) + 74px))}
+ body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 24px),calc(var(--date-height,142px) + 74px))}
 }
 #paper,#printHeading,#printScope{display:none}
 @page{size:landscape;margin:0.3in}
@@ -239,7 +241,9 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
   <canvas id="paper" aria-hidden="true"></canvas>
   <div id="printHeading"><h1>Tree Farm Analysis</h1><p id="printDates"></p><div id="printEstimates"></div><span class="mut">Tract lines are approximate.&#160; The trees were identified from imagery without a ground check.</span></div>
   <canvas id="c" tabindex="0" aria-label="Map of the farm.  Drag to move, scroll or pinch to zoom, arrow keys to move, plus and minus to zoom, Enter to inspect center."></canvas>
-  <div id="tl"><div id="ph" role="group" aria-label="dates"></div><div id="phn"></div></div>
+  <div id="tl"><div id="ph" role="group" aria-label="dates"></div><div id="phn"></div>
+   <div id="photoState" hidden><span id="photoMessage" role="status"></span><button id="retryPhoto">Retry</button></div>
+  </div>
   <div id="zc">
    <button id="zi" aria-label="zoom in" title="zoom in">+</button>
    <button id="zo" aria-label="zoom out" title="zoom out">&minus;</button>

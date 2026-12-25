@@ -371,22 +371,141 @@ const swR=c=>'<span class="dot" style="background:'+c.col+';box-shadow:0 0 0 1px
 // ---- state
 let g=$('c').getContext('2d');
 const cv=$('c'),map=$('map'),tip=$('tip'),card=$('card');
-let W=0,Hh=0,s=.4,ox=0,oy=0,raf=0,sel=-1,selSpot=-1,selTract=-1,shade='',photo='dec',yr='dec',ov='',prevPhoto='',gps=null,gpsWatch=null,meas=null,moved=0;
+let W=0,Hh=0,s=.4,ox=0,oy=0,raf=0,sel=-1,selSpot=-1,selTract=-1,shade='',photo='dec',yr='dec',ov='',gps=null,gpsWatch=null,meas=null,moved=0;
 const on=[];LAYERS.forEach(l=>on[l.k]=!!l.on);const vis=k=>RD[yr]?readOn&&(k===0||k===5):yr==='dec'&&on[k];
 const imgs={},OLD={};D.old.forEach(o=>OLD[o.id]=o);
 // b: the part of the map a photo covers, when that is not all of it.  lv: sets of pieces from coarse to sharp, each with its size in meters, the zoom that asks for it and the pieces that hold no photo.
 function piecesOf(a,o,d,x){const[X0,Y0,BW,BH]=o.b||[0,0,2016,1880];(o.lv||(o.z?[[o.z,1.3,[]]]:[])).forEach(([z,at,none],l)=>{for(let r=0;r*z<BH;r++)for(let c=0;c*z<BW;c++)if(!none.includes(c+'_'+r))a.push({x:X0+c*z,y:Y0+r*z,w:Math.min(z,BW-c*z),h:Math.min(z,BH-r*z),u:d+(o.lv?l+'/':'')+c+'_'+r+x,i:null,at,top:l>0})})}
 // Two dates have a sharper photo laid over the first one.  Its pieces are clear where it has no photo and fade out at the edge, so the first one shows there.  first: a small picture of all of it, for the whole map; without one the first photo shows until you zoom in, and nothing more is fetched.
 const SHARP=D.sharp||{};
-function layOver(id,a){const o=SHARP[id];if(!o)return a;const d='photos/'+o.dir+'/';if(o.first){const[x,y,w,h]=o.b,i=new Image();i.onload=draw;i.src=d+'o.webp';a.push({x,y,w,h,i})}const k=a.length;piecesOf(a,o,d,'.webp');if(!o.first)a.slice(k).forEach(t=>t.zoomed=true);return a}
-function oldOf(o){const d='photos/'+o.id+'/',x=o.b?'.webp':'.jpg',[X0,Y0,BW,BH]=o.b||[0,0,2016,1880],a=[],main={x:X0,y:Y0,w:BW,h:BH,i:new Image()};a.push(main);piecesOf(a,o,d,x);layOver(o.id,a);
- if(photo===o.id&&!meas){say('loading the '+o.name+' photo&hellip;');say.w=o.id}main.i.onload=()=>{if(id0(o)){prevPhoto='';if(!meas)hush()}draw()};main.i.onerror=()=>{delete imgs[o.id];if(id0(o)){setPhoto('dec');say('The '+o.name+' photo could not be loaded.  Check your connection and pick it again.',7000)}};main.i.src=d+'o'+x;return a}
-const id0=o=>photo===o.id;
-// sharper pieces are asked for only when they are in view and would look better than the overview
-// the sharpest ones are large, so past KEEP of them the ones out of view are let go
-const KEEP=60,inView=t=>sx(t.x)<W&&sy(t.y)<Hh&&sx(t.x+t.w)>0&&sy(t.y+t.h)>0;
-function sharpen(){if(!imgs[photo]||imgs[photo].some(t=>!t.u&&t.i&&!t.i.complete))return;const z=s*(window.devicePixelRatio||1);let n=0;for(const t of imgs[photo])if(t.u&&!t.i&&z>=t.at&&!(t.zoomed&&home!=null)&&inView(t)){t.i=new Image();t.i.onload=draw;t.i.src=t.u}for(const t of imgs[photo])if(t.top&&t.i&&++n>KEEP&&!inView(t))t.i=null}
-function tilesOf(id){if(!imgs[id]&&OLD[id])imgs[id]=oldOf(OLD[id]);if(!imgs[id]){const p=D.photos.find(p=>p.id===id);imgs[id]=(p?p.tiles:[]).map(t=>{const i=new Image(),o={i,x:t.x,y:t.y,w:t.w,h:t.h};i.onload=()=>{o.m=blank(i,o);draw();if(id===photo&&imgs[id].every(q=>!q.i||q.i.complete))prevPhoto=''};i.src='data:image/jpeg;base64,'+t.d;return o});layOver(id,imgs[id])}return imgs[id]}
+function layOver(id,a){
+ const o=SHARP[id];if(!o)return a;
+ const d='photos/'+o.dir+'/';
+ if(o.first){
+  const [x,y,w,h]=o.b,t={x,y,w,h};
+  a.push(t);loadPhotoPiece(t,d+'o.webp',id);
+ }
+ const k=a.length;piecesOf(a,o,d,'.webp');
+ if(!o.first)a.slice(k).forEach(t=>t.zoomed=true);
+ return a;
+}
+// A failed piece stays failed until Retry or a date change.  Panning and
+// repainting never start an automatic retry loop.
+function photoStatus(message=''){
+ const status=$('photoState');
+ status.hidden=!message;
+ $('photoMessage').textContent=message;
+}
+function releasePiece(t){
+ clearTimeout(t.timer);
+ if(t.i){
+  t.i.onload=t.i.onerror=null;
+  if(!t.i.complete)t.i.removeAttribute('src');
+ }
+ t.i=t.m=null;
+}
+function forgetPhoto(id){
+ if(!imgs[id])return;
+ imgs[id].forEach(releasePiece);
+ delete imgs[id];
+}
+// At 300 kbps six large pieces can share the connection for over a minute.
+const PHOTO_TIMEOUT=150000;
+let detailLimit=6;
+function loadPhotoPiece(t,src,id){
+ const i=t.i=new Image();
+ const finish=()=>{
+  clearTimeout(t.timer);i.onload=i.onerror=null;
+  if(t.i!==i||photo!==id)return false;
+  if(t.main){
+   cv.setAttribute('aria-busy','false');
+   if(say.w===id){say.w='';if(!meas)hush()}
+  }
+  return true;
+ };
+ const failed=(timeout=false)=>{
+  if(!finish())return;
+  if(timeout)detailLimit=2;
+  releasePiece(t);t.failed=true;
+  if(!t.u)t.retrySrc=src;
+  const missing=imgs[id]?.some(o=>o.main&&o.failed);
+  photoStatus(missing?'Photo unavailable.':'Some photo detail is missing.');
+  draw();
+ };
+ i.onload=()=>{
+  if(!finish())return;
+  if(t.mask)t.m=blank(i,t);
+  draw();
+ };
+ i.onerror=()=>failed();
+ t.timer=setTimeout(()=>failed(true),PHOTO_TIMEOUT);
+ i.src=src;
+}
+$('retryPhoto').onclick=()=>{
+ photoStatus();
+ for(const t of imgs[photo]||[]){
+  if(!t.failed)continue;
+  t.failed=false;
+  // Detail pieces rejoin the visible queue. Keep every successful image.
+  if(t.u)continue;
+  if(t.main)cv.setAttribute('aria-busy','true');
+  const src=t.retrySrc;delete t.retrySrc;
+  loadPhotoPiece(t,src,photo);
+ }
+ draw();
+ $('ph').querySelector('[data-s=photo]').focus({preventScroll:true});
+};
+function overview(p,src,rect,mask){
+ const [x,y,w,h]=rect,main={x,y,w,h,main:true,mask};
+ if(!meas){say('Loading the '+p.name+' photo&hellip;');say.w=p.id}
+ cv.setAttribute('aria-busy','true');
+ loadPhotoPiece(main,src,p.id);
+ return [main];
+}
+function oldOf(o){
+ const folder='photos/'+o.id+'/',ext=o.b?'.webp':'.jpg';
+ const a=overview(o,folder+'o'+ext,o.b||[0,0,2016,1880],false);
+ piecesOf(a,o,folder,ext);
+ return layOver(o.id,a);
+}
+const inView=t=>sx(t.x)<W&&sy(t.y)<Hh&&sx(t.x+t.w)>0&&sy(t.y+t.h)>0;
+const detailVisible=(t,z)=>z>=t.at&&!(t.zoomed&&home!=null)&&inView(t);
+function sharpen(){
+ const pieces=imgs[photo];
+ if(!pieces||pieces.some(t=>t.main&&(!t.i||!t.i.complete)))return;
+ const z=s*(window.devicePixelRatio||1);
+ let pending=0,spare=0;
+ for(const t of pieces){
+  if(!t.u||!t.i)continue;
+  if(detailVisible(t,z)){
+   if(!t.i.complete)pending++;
+  }else if(!t.i.complete||++spare>8)releasePiece(t);
+ }
+ if(pending>=detailLimit)return;
+ // Start near the center, interleaving original and sharper coverage.
+ // Otherwise the entire base grid can queue ahead of the point in view.
+ const waiting=pieces.filter(t=>t.u&&!t.i&&!t.failed&&detailVisible(t,z));
+ const distance=t=>(sx(t.x+t.w/2)-W/2)**2+(sy(t.y+t.h/2)-Hh/2)**2;
+ waiting.sort((a,b)=>distance(a)-distance(b));
+ for(const t of waiting.slice(0,detailLimit-pending))loadPhotoPiece(t,t.u,photo);
+}
+function tilesOf(id){
+ if(imgs[id])return imgs[id];
+ if(OLD[id])return imgs[id]=oldOf(OLD[id]);
+ const p=D.photos.find(p=>p.id===id),o=p?.overview;
+ if(o){
+  const a=overview(p,o.src,[0,0,o.w,o.h],true);
+  for(const t of p.tiles)a.push({x:t.x,y:t.y,w:t.w,h:t.h,u:t.src,mask:true,at:.9});
+  return imgs[id]=layOver(id,a);
+ }
+ // Also open earlier single-file editions and the photo-free test map.
+ const a=(p?.tiles||[]).map(t=>{
+  const piece={x:t.x,y:t.y,w:t.w,h:t.h,mask:true};
+  loadPhotoPiece(piece,'data:image/jpeg;base64,'+t.d,id);
+  return piece;
+ });
+ return imgs[id]=layOver(id,a);
+}
 // ---- photos come with flat white or gray filler where nothing was flown.  A small mask per piece covers it, so the map has one background.
 const BG='#20261f';
 // where a photo covers only part of the map, thin slanted lines mark the ground it does not show
@@ -407,7 +526,16 @@ function label(txt,x,y,f){g.font=f;g.lineWidth=4;g.lineJoin='round';g.strokeStyl
 
 function paint(){
  raf=0;const q=window.devicePixelRatio||1;g.setTransform(q,0,0,q,0,0);g.fillStyle=BG;g.fillRect(0,0,W,Hh);g.imageSmoothingEnabled=true;
- if(OLD[photo]&&OLD[photo].b)noPhoto(q);sharpen();for(const id of[prevPhoto,photo]){if(!id||!imgs[id])continue;for(const t of imgs[id])if(t.i&&t.i.complete&&t.i.naturalWidth&&!(t.top&&s*q<t.at)){const x=sx(t.x),y=sy(t.y);if(x<W&&y<Hh&&x+t.w*s>0&&y+t.h*s>0){const x0=Math.round(x*q)/q,y0=Math.round(y*q)/q,w=Math.round((x+t.w*s)*q)/q-x0,h=Math.round((y+t.h*s)*q)/q-y0;g.drawImage(t.i,x0,y0,w,h);if(t.m)g.drawImage(t.m,x0,y0,w,h)}}}
+ if(OLD[photo]&&OLD[photo].b)noPhoto(q);
+ sharpen();
+ for(const t of imgs[photo]||[]){
+  if(!t.i?.complete||!t.i.naturalWidth||!inView(t)||(t.u&&!detailVisible(t,s*q)))continue;
+  const x=sx(t.x),y=sy(t.y);
+  const x0=Math.round(x*q)/q,y0=Math.round(y*q)/q;
+  const w=Math.round((x+t.w*s)*q)/q-x0,h=Math.round((y+t.h*s)*q)/q-y0;
+  g.drawImage(t.i,x0,y0,w,h);
+  if(t.m)g.drawImage(t.m,x0,y0,w,h);
+ }
  for(const k in OLDMAP){const i=OLDMAP[k].i;if(topo[k]&&i&&i.complete&&i.naturalWidth&&AL(k)>0){g.save();g.globalAlpha=AL(k);g.drawImage(i,ox,oy,2016*s,1880*s);g.restore()}}
  if(topo.hill&&HILL&&HILL.c&&AL('hill')>0){g.save();g.globalCompositeOperation='hard-light';g.globalAlpha=AL('hill');g.drawImage(HILL.c,ox,oy,2016*s,1880*s);g.restore()}
  canPaint(q);
@@ -458,7 +586,7 @@ const placements=slots.flatMap(x=>slots.map(y=>[x,y])).sort(([x,y],[u,v])=>
  Math.abs(x-.5)+Math.abs(y-.5)-Math.abs(u-.5)-Math.abs(v-.5));
 function clearLabels(b,m,L,U,Q,B){
  const mapBox=map.getBoundingClientRect();
- const controls=['full','ml','sc','zc','ph','phn'].map($)
+ const controls=['full','ml','sc','zc','ph','phn','photoState'].map($)
   .filter(e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility==='visible')
   .map(e=>e.getBoundingClientRect());
  const edge=Math.min(m,8);
@@ -577,14 +705,27 @@ function boxFit(){
  if(box.offsetWidth&&box.querySelector('select').offsetWidth<Math.floor(w))box.classList.add('stack');
  map.style.setProperty('--pw',boxW()+'px');
  map.style.setProperty('--ph',boxH()+'px');
- map.style.setProperty('--tl',$('tl').offsetHeight+'px');
+ syncControlHeights();
+}
+function syncControlHeights(){
+ const stack=$('tl'),dates=$('ph'),note=$('phn');
+ if(!stack.offsetHeight)return;
+ // A late warning can move the key, but it must never move the ground under a tap.
+ const stable=Math.max(dates.offsetTop+dates.offsetHeight,note.offsetTop+note.offsetHeight);
+ map.style.setProperty('--date-height',stable+'px');
+ map.style.setProperty('--tl',stack.offsetHeight+'px');
 }
 // Defer changes to the parent map until the next frame after a font or layout change.
-new ResizeObserver(()=>requestAnimationFrame(()=>{
- const height=$('tl').offsetHeight+'px';
- if(map.style.getPropertyValue('--tl')!==height)map.style.setProperty('--tl',height);
-})).observe($('tl'));
-function setPhoto(id){prevPhoto=photo===id?'':photo;if(prevPhoto&&imgs[prevPhoto])for(const t of imgs[prevPhoto])if(t.top)t.i=null;photo=id;if(say.w&&say.w!==id){say.w='';hush()}tilesOf(id);refresh(true)}
+const controlResize=new ResizeObserver(()=>requestAnimationFrame(syncControlHeights));
+for(const id of ['tl','ph','phn'])controlResize.observe($(id));
+function setPhoto(id){
+ if(photo!==id){
+  forgetPhoto(photo);photoStatus();
+  cv.setAttribute('aria-busy','false');
+  if(say.w){say.w='';hush()}
+ }
+ photo=id;tilesOf(id);refresh(true);
+}
 function refresh(refit=false){const was=yr;yr=ov||photo;svClear();if(svOn)svLoad();if(AREAS[yr]&&areasOn)oldLoad(yr);dotLoad(yr);carLoad(yr);if(was!==yr)canAgain();if(canOn)canLoad(yr);
  if(was!==yr){sel=-1;selDot=null;selSpot=-1;hwSel=null;canSel=null;wSel=null;card.style.display='none';tip.style.display='none'}
  const alone=OLD[photo]&&OLD[photo].b&&onlyT(photo),nt=HDT[yr]?(canLive()?'The canopy heights are from '+HDT[yr].w+'.':canOn?(canAt(yr)===1?'':'The canopy heights for '+HDT[yr].w+' could not be loaded.'):hid&&hid.has('can')?'':'The canopy height layer is off.  Turn it on under Layers.'):!OV.some(o=>!['topo','water','lines'].includes(o.g)&&live(o))?(hid||HAS(yr)?'':'No overlay for this date.'):svOn&&!isDec()&&BYO.surv.has()?'The dots are pines seen in '+SV2.from+', marked by what was at each spot in '+svWhen()+'.':yr==='dec'?(photo==='dec'?'':'The dots are from December 2026.'):RD[yr]?(yr==='jan'&&dotAny()?'Larger marks are December 2026’s dead pines, as they read in January 2022.  Yellow and violet dots are trees seen then.':'These are December 2026 trees, colored by how they read in '+RD[yr].when+'.  It is not a count from that date.'):AREAS[yr]?(photo===yr?'':'The '+[areasOn&&'areas',dotAny()&&'dots',carLive()&&'rings'].filter(Boolean).join(', ').replace(/, (?=[^,]*$)/,' and ')+' are from '+YEARS[yr].name+'.').replace('The  are','The overlay is'):onlyT(yr)?(photo===yr?'':'The dots are from '+YEARS[yr].name+' and cover Tract 3 only.'):onlyTot(yr)&&carBoth()?(photo===yr?'':'The rings are pines seen before and after '+YEARS[yr].name+'.'):'No overlay for this date.';

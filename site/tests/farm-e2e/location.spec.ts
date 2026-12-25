@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 type MockFix = { age?: number; accuracy?: number; outside?: boolean; invalidCoordinate?: boolean };
-type Watch = { ok: (position: unknown) => void; fail: (error: { code: number }) => void; options: PositionOptions };
+type Watch = { ok: (position: unknown) => void; fail: (error: unknown) => void; options: PositionOptions };
 type MockLocation = {
   watches: Watch[];
   cleared: number[];
@@ -264,6 +264,23 @@ test("malformed position objects leave the first fix and the public camera untou
   expect(result.after).toEqual(result.before);
   expect(await marker(page)).toBeNull();
   await fix(page,0);
+  expect(await marker(page)).toEqual({accuracy:8,last:false});
+});
+
+test("a missing or unreadable location error clears the marker and permits recovery", async ({page}) => {
+  await page.locator("#zg").click();
+  for (const brokenGetter of [false, true]) {
+    await fix(page, 0);
+    expect(await marker(page)).toEqual({accuracy:8,last:false});
+    await page.evaluate(broken => {
+      const error = broken ? {get code(): number {throw Error("unavailable");}} : null;
+      window.locationTest.watches[0].fail(error);
+    }, brokenGetter);
+    await expect(page.locator("#gpsStatus")).toContainText("Location unavailable.");
+    expect(await marker(page)).toBeNull();
+    await expect(page.locator("#zg")).toHaveAttribute("aria-pressed", "true");
+  }
+  await fix(page, 0);
   expect(await marker(page)).toEqual({accuracy:8,last:false});
 });
 

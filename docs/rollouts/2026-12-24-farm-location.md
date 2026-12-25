@@ -20,4 +20,6 @@ Elapsed time limits how long the marker can stay visible even when the device cl
 
 Start with an outside reading and a follow-up hidden under the photo picker.  Check that the first reading leaves the view in place and the second uncovers the dot.  Also try missing, out-of-range and unreadable position fields and verify that the watch still accepts the next valid fix.  Pan it back under the picker and verify that further readings leave the map alone.  Check denial before and after a valid reading, retry while measuring, clock rollback and callback ordering across foreground sessions.
 
+If the browser sends a missing or unreadable location error, the map clears the marker and waits for a new fix.  A permission denial still stops the watch.
+
 The farm browser suite provides synthetic positions and a controlled clock for expiry, a reported radius of zero, low precision, invalid or late readings, permission changes, temporary failures, foreground return, measurements and camera stability.  Repeat on a physical phone for GPS quality, performance under tree cover, battery use and system permission dialogs.

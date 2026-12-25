@@ -948,6 +948,10 @@ function endGps(){
  gps=null;
  drawMarkers();
 }
+function gpsErrorField(error,key){
+ // A missing or unreadable error means location is unavailable, never permission denied.
+ try{return error?.[key]}catch{return}
+}
 function gpsError(session,code){
  if(gpsSession!==session)return;
  if(code===1){
@@ -1047,12 +1051,13 @@ function startGps(center){
   }).catch(()=>{}); // Browsers without this permission descriptor still report watch errors.
  }
  try{
-  const id=navigator.geolocation.watchPosition(p=>receiveGps(session,p),e=>gpsError(session,e.code),
+  const id=navigator.geolocation.watchPosition(p=>receiveGps(session,p),e=>gpsError(session,gpsErrorField(e,'code')),
    {enableHighAccuracy:true,maximumAge:center?5000:0,timeout:20000});
   if(gpsSession===session)session.watch=id;
   else navigator.geolocation.clearWatch(id);
  }catch(error){
-  if(error.name==='SecurityError'||error.name==='NotAllowedError'){gpsError(session,1);return}
+  const name=gpsErrorField(error,'name');
+  if(name==='SecurityError'||name==='NotAllowedError'){gpsError(session,1);return}
   gpsWanted=false;endGps();gpsStatus('Retry','Location could not start.\u00a0 Tap My Location to retry.');
  }
 }

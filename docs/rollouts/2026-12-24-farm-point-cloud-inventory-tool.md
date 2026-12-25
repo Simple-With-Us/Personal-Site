@@ -164,9 +164,20 @@ A further change, made on December 25, 2026, fixes findings 1 to 10 of a third r
 
 The selftest still prints 86 checks, 0 failed, and the additional checks went from 68 to 77.  Each new check fails on `round3`, with and without `pyproj`.
 
+## First Real Files
+
+On December 25, 2026 the tool from before this change and the finished one were run on the same 77 real LAZ files, 1,024,523 points.  They are the public overview samples of the government's 2017 laser survey of the region.  The survey's own records give the answer:  adjusted GPS time, flown January 20 to March 1, 2017.
+
+| | Files With Exactly the Right Flight Days | Years Reported |
+|---|---:|---|
+| Before | 0 of 77 | 1985 |
+| After | 77 of 77 | 2017 |
+
+Every one of these files has its GPS time bit at week time, which is wrong.  The tool goes by the times themselves and notes the conflict.  The samples use a web map projection, so their areas and densities were not judged, and the tool's README now says why.
+
 ## Follow-Ups
 
-- Run the tool on the real flights and read the report.
+- Run the tool on the farm's own drone flights once a point cloud or surface model has been exported from one.  A search of the farm's photo folders on December 25, 2026 found photos and project files, and no exported point cloud.
 - Add per-tract canopy height and change between flight dates once the report shows which flights have a DSM and a DTM.
 
 The map is hosted on its own, so merging this does not update it.

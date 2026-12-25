@@ -1,5 +1,9 @@
 # Status
 
+- 2026-12-25: The farm map now fits both date pickers side by side and explains how much detail the early 2024 photo shows.  See [photo and overlay controls](docs/rollouts/2026-12-25-farm-date-controls.md).
+
+- 2026-12-25: The farm build now rejects a numeric tract identifier that would hide a cluster in the filter.  Browser checks cover printed map markings and label clearance.  See [cluster and map checks](docs/rollouts/2026-12-24-farm-cluster-outlines.md).
+
 - 2026-12-24: Phone zoom keeps the selected cluster.  Shared cluster links retain the saved zoom across screen sizes.  Full details, keyboard navigation and the selected tract summary are easier to reach.  See [phone and tract navigation](docs/rollouts/2026-12-24-farm-phone-details.md).
 
 - 2026-12-24: Farm builds reject incorrect cluster tracts and acreage.  Browser tests retry layout and selection checks.  See [cluster validation](docs/rollouts/2026-12-24-farm-cluster-outlines.md).

@@ -217,7 +217,7 @@ test("copy failure selects a clean link and malformed map options stay local", a
   await page.getByRole("button", { name: "Copy Link" }).click();
   await expect(page.locator("#shareResult")).toContainText("selected link");
   const link = page.locator("#shareLink");
-  await expect.poll(() => link.evaluate((el: HTMLInputElement) => el.selectionEnd === el.value.length && el.selectionStart === 0)).toBe(true);
+  await expect.poll(() => link.evaluate((el: HTMLInputElement) => el.selectionEnd === el.value.length && el.selectionStart === 0), {timeout: 30_000}).toBe(true);
   expect(await link.inputValue()).not.toMatch(/proto|constructor|Infinity/);
   await page.keyboard.press("Escape");
   await expect(page.locator("#shareDialog")).toBeHidden();

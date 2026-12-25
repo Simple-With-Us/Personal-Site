@@ -131,11 +131,25 @@ test("print CSS hides panels/cards and shows readable key and scale bar", async 
     const before = [canvas.width, canvas.height];
     window.dispatchEvent(new Event("beforeprint"));
     const paper = document.querySelector<HTMLCanvasElement>("#paper")!;
-    return { before, after: [paper.width, paper.height] };
+    // Read the physical bitmap, including the scale and north indicator.
+    const ctx = paper.getContext("2d")!;
+    const q = devicePixelRatio;
+    const origin = paper.height - Math.round(42*q);
+    const width = Number.parseFloat(document.querySelector<HTMLElement>("#scb")!.style.width);
+    const bar = ctx.getImageData(0,origin+Math.round(28*q),paper.width,1).data;
+    const dark = (i:number) => bar[i*4]<80 && bar[i*4+1]<80 && bar[i*4+2]<80 && bar[i*4+3]>220;
+    const from = Math.ceil(5*q), end = Math.floor((width+3)*q);
+    const ink = Array.from({length:Math.max(0,end-from)},(_,i)=>dark(from+i));
+    const north = ctx.getImageData(paper.width-Math.round(38*q),origin,Math.round(38*q),Math.round(26*q)).data;
+    const hasNorth = north.some((v,i)=>i%4===0 && v<80 && north[i+3]===255);
+    return { before, after: [paper.width, paper.height], hasNorth,
+      hasBar: ink.length>0 && ink.every(Boolean) && !dark(Math.ceil((width+6)*q)) };
   });
   expect(snapshot.after[0]).toBeGreaterThan(0);
   expect(snapshot.after[0]).toBeLessThanOrEqual(snapshot.before[0]);
   expect(snapshot.after[1]).toBeGreaterThan(42);
+  expect(snapshot.hasBar).toBe(true);
+  expect(snapshot.hasNorth).toBe(true);
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("#paper")).toBeVisible();
   await expect(page.locator("#printDates")).toHaveText("Photo · January 2022");

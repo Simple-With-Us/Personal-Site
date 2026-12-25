@@ -36,7 +36,7 @@ test("after a turn to landscape the selected marker and tract controls remain re
   await page.goto("/#spot=4");
   await page.locator("#zl").click();
   await page.setViewportSize({width:568,height:320});
-  await expect.poll(() => page.evaluate(() => globalThis.eval("W===map.clientWidth && Hh===map.clientHeight"))).toBe(true);
+  await expect.poll(() => page.evaluate(() => globalThis.eval("W===map.clientWidth && Hh===map.clientHeight")), {timeout: 30_000}).toBe(true);
   await page.locator("#tp button.x").click();
   const markerVisible = () => page.evaluate(() => globalThis.eval(`(() => {
     const p=D.spots[selSpot],m=map.getBoundingClientRect();

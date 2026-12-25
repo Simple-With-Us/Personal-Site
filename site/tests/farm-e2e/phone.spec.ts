@@ -25,9 +25,9 @@ async function expectClearTractCenters(page: Page) {
     const tracts = globalThis.eval("D.tracts") as { x: number; y: number }[];
     const sx = globalThis.eval("sx") as (x: number) => number;
     const sy = globalThis.eval("sy") as (y: number) => number;
-    // The date note and scale can cover the map even though they ignore taps.
-    const overlays = [...document.querySelectorAll("#phn, #sc")].flatMap((element) => {
-      if (getComputedStyle(element).visibility !== "visible") return [];
+    // Check the full label against controls, including those that ignore taps.
+    const overlays = [...document.querySelectorAll("#ph, #phn, #sc, #ml, #full, #zc, #photoState, #gpsFull")].flatMap((element) => {
+      if (getComputedStyle(element).visibility !== "visible" || !element.getClientRects().length) return [];
       return [{ id: element.id, rect: element.getBoundingClientRect() }];
     });
     const failures: string[] = [];
@@ -35,13 +35,13 @@ async function expectClearTractCenters(page: Page) {
     tracts.forEach((tract, index) => {
       const x = bounds.left + sx(tract.x);
       const y = bounds.top + sy(tract.y);
-      if (x <= bounds.left || x >= bounds.right || y <= bounds.top || y >= bounds.bottom) {
+      if (x-28 < bounds.left || x+31 > bounds.right || y-16 < bounds.top || y+7 > bounds.bottom) {
         failures.push(`Tract ${index + 1} is outside the map`);
         return;
       }
       const hit = document.elementFromPoint(x, y);
       const overlay = overlays.find(({ rect }) =>
-        x > rect.left && x < rect.right && y > rect.top && y < rect.bottom,
+        x+31 >= rect.left && x-28 <= rect.right && y+10 >= rect.top && y-16 <= rect.bottom,
       );
       if (hit !== canvas || overlay) {
         const cover = overlay?.id || hit?.id || hit?.tagName || "the viewport edge";
@@ -51,6 +51,38 @@ async function expectClearTractCenters(page: Page) {
     return failures;
   })).toEqual([]);
 }
+
+test("long date notes leave room for every tract and the scale", async ({ page }, testInfo) => {
+  const size = {
+    "phone-320": { width: 480, height: 256 },
+    "phone-390": { width: 568, height: 320 },
+    desktop: { width: 781, height: 600 },
+  }[testInfo.project.name];
+  if (!size) throw new Error("Missing viewport for this project");
+  await page.setViewportSize(size);
+  await page.goto("/");
+  for (const date of ["jan", "feb", "p2024"]) {
+    await page.locator('#ph select[data-s="photo"]').selectOption(date);
+    await page.locator("#zf").click();
+    await expectClearTractCenters(page);
+    const key = page.locator("#mk");
+    await expectTappableCenter(key);
+    await expectTappableCenter(page.locator("#full"));
+    const scaleClear = await page.locator("#sc").evaluate(el => {
+      const a = el.getBoundingClientRect();
+      return ["#ml", "#full", "#phn"].every(selector => {
+        const b = document.querySelector(selector)!.getBoundingClientRect();
+        return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+      });
+    });
+    expect(scaleClear).toBe(true);
+    await key.click();
+    await expect(page.locator("#keyContent")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(key).toBeFocused();
+    await expect(key).toHaveAttribute("aria-expanded", "false");
+  }
+});
 
 function visibleLayers(page: Page) {
   return page.evaluate(
@@ -107,7 +139,7 @@ for (const { width, height, project } of sizes) {
       await expect(page.locator("#phn")).toHaveText("The dots are from December 2026.");
       await page.evaluate(() => {
         globalThis.eval("setMeas(true); meas.push([700,800],[720,885],[790,920]); measText()");
-        globalThis.eval("say")("Checking photo coverage…", 5000);
+        globalThis.eval("say")("Checking photo coverage…");
       });
       const status = page.locator("#msg");
       const undo = page.locator("#mu");

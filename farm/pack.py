@@ -101,7 +101,8 @@ def cluster_faults(trees, clusters):
         # a row names one tract, and every dot that carries its number lies in it
         lands = sorted({r['tract'] + 1 for r in own})
         if len(lands) > 1: faults.append(f"cluster {n}: its dots lie in Tracts {' and '.join(str(x) for x in lands)}, but a cluster is inside one tract")
-        elif str(c.get('tract')) != str(lands[0]): faults.append(f"cluster {n}: tract is {c.get('tract')!r}, but its dots lie in Tract {lands[0]}")
+        elif 'tract' in c and not isinstance(c['tract'], str): faults.append(f"cluster {n}: tract must be quoted text for the map filter, got {c['tract']!r}")
+        elif c.get('tract') != str(lands[0]): faults.append(f"cluster {n}: tract is {c.get('tract')!r}, but its dots lie in Tract {lands[0]}")
         new, covers = cluster_geometry(own, n)
         why = outline_fault(n, ring, new)
         if why: faults.append(why)
@@ -136,7 +137,8 @@ def selftest():
     t, full, mid, near, far = example()
     dot = lambda p, mark, cluster, tract, id: {'x': str(p[0]), 'y': str(p[1]), 'mark': mark, 'cluster': cluster, 'tract': tract, 'id': id}
     covers = lambda ring: round(abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(ring, ring[1:]))) / 2 / ACRE, 2)   # the acres of a closed outline at two decimals
-    row = {'number': 7, 'tract': '1', 'acres': covers(full), 'likely': 5, 'possible_inside': 2}
+    raw = grow(hull([(float(r['x']), float(r['y'])) for r in t if r['cluster'] == '7']), PAD)
+    row = {'number': 7, 'tract': '1', 'acres': covers(raw + raw[:1]), 'likely': 5, 'possible_inside': 2}
     # a rectangle of likely dots 61.85 m by 40 m, moved 5 mm, whose outline covers 0.825021 acres before it is written and 0.824925 acres read back from its written points
     edge = [dot(p, 'likely', '7', 0, id=str(20 + i)) for i, p in enumerate(((38.155, 100), (100.005, 100), (100.005, 140), (38.155, 140)))]
     edge_row = {'number': 7, 'tract': '1', 'likely': 4, 'possible_inside': 0, 'outline': whole(edge, 7)}
@@ -158,6 +160,7 @@ def selftest():
         ('a row with no tract is named', cluster_faults(t, [{**{k: v for k, v in row.items() if k != 'tract'}, **whole7}]) == ['cluster 7: tract is None, but its dots lie in Tract 1']),
         ('a row whose dots lie in two tracts is named', cluster_faults(t + [dot((110, 110), 'likely', '7', 1, '12')], [{**row, 'likely': 6, **whole7}]) == ['cluster 7: its dots lie in Tracts 1 and 2, but a cluster is inside one tract']),
         ('a row with its acres doubled is named, with what its outline covers', cluster_faults(t, [{**row, 'acres': 2 * row['acres'], **whole7}]) == [f"cluster 7: acres is {2 * row['acres']}, but its outline covers {row['acres']:.2f} acres"]),
+        ('a numeric tract cannot match a text filter', cluster_faults(t, [{**row, 'tract': 1, **whole7}]) == ['cluster 7: tract must be quoted text for the map filter, got 1']),
         ('a fractional tract cannot alias its containing tract', bool(cluster_faults(t, [{**row, 'tract': 1.5, **whole7}]))),
         ('a small change to stored acres cannot hide in the display rounding', bool(cluster_faults(t, [{**row, 'acres': row['acres'] + .001, **whole7}]))),
         ('a row with no acres is named', cluster_faults(t, [{**{k: v for k, v in row.items() if k != 'acres'}, **whole7}]) == [f"cluster 7: acres is None, but its outline covers {row['acres']:.2f} acres"]),

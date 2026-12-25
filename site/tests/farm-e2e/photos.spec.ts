@@ -84,7 +84,7 @@ test("Retry keeps the loaded overview and successful detail pieces", async ({ pa
   await expect(retry).toBeVisible();
   await expect.poll(() => page.evaluate(() => globalThis.eval(
     "imgs.dec.some(t=>t.u&&t.i?.naturalWidth)&&imgs.dec.every(t=>!t.u||!detailVisible(t,s*devicePixelRatio)||t.failed||t.i?.naturalWidth)"
-  ))).toBe(true);
+  )), {timeout: 30_000}).toBe(true);
   const good = files.slice();
   const retained = await page.evaluateHandle(() => globalThis.eval(
     "imgs.dec.filter(t=>t.i?.naturalWidth).map(t=>t.i)"

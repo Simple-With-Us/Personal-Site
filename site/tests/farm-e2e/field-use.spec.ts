@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 function faultsOf(page: Page) {
   const faults: string[] = [];
@@ -10,7 +11,7 @@ test("estimated trees stay distinct from mapped dots and include coverage and un
   const faults = faultsOf(page);
   await page.goto("/");
   const sum = page.getByRole("tabpanel", { name: "Summary" });
-  await expect(sum.locator(".estimate.live")).toContainText("Live PinesAll six tracts~45,100(43,400–47,000)");
+  await expect(sum.locator(".estimate.live")).toContainText("Live PinesAll six tracts~45,100pines seen from above(roughly 41,000–50,000)");
   await expect(sum.locator(".estimate.dead")).toContainText("Standing DeadTracts 2 to 4~4300(3800–4900)");
   await expect(sum).toContainText("No trees were checked on the ground.");
   await expect(sum.locator(".mark dt")).toHaveText(["live pine dots", "likely dead pines", "possible dead pines"]);
@@ -20,7 +21,7 @@ test("estimated trees stay distinct from mapped dots and include coverage and un
   const notes = sum.locator(".countNotes");
   await notes.locator("summary").click();
   await expect(notes.locator("p").first()).toBeVisible();
-  for (const phrase of ["~25%", "82% (74–89)", "about a third", "too few checks"]) {
+  for (const phrase of ["82% (74–89)", "about a third", "too few checks"]) {
     await expect(notes).toContainText(phrase);
   }
   expect(faults).toEqual([]);
@@ -175,4 +176,66 @@ test("print CSS hides panels/cards and shows readable key and scale bar", async 
   await expect(page.locator("#c")).toBeVisible();
   await expect(page.locator("#paper")).toBeHidden();
   expect(faults).toEqual([]);
+});
+
+// December 2026 live pines by tract, then all six:  likely, low, high, and as the page writes them.
+const PINES = [
+  { likely: "230", low: "150", high: "550", csv: ["230", "150", "550"] },
+  { likely: "8000", low: "6800", high: "9400", csv: ["8000", "6800", "9400"] },
+  { likely: "19,700", low: "18,100", high: "21,800", csv: ["19700", "18100", "21800"] },
+  { likely: "13,200", low: "11,500", high: "15,100", csv: ["13200", "11500", "15100"] },
+  { likely: "3900", low: "3100", high: "4900", csv: ["3900", "3100", "4900"] },
+  { likely: "33", low: "20", high: "370", csv: ["33", "20", "370"] },
+  { likely: "45,100", low: "41,000", high: "50,000", csv: ["45100", "41000", "50000"] },
+];
+const OLD_TOTAL = /43,?400\s*\u2013\s*47,?000/;
+
+test("the page, each tract and the saved table give the same live pine range", async ({ page }) => {
+  const faults = faultsOf(page);
+  await page.goto("/");
+  const body = page.locator("body");
+  await expect(body).not.toContainText(OLD_TOTAL);
+  // one explanation of the range, in one place
+  expect((await body.textContent())!.split("It is a rough range.")).toHaveLength(2);
+  await expect(page.locator("#summary-trust")).toContainText("cover only which squares were picked");
+  await page.getByRole("tab", { name: "Tracts" }).click();
+  const rows = page.locator("#p-tracts table").first().locator("tbody tr");
+  await expect(rows).toHaveCount(PINES.length);
+  for (const [i, t] of PINES.entries()) {
+    await expect(rows.nth(i)).toContainText(`~${t.likely}(${t.low}\u2013${t.high})`);
+  }
+  await page.locator("#dl summary").click();
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.locator('#dl button[data-file="estimates-by-tract.csv"]').click()]);
+  const lines = (await readFile((await saved.path())!, "utf8")).trim().split("\n").map((line) => line.replace(/"[^"]*"/g, "date").split(","));
+  const at = (name: string) => lines[0].indexOf(name);
+  expect(lines.slice(1).map((r) => [r[at("live_pines_estimated")], r[at("live_pines_low")], r[at("live_pines_high")]])).toEqual(PINES.map((t) => t.csv));
+  expect(lines.slice(1).every((r) => r[at("what_the_ranges_cover")].startsWith("December 2026 live pine ranges are rough"))).toBe(true);
+  for (const [i, t] of PINES.slice(0, 6).entries()) {
+    await page.evaluate((n) => (0, eval)("goTract")(n), i);
+    await expect(page.locator("#td")).toContainText(`estimated live pines: ~${t.likely} (${t.low}\u2013${t.high})`);
+    await expect(body).not.toContainText(OLD_TOTAL);
+  }
+  expect(faults).toEqual([]);
+});
+
+test("the headline range stays whole at narrow, phone and wide sizes and in print", async ({ page }) => {
+  // the numbers never split, and nothing runs past the box that holds them
+  const fits = (box: string, numbers: string) =>
+    page.evaluate(([b, n]) => {
+      const outer = document.querySelector(b)!.getBoundingClientRect();
+      const range = document.querySelector(n)!;
+      const inner = range.getBoundingClientRect();
+      return { lines: range.getClientRects().length, inside: inner.width > 0 && inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5 };
+    }, [box, numbers]);
+  for (const [width, height] of [[320, 568], [390, 844], [1500, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.locator(".estimate.live")).toContainText("pines seen from above(roughly 41,000\u201350,000)");
+    expect(await fits(".estimate.live", ".estimate.live .rg .rg"), `${width} px`).toEqual({ lines: 1, inside: true });
+  }
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("#printEstimates")).toContainText("~45,100 pines seen from above (roughly 41,000\u201350,000)");
+  await expect(page.locator("body")).not.toContainText(OLD_TOTAL);
+  expect(await fits("#printEstimates", "#printEstimates .rg")).toEqual({ lines: 1, inside: true });
 });

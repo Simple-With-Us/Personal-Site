@@ -121,6 +121,22 @@ def cluster_faults(trees, clusters):
     return faults
 
 
+def range_faults(figures):
+    """Why the estimates of map.json do not hang together, or nothing.  Each is [best, low, high] with low <= best <= high.  The pines inside stands are the estimate times the share of the live dots inside them, to the nearest hundred.  Per acre of pine stand that is divided by the stand's acres, and per acre of all land the estimate is divided by all the acres, each to the nearest five.  The whole farm has all three, because the page shows them."""
+    faults = []
+    for t in figures['tracts'] + [figures['all']]:
+        for key in ('est', 'est_stand', 'est_acre', 'est_land', 'est_dead'):
+            v = t.get(key)
+            if v and not (len(v) == 3 and v[1] <= v[0] <= v[2]): faults.append(f"{t['n']}: {key} {v} is not best, low, high with low <= best <= high")
+        for key, step, scale in (('est_stand', 100, lambda: t['live_stand'] / t['live']), ('est_acre', 5, lambda: t['live_stand'] / t['live'] / t['pine_ac']), ('est_land', 5, lambda: 1 / t['ac'])):
+            if not t.get(key):
+                if t is figures['all']: faults.append(f"{t['n']}: {key} is missing")
+                continue
+            want = [step * round(n * scale() / step) for n in t['est']]
+            if t[key] != want: faults.append(f"{t['n']}: {key} is {t[key]}, but its estimate gives {want}")
+    return faults
+
+
 def example():
     """Made-up dots for the selftests, here and in tools/cluster_outlines.py.  A square of likely dots 40 m on a side with one in its middle, all of cluster 7, and three possible dots:  one in the middle, one just inside a rounded corner, and one far away.  Gives the dots, the whole outline of the cluster and the three possible spots."""
     square, mid = [(100, 100), (140, 100), (140, 140), (100, 140)], (120, 120)
@@ -152,6 +168,9 @@ def selftest():
     def tall(feet=(0, 8, 40), date='december-2026'):
         try: return tree_heights({'date': date, 'feet5': base64.b64encode(bytes(feet)).decode()}, 3, {'december-2026': 1, 'april-2021': 1})
         except SystemExit as e: return e
+    # one tract, and a farm that is that tract with the two figures only the farm has.  80 of the 100 live dots are in stands
+    land = {'n': 'Tract 9', 'ac': 20, 'pine_ac': 10, 'live': 100, 'live_stand': 80, 'est': [1000, 800, 1200], 'est_acre': [80, 65, 95]}
+    figures = lambda tract={}, **farm: {'tracts': [{**land, **tract}], 'all': {**land, 'n': 'All tracts', 'est_stand': [800, 600, 1000], 'est_land': [50, 40, 60], **farm}}
     fine = [p[:] for p in full]
     fine[1][1] += .001
     checks = [
@@ -189,6 +208,12 @@ def selftest():
         ('tree heights of the newest date pass, with the digest of the heights themselves', tall() == hashlib.sha256(bytes([0, 8, 40])).hexdigest() and tall() != tall(feet=[0, 8, 39])),
         ('tree heights of an older date are named', 'newest date' in str(tall(date='april-2021'))),
         ('one height too few, and one over 200 ft, are named', 'for 3 dots' in str(tall(feet=[0, 8])) and 'over 200 ft' in str(tall(feet=[0, 8, 41]))),
+        # the estimates
+        ('ranges that hold their estimates, with per-acre ranges that follow, have no fault', range_faults(figures()) == []),
+        ('a range that does not hold its estimate is named', range_faults(figures({'est': [1000, 1100, 1200], 'est_acre': [80, 90, 95]})) == ['Tract 9: est [1000, 1100, 1200] is not best, low, high with low <= best <= high', 'Tract 9: est_acre [80, 90, 95] is not best, low, high with low <= best <= high']),
+        ('a per-acre range left behind by its tract range is named', range_faults(figures({'est': [1000, 700, 1200]})) == ['Tract 9: est_acre is [80, 65, 95], but its estimate gives [80, 55, 95]']),
+        ('a stand range left behind by the farm range is named', range_faults(figures(est_stand=[800, 700, 1000])) == ['All tracts: est_stand is [800, 700, 1000], but its estimate gives [800, 600, 1000]']),
+        ('a farm figure that has gone missing is named', range_faults(figures(est_land=None)) == ['All tracts: est_land is missing'] and range_faults(figures(est_stand=None)) == ['All tracts: est_stand is missing']),
     ]
     bad = [name for name, good in checks if not good]
     print(f'pack.py selftest: {len(checks)} checks, {len(bad)} failed')
@@ -307,6 +332,8 @@ def pack(photos=()):
         for k in READ[r['read']]: marks[k].append(r['id'])
         if r['mark'] == 'likely': marks['lk'].append(r['id'])
     sq = rows('pine-squares.csv')
+    wrong = range_faults(m['figures'])
+    if wrong: raise SystemExit('map.json estimates do not hang together:\n  ' + '\n  '.join(wrong))
     cl = load('clusters.json')
     faults = cluster_faults(trees, cl)
     if faults: raise SystemExit('clusters.json does not match the dots:\n  ' + '\n  '.join(faults[:12]) + (f'\n  and {len(faults) - 12} more' if len(faults) > 12 else ''))

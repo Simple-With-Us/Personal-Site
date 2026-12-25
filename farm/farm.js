@@ -1375,6 +1375,7 @@ function resetSpots(){
  spotSearch.value='';spotTract.value='';spotOrder.value='count';fillSpots();
 }
 const clusterTable=$('clusterTable');
+fitTables($('p-spots'),'Clusters');
 const clusterLayout=new ResizeObserver(()=>{
  clusterTable.style.setProperty('--nav-height',$('panelNav').offsetHeight+'px');
  clusterTable.style.setProperty('--head-height',clusterTable.tHead.offsetHeight+'px');

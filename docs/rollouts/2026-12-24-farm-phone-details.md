@@ -1,0 +1,18 @@
+# Farm Map Details on Small Screens
+
+## Inspecting a Cluster
+
+Opening Map Layers and Zoom used to clear the selection on a phone while leaving the cluster in the link.  The sheet now hides the preview temporarily.  Its zoom buttons use the selected number as their center.  Closing the sheet restores the card and its scroll position, retaining the new zoom.
+
+At 320 × 568, a card can show only a few lines.  More opens a full record with position actions.  Back to Map or Escape returns to the same selection.  Keyboard focus on a map control brings it back into view when the reading panel covers it.
+
+## Reading a Tract
+
+Selecting a tract now puts its dated figures above the tables.  All Tracts returns to the selected row.  Fit Farm clears the selection.  The December view separates estimates from dots and explains why stand density uses only part of the tract estimate.  The underlying data stays the same.
+
+## Checks
+
+- Test on a laptop and at both phone widths.  Check the map position, marker, focus, selected row, link and scroll after opening and closing Layers.
+- Open More, copy the position, dismiss it with Back to Map or Escape and check that the camera stayed still.  Verify that route changes dismiss obsolete details.
+- Check every tract on photo, height and older overlay dates, including dates without tree counts.  The selected card must fit at 320 pixels and the heading must be within reach.
+- The photo retry test uses a retrying assertion for tile completion.  The browser build also runs the synthetic cluster tests, including a rounding case where a 0.83-acre polygon would read as 0.82 acre if measured after its corners were rounded.

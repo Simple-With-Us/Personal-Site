@@ -12,6 +12,7 @@ import { ROOT, SITE_DIR } from "./folder.mjs";
 import { writeHeights } from "./heights.mjs";
 
 const FARM = join(ROOT, "farm");
+execFileSync("python3", [join(FARM, "tools", "cluster_outlines.py"), "--selftest"], { cwd: ROOT, stdio: "inherit" });
 
 rmSync(SITE_DIR, { recursive: true, force: true });
 mkdirSync(SITE_DIR, { recursive: true });

@@ -60,6 +60,6 @@ venv/bin/python inventory_pointclouds.py "PATH/TO/FLIGHTS" --out inventory
 
 - An outline is the convex hull of the cluster's likely dead pines grown by 4 m, with the corners rounded, at two decimals and closed.  The counts of a row are made inside that whole outline, so the page draws the line the count was made in.
 - A build stops if any vertex differs or the outline contains the wrong number of possible dead pines.  Each cluster must contain the stated number of likely dead pines, all in the named tract.  Acreage must match the unrounded outline’s area rounded to the nearest hundredth of an acre.  Only likely dead dots within the six tracts may carry a cluster number, and every such number must refer to a row.
-- `python3 farm/pack.py --selftest` checks this on made-up dots and reads no data.  It must print `pack.py selftest: 22 checks, 0 failed`.
+- `python3 farm/pack.py --selftest` checks this on made-up dots and reads no data.  It must print `pack.py selftest: 23 checks, 0 failed`.  One test polygon covers 0.83 acres before its vertices are rounded and 0.82 acres afterward.  Only 0.83 is valid.
 - `python3 farm/tools/cluster_outlines.py check` runs the same checks on the real files and writes nothing.
-- `python3 farm/tools/cluster_outlines.py --selftest` runs both selftests.  It must print `pack.py selftest: 22 checks, 0 failed` and `selftest: 9 checks, 0 failed`.
+- `python3 farm/tools/cluster_outlines.py --selftest` runs both selftests.  It must print `pack.py selftest: 23 checks, 0 failed` and `selftest: 9 checks, 0 failed`.  The browser test build runs this check locally and in CI.

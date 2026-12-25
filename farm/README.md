@@ -23,7 +23,7 @@ Older photos come from `photos/`, older areas from `areas/`, single trees from `
 
 A photo that covers only part of the map has `b`, its box in meters, and `lv`, its sets of pieces from coarse to sharp, in `data/map.json`.  Its pieces are WebP pictures that are clear where there is no photo, and the page draws slanted lines there.  The sharpest pieces are asked for only close in, and the ones out of view are let go.
 
-Three dates have sharper photos at close zoom — December 2026, January 2022 and September 2020.  Each entry in `sharper_photos` in `data/map.json` gives the tile grid (`b` and `lv`) and its folder (`dir`) in `photos/`.  December and September tiles fade over 20 feet at their edges.  January detail fades within the last three meters inside the tract outlines.  The base photo stays visible outside the sharper layer or while its tiles load.  Remove an entry from `sharper_photos` to use only the base photo for that date.
+Three dates have sharper photos at close zoom — December 2026, January 2022 and September 2020.  In `data/map.json`, each `sharper_photos` entry gives its levels (`lv`) and folder (`dir`) in `photos/`.  December (`dec`) and September (`p2020`) supply their own bounds (`b`).  January (`jan`) omits `b` and uses the full 2,016 by 1,880 meter frame.  December and September tiles fade over 20 feet at their edges.  January detail fades within the last three meters inside the tract outlines.  The base photo stays visible outside the sharper layer or while its tiles load.  Remove an entry from `sharper_photos` to use only the base photo for that date.
 
 `.gitignore` in this folder keeps out everything else.
 

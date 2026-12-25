@@ -48,6 +48,8 @@ test("a photo warning cannot move a canopy reading under a finger", async ({ pag
   });
   const start = await camera();
   await page.evaluate(() => globalThis.eval("photoStatus('Some photo detail is missing.')"));
+  await expect(page.locator("#photoIssue")).toHaveText("Detail missing");
+  await expect(page.locator("#retryPhoto")).toHaveAccessibleName("Retry Photo");
   await expect(page.locator("#photoState")).toBeVisible();
   expect(await camera()).toEqual(start);
   await page.evaluate(() => globalThis.eval("photoStatus()"));
@@ -83,6 +85,7 @@ test("a missing photo keeps Retry clear of the key, scale and full screen in lan
   await page.goto("/#photo=feb");
   const retry = page.locator("#retryPhoto");
   await expect(retry).toBeVisible();
+  await expect(retry).toHaveAccessibleName("Retry Photo");
   await expect(page.locator("#photoIssue")).toHaveText("Photo failed");
   await expect(page.locator("#photoIssue")).toBeVisible();
   expect(await retry.evaluate(button => {

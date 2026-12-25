@@ -400,11 +400,12 @@ function layOver(id,a){
 }
 // A failed piece stays failed until Retry or a date change.  Panning and
 // repainting never start an automatic retry loop.
-function photoStatus(message='',detail=false){
+const detailMissing='Some photo detail is missing.';
+function photoStatus(message=''){
  const status=$('photoState');
  status.hidden=!message;
  $('photoMessage').textContent=message;
- $('photoIssue').textContent=message?(detail?'Detail missing':'Photo failed'):'';
+ $('photoIssue').textContent=message?(message===detailMissing?'Detail missing':'Photo failed'):'';
  status.title=message;
 }
 function releasePiece(t){
@@ -440,7 +441,7 @@ function loadPhotoPiece(t,src,id){
   releasePiece(t);t.failed=true;
   if(!t.u)t.retrySrc=src;
   const missing=imgs[id]?.some(o=>o.main&&o.failed);
-  photoStatus(missing?'Photo unavailable.':'Some photo detail is missing.',!missing);
+  photoStatus(missing?'Photo unavailable.':detailMissing);
   draw();
  };
  i.onload=()=>{
@@ -764,7 +765,6 @@ function positionPhotoAlert(){
  if(photoAlert.parentNode===target)return;
  if(target===card)card.querySelector('.x').after(photoAlert);
  else target.append(photoAlert);
- $('retryPhoto').textContent=target===$('ph')?'Retry Photo':'Retry';
 }
 // Keep the preview's camera, focus
 // return target and scroll position while reading the full details.

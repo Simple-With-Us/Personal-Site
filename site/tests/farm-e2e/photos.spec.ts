@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Keep the browser tests free of aerials.  A solid-color tile suffices to
 // check date selection, request timing, cancellation and error recovery.
-async function installLayers(page: Page, januaryDetail = false) {
+async function installLayers(page: Page, januaryDetail = false, names: Record<string, string> = {}) {
   const img = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 64;
@@ -12,7 +12,7 @@ async function installLayers(page: Page, januaryDetail = false) {
     return canvas.toDataURL("image/png").split(",")[1];
   });
   const fixtures = ["dec", "feb", "jan"].map((id) => ({
-    id, name: id,
+    id, name: names[id] ?? id,
     overview: { src: "photos/base/" + id + ".webp", w: 2016, h: 1880 },
     tiles: Array.from({ length: 64 }, (_, n) => ({
       x: (n % 8) * 252, y: Math.floor(n / 8) * 235, w: 252, h: 235,
@@ -145,6 +145,46 @@ test("a missing photo keeps Retry clear of the key, scale and full screen in lan
   await expect(page.locator("#c")).toHaveAttribute("aria-busy","false");
   await expect(retry).toBeHidden();
   await expect(photoPicker(page)).toHaveValue("feb");
+});
+
+test("enlarged photo errors and Retry Photo have separate lines within a single target", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('#ph [data-s="photo"]').selectOption("feb");
+  await page.locator('#ph [data-s="ov"]').selectOption("dec");
+  const retry = page.locator("#retryPhoto");
+  for (const [width, height] of [[320, 240], [473, 256], [480, 256], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    for (const factor of [1.5, 2]) {
+      const style = await page.addStyleTag({ content:
+        // Exercise the wider Linux fallback even when the local system font is narrower.
+        "#tl #photoIssue{font-size:"+12*factor+"px!important} #tl #retryPhoto{font-family:'DejaVu Sans',system-ui;font-size:"+13*factor+"px!important}"
+      });
+      await page.evaluate(() => globalThis.eval("photoStatus('Some photo detail is missing.')"));
+      await expect(retry).toHaveAccessibleName("Retry Photo");
+      await expect(retry).toHaveAccessibleDescription("Some photo detail is missing.");
+      await expect.poll(() => retry.evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        const bounds = (id: string) => {
+          const range = document.createRange();
+          range.selectNodeContents(document.getElementById(id)!);
+          return range.getBoundingClientRect();
+        };
+        const notice = bounds("photoIssue"), action = bounds("retryLabel");
+        const inside = (r: DOMRect) => r.width > 0 && r.height > 0 &&
+          r.left >= rect.left && r.right <= rect.right && r.top >= rect.top && r.bottom <= rect.bottom &&
+          button.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        return inside(notice) && inside(action) && notice.bottom <= action.top &&
+          [...document.querySelectorAll("#zc,#full,#ml,#sc,#ph,#phn")].every(el => {
+            const b = el.getBoundingClientRect();
+            return !b.width || !b.height || b.left >= rect.right || b.right <= rect.left ||
+              b.top >= rect.bottom || b.bottom <= rect.top;
+          });
+      })).toBe(true);
+      await retry.click();
+      await expect(retry).toBeHidden();
+      await style.evaluate(el => el.remove());
+    }
+  }
 });
 
 test("January detail loads only at close zoom and can recover over the base photo", async ({ page }) => {
@@ -311,6 +351,64 @@ test("a failed overview never substitutes another date and can be retried", asyn
   await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
   await expect(status).toBeHidden();
   expect(files).toEqual(["dec.webp", "feb.webp"]);
+});
+
+test("a slow photo leaves the map toolbar visible and tappable", async ({ page }, info) => {
+  const size = {
+    desktop: { width: 320, height: 240 },
+    "phone-390": { width: 390, height: 844 },
+    "phone-320": { width: 320, height: 568 },
+  }[info.project.name];
+  if (!size) throw new Error("Missing viewport for this project");
+  await page.setViewportSize(size);
+  await installLayers(page, false, { dec: "December 2026", feb: "February 2026" });
+  for (const id of ["dec", "feb"]) {
+    const wide = id === "feb" && info.project.name === "phone-390";
+    const narrow = id === "feb" && info.project.name === "phone-320";
+    if (wide) await page.setViewportSize({ width: 844, height: 390 });
+    if (narrow) await page.setViewportSize({ width: 320, height: 501 });
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/photos/base/" + id + ".webp", async route => {
+      await gate;
+      await route.fallback();
+    }, { times: 1 });
+    try {
+      await page.goto(id === "dec" ? "/" : "/#photo=feb&overlay=dec", { waitUntil: "domcontentloaded" });
+      await expect(page.locator("#c")).toHaveAttribute("aria-busy", "true");
+      const banner = page.locator("#msg");
+      await expect(banner).toBeVisible();
+      await expect(banner).toContainText(id === "dec" ? "December 2026" : "February 2026");
+      expect(await banner.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight &&
+          el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight &&
+          [...document.querySelectorAll("#zc button")].every(button => {
+            const b = button.getBoundingClientRect();
+            return !b.width || !b.height || b.right <= r.left || b.left >= r.right || b.bottom <= r.top || b.top >= r.bottom;
+          });
+      })).toBe(true);
+      const tool = page.locator(id === "dec" ? "#zm" : "#zl");
+      if (info.project.name === "desktop") await tool.click();
+      else await tool.tap();
+      await expect(tool).toHaveAttribute(id === "dec" ? "aria-pressed" : "aria-expanded", "true");
+      if (wide || narrow) {
+        const panel = page.locator("#tp");
+        await expect(panel).toBeVisible();
+        await expect.poll(() => banner.evaluate(el => {
+          const menu = document.getElementById("tp")!.getBoundingClientRect();
+          const message = el.getBoundingClientRect();
+          return (message.right <= menu.left || message.bottom <= menu.top) &&
+            el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth;
+        })).toBe(true);
+      }
+    } finally {
+      release();
+    }
+    await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
+    // Start the next example without the previous measurement or open sheet.
+    await page.goto("about:blank");
+  }
 });
 
 test("a late failed request cannot replace the next photo or its status", async ({ page }) => {

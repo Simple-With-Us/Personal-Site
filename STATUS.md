@@ -1,5 +1,9 @@
 # Status
 
+- 2026-12-25: Concurrent farm browser tests use separate builds and local ports.  See [Farm Test Isolation](docs/rollouts/2026-12-25-farm-test-isolation.md).
+
+- 2026-12-25: Smaller farm map windows keep more space for the ruler, tract numbers and missing-photo controls.  Finishing a measurement keeps the current view.  A slow photo leaves the map buttons within reach.  See [Compact Measurement and Location Notices](docs/rollouts/2026-12-25-farm-compact-measure.md).
+
 - 2026-12-25: The farm map adds close-up detail for January 2022.  Summary distinguishes the photo date from the readings, and short windows show which photo or detail failed above Retry Photo.  See [January detail and date comparisons](docs/rollouts/2026-12-25-farm-january-detail.md).
 
 - 2026-12-25: Compact farm windows keep the date controls apart and the reading panel within reach.  Green numbered badges replace overlapping tract names.  See [farm summary navigation](docs/rollouts/2026-12-25-farm-summary-navigation.md).

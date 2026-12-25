@@ -6,20 +6,30 @@
 //
 // Usage: node site/tests/farm-e2e/build.mjs
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ROOT, SITE_DIR } from "./folder.mjs";
+import { fileURLToPath } from "node:url";
 import { writeHeights } from "./heights.mjs";
 
-const FARM = join(ROOT, "farm");
-execFileSync("python3", [join(FARM, "tools", "cluster_outlines.py"), "--selftest"], { cwd: ROOT, stdio: "inherit" });
+const FARM = fileURLToPath(new URL("../../../farm/", import.meta.url));
 
-rmSync(SITE_DIR, { recursive: true, force: true });
-mkdirSync(SITE_DIR, { recursive: true });
-for (const name of ["index.html", "farm.js"]) {
-  copyFileSync(join(FARM, name), join(SITE_DIR, name));
+export function buildFarm() {
+  const directory = mkdtempSync(join(tmpdir(), "personal-site-farm-e2e-"));
+  const remove = () => rmSync(directory, { recursive: true, force: true });
+  try {
+    execFileSync("python3", ["-B", join(FARM, "tools", "cluster_outlines.py"), "--selftest"], { stdio: "inherit" });
+    for (const name of ["index.html", "farm.js"]) {
+      copyFileSync(join(FARM, name), join(directory, name));
+    }
+    execFileSync("python3", [join(FARM, "pack.py"), directory], { stdio: "inherit" });
+    const canopy = JSON.parse(readFileSync(join(FARM, "data", "canopy.json"), "utf8"));
+    writeHeights(join(directory, "heights"), canopy.dates.map((d) => d.id));
+    return { directory, remove };
+  } catch (error) {
+    remove();
+    throw error;
+  }
 }
-execFileSync("python3", [join(FARM, "pack.py"), SITE_DIR], { cwd: ROOT, stdio: "inherit" });
-const canopy = JSON.parse(readFileSync(join(FARM, "data", "canopy.json"), "utf8"));
-writeHeights(join(SITE_DIR, "heights"), canopy.dates.map((d) => d.id));
-console.log(`farm map assembled in ${SITE_DIR}`);
+
+if (import.meta.main) console.log(`farm map assembled in ${buildFarm().directory}`);

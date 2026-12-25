@@ -1,15 +1,14 @@
 #!/usr/bin/env node
-// A dependency-free static server for the farm map's Playwright specs, serving
-// the folder build.mjs assembles.  The page loads nothing from outside that
-// folder.
+// Local Playwright runs start this server with a new build and their own port.
+// The page loads only files assembled by buildFarm().
 //
 // Usage: node site/tests/farm-e2e/serve.mjs [port]
+import { once } from "node:events";
 import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
-import { SITE_DIR } from "./folder.mjs";
+import { buildFarm } from "./build.mjs";
 
-const PORT = Number(process.argv[2] || 3103);
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -17,10 +16,10 @@ const TYPES = {
   ".png": "image/png",
 };
 
-const server = createServer((req, res) => {
-  const url = new URL(req.url || "/", `http://127.0.0.1:${PORT}`);
+function serveFile(directory, req, res) {
   let asked;
   try {
+    const url = new URL(req.url || "/", "http://127.0.0.1");
     asked = decodeURIComponent(url.pathname);
   } catch {
     res.writeHead(400).end("bad request");
@@ -29,8 +28,8 @@ const server = createServer((req, res) => {
   // normalize() collapses any ../ segments before the join, so a request can
   // never climb out of the served folder.
   const rel = normalize(asked).replace(/^(\.\.[/\\])+/, "");
-  let file = join(SITE_DIR, rel);
-  if (!file.startsWith(SITE_DIR)) {
+  let file = join(directory, rel);
+  if (!file.startsWith(directory)) {
     res.writeHead(403).end("forbidden");
     return;
   }
@@ -52,8 +51,39 @@ const server = createServer((req, res) => {
     res.end("not found");
   });
   stream.pipe(res);
-});
+}
 
-server.listen(PORT, "127.0.0.1", () => {
-  console.log(`farm map served on http://127.0.0.1:${PORT}`);
-});
+export async function startFarmServer(portText = "0") {
+  if (!/^\d{1,5}$/.test(portText) || Number(portText) > 65535) {
+    throw new Error("FARM_E2E_PORT must be a decimal port in the range 0–65535.");
+  }
+  const { directory, remove } = buildFarm();
+  const server = createServer((req, res) => serveFile(directory, req, res));
+  try {
+    server.listen(Number(portText), "127.0.0.1");
+    await once(server, "listening");
+  } catch (error) {
+    remove();
+    throw error;
+  }
+  return {
+    baseURL: `http://127.0.0.1:${server.address().port}`,
+    async close() {
+      try {
+        await new Promise((resolve) => {
+          server.close(resolve);
+          server.closeAllConnections();
+        });
+      } finally {
+        remove();
+      }
+    },
+  };
+}
+
+if (import.meta.main) {
+  const server = await startFarmServer(process.argv[2] ?? "3103");
+  process.once("SIGINT", server.close);
+  process.once("SIGTERM", server.close);
+  console.log(`farm map served on ${server.baseURL}`);
+}

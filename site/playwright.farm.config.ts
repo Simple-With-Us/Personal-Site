@@ -5,14 +5,16 @@ import { defineConfig, devices } from "@playwright/test";
 // code, with made-up height pictures where the server keeps the real ones.
 // The three projects are a laptop, a large phone and the narrowest phone the
 // page supports; the two phone projects use touch.
-const baseURL = process.env.FARM_SITE_BASE_URL ?? "http://127.0.0.1:3103";
+// Local runs reserve an ephemeral loopback port, or the exact FARM_E2E_PORT.
+// An explicit FARM_SITE_BASE_URL uses an already-served build.
+const baseURL = process.env.FARM_SITE_BASE_URL;
 
 export default defineConfig({
   testDir: "./tests/farm-e2e",
   fullyParallel: true,
   reporter: [["list"]],
   use: {
-    baseURL,
+    ...(baseURL ? { baseURL } : {}),
     timezoneId: "America/Chicago",
     trace: "retain-on-failure",
   },
@@ -30,10 +32,5 @@ export default defineConfig({
       use: { ...devices["Pixel 7"], viewport: { width: 320, height: 640 } },
     },
   ],
-  webServer: {
-    command: "node tests/farm-e2e/build.mjs && node tests/farm-e2e/serve.mjs 3103",
-    url: baseURL,
-    timeout: 60_000,
-    reuseExistingServer: !process.env.CI,
-  },
+  globalSetup: baseURL ? undefined : "./tests/farm-e2e/setup.mjs",
 });

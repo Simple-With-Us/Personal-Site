@@ -367,7 +367,7 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #tp .nav{display:grid;grid-template-columns:repeat(2,minmax(44px,1fr))}
 }
 @media(max-width:780px) and (min-height:501px){
- /* With a point card open, share the second row with Photo Only. */
+ /* Keep late photo errors inside the date bar, clear of the tract names. */
  #ph:has(>#photoState:not([hidden])) .po{grid-column:1;align-self:stretch;height:auto;min-height:48px;font-size:13px;gap:4px;padding:0 6px;border-radius:0 0 0 10px}
  #ph:has(>#photoState:not([hidden])) .po svg{display:none}
  #ph>#photoState{grid-column:2;grid-row:2;padding:0;background:#fff3dc;border-radius:0 0 10px 0}
@@ -436,24 +436,55 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #ph .dateCaption{font-size:10px}
  #map.measuring #msg{max-width:calc(100% - var(--il) - var(--ir) - 54px)}
 }
-@media(max-height:500px) and (min-width:473px){
- /* Keep Retry beside the note so neither one can cover the bottom controls. */
- #tl>#photoState{position:absolute;top:calc(var(--ph,48px) + 8px);right:0}
- #tl:has(>#photoState:not([hidden])) #phn:not(:empty){max-width:calc(100% - 104px);max-height:80px;padding:4px 6px;overflow:auto;pointer-events:auto;font-size:12px;line-height:1.2}
-}
 @media(max-height:500px){
- #tl>#photoState{display:grid;width:max-content;grid-template-columns:94px;gap:0;padding:0;background:#fff3dc}
+ /* Keep the error inside the Retry button.  The neighboring notices
+    share the space left by its actual width, including with larger text. */
+ #tl:has(>#photoState:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) fit-content(73%);gap:6px;align-items:start}
+ #tl>#ph{grid-column:1/-1}
+ #tl>#photoState{grid-column:2;grid-row:2/4;padding:0;gap:0;min-width:94px;max-width:100%;background:#fff3dc}
  #tl>#photoState #photoMessage{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  #tl>#photoState #photoIssue{display:block;font-size:12px;line-height:1.2;font-weight:400;color:var(--ink);pointer-events:none}
- #tl>#photoState #retryPhoto{width:100%;padding:4px 3px;font-size:13px;line-height:1.2;color:#764000}
+ #tl>#photoState #retryPhoto{width:100%;min-width:94px;padding:4px 3px;font-size:13px;line-height:1.2;color:#764000}
  #tl>#photoState #retryLabel{display:block;margin-top:.28em;pointer-events:none}
+ #tl:has(>#photoState:not([hidden])) #phn:not(:empty),body.full #map #tl:has(>#photoState:not([hidden])) #gpsFull:not(:empty){
+  grid-column:1;max-width:100%;width:auto;overflow:auto;overflow-wrap:anywhere;pointer-events:auto;
+  padding:4px 6px;font-size:12px;line-height:1.2;max-height:clamp(44px,calc(100svh - 162px),80px);
+ }
+ body.full #tl:has(>#photoState:not([hidden])):has(#gpsFull:not(:empty)) #phn:not(:empty),
+ body.full #map #tl:has(>#photoState:not([hidden])):has(#phn:not(:empty)) #gpsFull:not(:empty){max-height:clamp(39px,calc(50svh - 74px),80px)}
 }
 @media(max-height:500px) and (max-width:700px){
  #map:not(.measuring) #msg{left:var(--il);right:auto;top:calc(var(--it) + var(--ph,48px) + 8px);max-width:var(--pw);overflow-wrap:anywhere}
 }
+/* A pending photo must leave the vertical map toolbar tappable. */
+@media(max-width:780px),(max-height:500px){
+ #map:not(.measuring):has(#c[aria-busy=true]) #msg{right:calc(var(--ir) + max(54px,var(--sr,0px)));width:auto;max-width:272px;margin:0;padding-block:7px;overflow-wrap:anywhere}
+}
+@media(max-width:359px) and (min-height:501px){
+ /* The normal Layers drawer already hides the date bar at this width. */
+ body.sheet:not(.full) #map:not(.measuring):has(#c[aria-busy=true]) #msg{top:var(--it)}
+}
 @media(max-height:359px) and (max-width:472px){
- #tl:has(>#photoState:not([hidden])){--retry-space:52px}
- #phn:not(:empty){width:clamp(110px,calc(100vw - 214px),205px);font-size:12px;line-height:1.2;padding:3px 6px;max-height:calc(100svh - var(--it) - var(--ib) - 122px - var(--retry-space,0px));overflow:auto;pointer-events:auto}
+ #phn:not(:empty){width:clamp(110px,calc(100vw - 214px),205px);font-size:12px;line-height:1.2;padding:3px 6px;max-height:calc(100svh - var(--it) - var(--ib) - 122px);overflow:auto;pointer-events:auto}
+ #map #tl:has(>#photoState:not([hidden])) #phn:not(:empty){width:clamp(110px,calc(100vw - 214px),205px);max-height:52px}
+}
+@media(max-height:500px) and (max-width:472px){
+ #map.measuring #msg{width:calc(100% - var(--il) - var(--ir) - 54px);max-width:310px;font-size:12px;padding:4px 6px;border-radius:9px}
+ #map.measuring .rulerReadout{display:flex;align-items:center;text-align:left}
+ #map.measuring .rulerReadout>span{flex:1}
+ #map.measuring #msg .fg{display:grid;grid-template-columns:1fr;justify-content:start;line-height:1.26;margin:0}
+ #map.measuring #msg .fg>span{white-space:normal;overflow-wrap:anywhere}
+ #map.measuring #msg button{flex:none;padding:0 6px;margin-left:5px;font-weight:600;font-size:13px}
+ #map.measuring #md{color:#14382a;background:white}
+ #map.measuring.gpsDenied .measureHelp{margin:4px 0 1px}
+ body.full #map.gpsDenied #gpsFull:not(:empty){width:clamp(94px,27vw,122px);line-height:1.25;font-size:12px;padding:4px 6px}
+}
+
+@media(max-height:359px) and (max-width:472px){
+ #tl:not(.largeRetry):has(>#photoState:not([hidden])){grid-template-columns:fit-content(73%) minmax(0,1fr);gap:5px}
+ #tl:not(.largeRetry)>#photoState{grid-column:1;grid-row:3}
+ #map #tl:not(.largeRetry):has(>#photoState:not([hidden])) #phn:not(:empty){grid-column:1/-1;max-height:clamp(34px,calc(100svh - var(--it) - var(--ib) - 178px),58px)}
+ body.full #map #tl:not(.largeRetry):has(>#photoState:not([hidden])) #gpsFull:not(:empty){grid-column:2;grid-row:3;max-height:44px}
 }
 #paper,#printHeading,#printScope{display:none}
 @page{size:landscape;margin:0.3in}

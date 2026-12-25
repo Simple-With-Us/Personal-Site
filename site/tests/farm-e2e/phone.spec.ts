@@ -52,6 +52,76 @@ async function expectClearTractCenters(page: Page) {
   })).toEqual([]);
 }
 
+test("portrait photo warnings and Done keep names clear without moving the farm", async ({ page }, info) => {
+  test.skip(info.project.name === "desktop", "Portrait touch layouts");
+  const width = info.project.name === "phone-320" ? 320 : 390;
+  await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+  await page.goto("/");
+  await expect(page.locator("#c")).not.toHaveAttribute("aria-busy", "true");
+  await page.locator("#zf").tap();
+  await expectClearTractCenters(page);
+  const camera = () => page.evaluate(() => globalThis.eval("[ox,oy,s,W,Hh]"));
+  const start = await camera();
+  const measure = page.locator("#zm");
+  const retry = page.locator("#retryPhoto");
+  for (const during of [false, true]) {
+    const fail = () => page.evaluate(() => globalThis.eval("photoStatus('Photo unavailable.')"));
+    if (!during) {
+      await fail();
+      await expectTappableCenter(retry);
+      await expectClearTractCenters(page);
+    }
+    await measure.tap();
+    await page.locator("#c").tap({ position: { x: 138, y: 170 } });
+    if (during) await fail();
+    await page.locator("#c").tap({ position: { x: 113, y: 203 } });
+    await expect(page.locator("#msg")).toContainText("distance");
+    await page.locator("#mu").tap();
+    await page.locator("#md").tap();
+    await expect(measure).toBeFocused();
+    await expectTappableCenter(retry);
+    await expectClearTractCenters(page);
+    expect(await camera()).toEqual(start);
+    await retry.tap();
+    await expect(retry).toBeHidden();
+    expect(await camera()).toEqual(start);
+  }
+});
+
+test("a late Retry avoids tract numbers at the narrow and full-screen widths", async ({page}) => {
+  await page.goto("/");
+  for (const [width,height] of [[320,480],[472,500]]) {
+    await page.setViewportSize({width,height});
+    if (width === 472) await page.locator("#full").click();
+    await page.locator('#ph [data-s="photo"]').selectOption("feb");
+    await page.locator('#ph [data-s="ov"]').selectOption("dec");
+    await page.locator("#zf").click();
+    await expect.poll(() => page.evaluate(() => globalThis.eval(
+      "W===map.clientWidth && Hh===map.clientHeight && imgs[photo].every(t=>!t.i||t.i.complete)"
+    )), {timeout:30_000}).toBe(true);
+    const camera = () => page.evaluate(() => globalThis.eval("[ox,oy,s]"));
+    const before = await camera();
+    await page.evaluate(() => globalThis.eval("photoStatus('Photo unavailable.')"));
+    const retry = page.locator("#retryPhoto");
+    await expectTappableCenter(retry);
+    expect(await retry.evaluate(button => {
+      const r = button.getBoundingClientRect();
+      const bounds = document.getElementById("c")!.getBoundingClientRect();
+      const {points,badges} = globalThis.eval(
+        "({points:D.tracts.map(t=>[sx(t.x),sy(t.y)]),badges:s<badgeScale})"
+      ) as {points:[number,number][];badges:boolean};
+      return points.every(([px,py]) => {
+        const x = px + bounds.left, y = py + bounds.top;
+        return badges ? Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom)) >= 8.75 :
+          x+31 < r.left || x-28 > r.right || y+10 < r.top || y-16 > r.bottom;
+      });
+    })).toBe(true);
+    expect(await camera()).toEqual(before);
+    await page.evaluate(() => globalThis.eval("photoStatus()"));
+    await expect(retry).toBeHidden();
+  }
+});
+
 test("long date notes leave room for every tract and the scale", async ({ page }, testInfo) => {
   const size = {
     "phone-320": { width: 480, height: 256 },

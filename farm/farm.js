@@ -407,6 +407,7 @@ function photoStatus(message=''){
  $('photoMessage').textContent=message;
  $('photoIssue').textContent=message?(message===detailMissing?'Detail missing':'Photo failed'):'';
  status.title=message;
+ refreshTractBadges();
 }
 function releasePiece(t){
  clearTimeout(t.timer);
@@ -538,12 +539,33 @@ function ring(r){g.beginPath();r.forEach((v,i)=>g[i?'lineTo':'moveTo'](sx(v[0]),
 // At closer spacing, use numbered tract badges distinct from plain cluster numbers.
 const badgeScale=D.tracts.reduce((limit,a,i)=>D.tracts.slice(i+1).reduce((z,b)=>
  Math.max(z,Math.min(56/Math.abs(a.x-b.x),19/Math.abs(a.y-b.y))),limit),0);
+const tractBadgeRadius=8,tractBadgeStroke=1.5;
+const compactTractBadges=()=>s<badgeScale&&phone();
+let concealedTractBadges=0;
+function badgeObstructions(){
+ if(!compactTractBadges()||!lineOn.names||AL('names')<=0||map.classList.contains('printing'))return 0;
+ const controls=[$('msg'),$('gpsFull'),$('photoState')].filter(e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility==='visible')
+  .map(e=>e.getBoundingClientRect());
+ if(!controls.length)return 0;
+ const {left,top}=map.getBoundingClientRect(),radius=tractBadgeRadius+tractBadgeStroke/2;
+ return D.tracts.reduce((mask,p,i)=>{
+  const x=left+sx(p.x),y=top+sy(p.y);
+  const obscured=controls.some(r=>Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom))<radius);
+  return obscured?mask|(1<<i):mask
+ },0);
+}
+function refreshTractBadges(){
+ // Rebuild the cached map only when a transient panel changes which badges are visible.
+ if(compactTractBadges()&&badgeObstructions()!==concealedTractBadges)draw()
+}
 function tractLabels(){
+ concealedTractBadges=badgeObstructions();
  if(s>=badgeScale){for(const p of D.tracts)label(p.n,sx(p.x)-24,sy(p.y),CLUSTER_FONT);return}
- g.save();g.font='700 12px "Segoe UI",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=1.5;
- for(const p of D.tracts){
+ g.save();g.font='700 12px "Segoe UI",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=tractBadgeStroke;
+ for(const [i,p] of D.tracts.entries()){
+  if(concealedTractBadges&(1<<i))continue;
   const x=sx(p.x),y=sy(p.y);
-  g.beginPath();g.arc(x,y,8,0,Math.PI*2);g.fillStyle='#153c31';g.fill();
+  g.beginPath();g.arc(x,y,tractBadgeRadius,0,Math.PI*2);g.fillStyle='#153c31';g.fill();
   g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.fillText(p.n.replace(/^Tract /,''),x,y+.5)
  }
  g.restore()
@@ -717,8 +739,8 @@ const toXY=(la,lo)=>[((la-A[0])*A[5]-A[2]*(lo-A[3]))/det,(A[1]*(lo-A[3])-A[4]*(l
 const gmap=(la,lo)=>'https://www.google.com/maps/search/?api=1&query='+la.toFixed(6)+'%2C'+lo.toFixed(6);
 // while the ruler is on, a message sits above its buttons and goes away without taking them with it
 function say(html,ms){say.w='';clearTimeout(say.t);if(meas){say.n=html;measText()}else sayBox(html);if(ms)say.t=setTimeout(hush,ms)}
-function sayBox(html){const m=$('msg');m.innerHTML=html;m.style.display='block'}
-function hush(){say.n='';if(meas)measText();else $('msg').style.display='none'}
+function sayBox(html){const m=$('msg');m.innerHTML=html;m.style.display='block';refreshTractBadges()}
+function hush(){say.n='';if(meas)measText();else{$('msg').style.display='none';refreshTractBadges()}}
 function copy(txt){const ok=()=>{if(detailSheet.open)$('detailResult').textContent='Position copied.';else say('copied '+txt,1800)};try{navigator.clipboard.writeText(txt).then(ok,()=>window.prompt('copy this position',txt))}catch(e){window.prompt('copy this position',txt)}}
 const ann=t=>{const e=$('ann');if(e){e.textContent='';requestAnimationFrame(()=>e.textContent=t)}};
 let cardBack=null,cardScroll=0,cardPoint=null,cardCamera=null;
@@ -761,10 +783,13 @@ function uncoverPoint(px,py,centerOutside=false,padX=14){
 const photoAlert=$('photoState');
 function positionPhotoAlert(){
  const pinned=phone()&&!document.body.classList.contains('sheet')&&card.style.display==='block'&&cardPoint;
- const target=pinned?(side()?card:$('ph')):$('tl');
+ // A late Retry belongs in the reserved portrait row, clear of the map.
+ const target=phone()&&!side()?$('ph'):pinned?card:$('tl');
  if(photoAlert.parentNode===target)return;
+ const focused=photoAlert.contains(document.activeElement)?document.activeElement:null;
  if(target===card)card.querySelector('.x').after(photoAlert);
  else target.append(photoAlert);
+ if(focused)focused.focus({preventScroll:true});
 }
 // Keep the preview's camera, focus
 // return target and scroll position while reading the full details.
@@ -850,17 +875,17 @@ function treeCard(i){const rd=RD[yr],x=X[i]/10,y=Y[i]/10,ll=toLL(x,y);if(rd){con
 function hover(i,px,py){const d=i<0?dotPick(px,py):null;if(i<0&&!d){tip.style.display='none';return}tip.innerHTML=(d?'<b>'+(d[3]==='v'?title(SVC[d[4]].name):d[3]==='c'?carHead():d[3]==='p'?(DOTS[yr].day?'Live Pine':'Pine'):'Hardwood')+'</b><br>'+(d[3]==='v'?'followed from '+svFrom(d[2],d[5]):YEARS[yr].name)+'<br>':'<b>'+title(BYK[K[i]].one+crown(i))+'</b><br>'+(RD[yr]?RD[yr].when+': '+RD[yr].w[RD[yr].g[i]].name+'<br>':''))+'<span class="mut">click for details</span>';tip.style.display='block';tip.style.left=Math.min(px+14,W-tip.offsetWidth-12)+'px';tip.style.top=Math.min(py+14,Hh-tip.offsetHeight-12)+'px'}
 
 // ---- measuring
-function measText(){if(!meas)return;let d=0,ar='';for(let i=1;i<meas.length;i++)d+=Math.hypot(meas[i][0]-meas[i-1][0],meas[i][1]-meas[i-1][1]);let t=meas.length<2?'Tap two or more points on the map.':'';
+function measText(){if(!meas)return;let d=0,ar='';for(let i=1;i<meas.length;i++)d+=Math.hypot(meas[i][0]-meas[i-1][0],meas[i][1]-meas[i-1][1]);let t=meas.length<2?'<span>Tap two or more points on the map.</span>':'';
  if(meas.length>2){let a=0;for(let i=0;i<meas.length;i++){const p=meas[i],q=meas[(i+1)%meas.length];a+=p[0]*q[1]-q[0]*p[1]}ar=(Math.abs(a)/2/4046.856).toFixed(2)}
  if(meas.length>1)t=FG(['distance: '+fmt(d*3.28084)+' ft',ar&&'area if closed: '+ar+' acres']);
  const active=document.activeElement.id;
- sayBox((say.n?'<div style="margin-bottom:8px">'+say.n+'</div>':'')+t+(meas.length?'<button id="mu">Undo</button>':'')+'<button id="md">Done</button><div class="measureHelp">Allow location in browser settings, then retry.</div>');
+ sayBox((say.n?'<div style="margin-bottom:8px">'+say.n+'</div>':'')+'<div class="rulerReadout">'+t+(meas.length?'<button id="mu">Undo</button>':'')+'<button id="md">Done</button></div><div class="measureHelp">Allow location in browser settings to retry.</div>');
  const u=$('mu'),done=$('md');
  if(u)u.onclick=()=>{meas.pop();measText();drawMarkers()};
  done.onclick=()=>{setMeas(false);$('zm').focus({preventScroll:true})};
  if(active==='mu'||active==='md')($(active)||done).focus({preventScroll:true})
 }
-function setMeas(v){if(v){dismissKey();tpSet(false)}map.classList.toggle('measuring',!!v);meas=v?[]:null;say.n='';clearTimeout(say.t);$('zm').setAttribute('aria-pressed',v?'true':'false');cv.classList.toggle('meas',!!v);if(v){closeCard();measText()}else{hush();if(home!=null)fit(ALLB,home)}draw()}
+function setMeas(v){if(v){dismissKey();tpSet(false)}map.classList.toggle('measuring',!!v);meas=v?[]:null;say.n='';clearTimeout(say.t);$('zm').setAttribute('aria-pressed',v?'true':'false');cv.classList.toggle('meas',!!v);if(v){closeCard();measText()}else hush();draw()}
 
 // ---- pointer, wheel and keys
 const PT=new Map();let mv=0,pd=0;
@@ -927,9 +952,10 @@ function gpsStatus(short,text){
  button.title=text||'My Location';
  if($('gpsStatus').textContent!==text){
   $('gpsStatus').textContent=text;
-  $('gpsFull').textContent=text;
-  // Only move the home view, and only if a label would be covered.
-  if(text&&home!=null&&!meas&&document.body.classList.contains('full')){
+  $('gpsFull').textContent=short==='Denied'?'Allow location in browser settings.':text;
+  // A transient notice hides only intersecting badges in the compact view.
+  // Full tract names in other layouts keep the existing home fit.
+  if(text&&home!=null&&!meas&&!compactTractBadges()&&document.body.classList.contains('full')){
    const r=$('gpsFull').getBoundingClientRect(),box=map.getBoundingClientRect();
    if(D.tracts.some(t=>{
     const x=box.left+sx(t.x),y=box.top+sy(t.y);
@@ -937,6 +963,7 @@ function gpsStatus(short,text){
    }))fit(ALLB,home);
   }
  }
+ refreshTractBadges();
 }
 function endGps(){
  const session=gpsSession;
@@ -1122,6 +1149,10 @@ function boxFit(){
 function syncControlHeights(){
  const stack=$('tl'),dates=$('ph'),note=$('phn');
  if(!stack.offsetHeight)return;
+ // A 94 px button fits below the date note.  Leave 10 px for font differences,
+ // then use the side-by-side layout when larger text needs more room.
+ stack.classList.toggle('largeRetry',photoAlert.parentNode===stack&&photoAlert.offsetWidth>104);
+ refreshTractBadges();
  // A late warning can move the key, but it must never move the ground under a tap.
  const stable=Math.max(dates.offsetTop+dates.offsetHeight,note.offsetTop+note.offsetHeight);
  map.style.setProperty('--date-height',stable+'px');

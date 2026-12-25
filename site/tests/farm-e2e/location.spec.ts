@@ -452,6 +452,74 @@ test("a first in-bounds fix clears the date picker without following later fixes
   expect(await camera()).toEqual(waiting);
 });
 
+test("a compact ruler leaves room for the map and restores the tract numbers after denial", async ({page}) => {
+  await page.setViewportSize({width:360,height:240});
+  await page.clock.runFor(64);
+  await page.locator("#full").click();
+  await page.locator("#zf").click();
+  await page.clock.runFor(64);
+  const camera = () => page.evaluate(() => globalThis.eval("[s,ox,oy]"));
+  const home = await camera();
+  const drawn = () => page.evaluate(() => globalThis.eval(`(() => {
+    const ids = [], saved = g.fillText;
+    g.fillText = function (text, ...args) {
+      if (/^[1-6]$/.test(text)) ids.push(Number(text));
+      return saved.call(this,text,...args);
+    };
+    try { tractLabels() } finally { g.fillText = saved }
+    return ids;
+  })()`));
+  const all = [1,2,3,4,5,6];
+  expect(await drawn()).toEqual(all);
+  await page.locator("#zm").click();
+  await page.evaluate(() => globalThis.eval("meas.push([1,1],[2,1],[2,2]);measText()"));
+  await page.clock.runFor(64);
+  expect(await drawn()).toEqual(all);
+  const box = page.locator("#msg");
+  await expect(box).toContainText("area if closed");
+  expect(await box.evaluate(e => e.getBoundingClientRect().height)).toBeLessThan(72);
+  await page.locator("#zg").click();
+  await page.evaluate(() => window.locationTest.error(0,1));
+  await page.clock.runFor(64);
+  await expect(box).toContainText("browser settings");
+  for (const id of ["mu","md"]) {
+    await expect(page.locator("#"+id)).toBeInViewport({ratio:1});
+  }
+  await page.locator("#md").click();
+  await page.clock.runFor(64);
+  await expect(page.locator("#gpsFull")).toContainText("browser settings");
+  expect(await camera()).toEqual(home);
+  expect((await drawn()).length).toBeGreaterThan(0);
+  await page.locator("#zg").click();
+  await page.locator("#zg").click();
+  await page.clock.runFor(64);
+  await expect(page.locator("#gpsFull")).toBeHidden();
+  expect(await drawn()).toEqual(all);
+  expect(await camera()).toEqual(home);
+});
+
+test("photo retry stays reachable beside a full-screen denial and a different reading date", async ({page}) => {
+  await page.setViewportSize({width:320,height:256});
+  await page.clock.resume();
+  await page.locator('#ph [data-s="photo"]').selectOption("feb");
+  await page.locator('#ph [data-s="ov"]').selectOption("dec");
+  await page.locator("#full").click();
+  await page.locator("#zf").click();
+  await page.locator("#zg").click();
+  await page.evaluate(() => window.locationTest.error(0,1));
+  await page.evaluate(() => globalThis.eval("photoStatus('Photo unavailable.')"));
+  const retry = page.locator("#retryPhoto");
+  await expect(retry).toBeInViewport({ratio:1});
+  await expect(page.locator("#gpsFull")).toContainText("browser settings");
+  await retry.click({trial:true});
+  expect(await retry.evaluate(b => {
+    const rect = b.getBoundingClientRect();
+    const notice = document.getElementById("gpsFull")!.getBoundingClientRect();
+    return rect.right <= notice.left || rect.left >= notice.right ||
+      rect.bottom <= notice.top || rect.top >= notice.bottom;
+  })).toBe(true);
+});
+
 test("full-screen measuring keeps the location retry instructions next to its controls", async ({page}) => {
   await page.setViewportSize({width:480,height:256});
   await page.clock.runFor(64);

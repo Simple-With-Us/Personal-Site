@@ -29,6 +29,8 @@ async function prepare(page: Page) {
     if (!image[id]) return route.abort();
     await route.fulfill({ contentType:"image/png", body:Buffer.from(image[id], "base64") });
   });
+  // The land around the map has its own spec.
+  await page.route("**/photos/wide/**", route => route.abort());
   await page.goto("/");
   await page.locator("#t-lay").click();
   return requests;

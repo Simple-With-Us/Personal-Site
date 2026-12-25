@@ -542,6 +542,56 @@ function tilesOf(id){
 const BG='#20261f';
 // where a photo covers only part of the map, thin slanted lines mark the ground it does not show
 function noPhoto(q){const z=Math.round(9*q),t=document.createElement('canvas');t.width=t.height=z;const h=t.getContext('2d');h.strokeStyle='#4a5749';h.lineWidth=q;h.beginPath();for(const d of[-z,0,z]){h.moveTo(d-1,z+1);h.lineTo(d+z+1,-1)}h.stroke();g.save();g.setTransform(1,0,0,1,((ox*q)%z+z)%z-z,((oy*q)%z+z)%z-z);g.fillStyle=g.createPattern(t,'repeat');g.fillRect(0,0,cv.width+2*z,cv.height+2*z);g.restore()}
+// ---- the land around the map's edge, from the public photos.  A date with none of its own, or with gaps, shows the nearest one that has it, darker, and the key names that date.
+const WIDE=D.wide||{own:{},near:{}},DARKER=.55,wideMasks=new WeakMap();
+let wideIm={},wideShown='';
+const mainReady=()=>{const a=(imgs[photo]||[]).filter(t=>t.main);return a.length>0&&a.every(t=>t.i?.complete&&t.i.naturalWidth)};
+// Whether the screen reaches past a photo's own land:  by default the map's edge, or the four distances beyond it.
+const pastEdge=([l,r,u,d]=[0,0,0,0])=>ox-l*s>0||oy-u*s>0||ox+(2016+r)*s<W||oy+(1880+d)*s<Hh;
+// The other date in view, if any:  past what this date shows, in ground it does not cover, or in a photo's filler.
+function wideWanted(){
+ const near=WIDE.near[photo];
+ return near&&mainReady()&&(pastEdge(WIDE.own[photo])||OLD[photo]?.b||imgs[photo].some(t=>t.m))?near:'';
+}
+const wideNear=()=>{const k=wideWanted();return k&&wideIm[k]?.ok?k:''};
+function wideLoad(k){
+ if(wideIm[k])return;
+ const w=wideIm[k]={i:new Image()};
+ w.i.onload=()=>{if(wideIm[k]!==w)return;w.ok=true;draw()};
+ w.i.src='photos/wide/'+k+'.webp';
+}
+function wideDraw(c,k,x0,y0,zx,zy){
+ const [l,r,u,d]=WIDE.own[k];
+ c.drawImage(wideIm[k].i,x0-l*zx,y0-u*zy,(2016+l+r)*zx,(1880+u+d)*zy);
+}
+function widePaint(){
+ const near=WIDE.near[photo],own=WIDE.own[photo]&&photo;
+ for(const k in wideIm)if(k!==near&&k!==own){wideIm[k].i.onload=null;delete wideIm[k]}
+ // The key names the other date only while it is in view.
+ if(wideShown!==wideNear()){wideShown=wideNear();legend()}
+ // The date's own photo always comes first.
+ if(!mainReady())return;
+ const past=pastEdge(),other=wideWanted();
+ if(other)wideLoad(other);
+ if(own&&past)wideLoad(own);
+ if(wideNear()){g.save();g.globalAlpha=DARKER;wideDraw(g,near,ox,oy,s,s);g.restore()}
+ if(own&&past&&wideIm[own]?.ok){
+  // Only outside the map's edge:  the picture is plain inside it.
+  g.save();g.beginPath();g.rect(0,0,W,Hh);g.rect(ox+1,oy+1,2016*s-2,1880*s-2);g.clip('evenodd');
+  wideDraw(g,own,ox,oy,s,s);g.restore();
+ }
+}
+// The cover over a photo's filler, with the darker photo showing in it.
+function wideMask(t,k){
+ let c=wideMasks.get(t.m);
+ if(c?.near===k)return c;
+ c=document.createElement('canvas');c.width=t.m.width;c.height=t.m.height;c.near=k;
+ const u=c.getContext('2d'),zx=c.width/t.w,zy=c.height/t.h;
+ u.drawImage(t.m,0,0);u.globalCompositeOperation='source-atop';u.globalAlpha=DARKER;
+ wideDraw(u,k,-t.x*zx,-t.y*zy,zx,zy);wideMasks.set(t.m,c);
+ return c;
+}
+const wideKey=()=>wideNear()?'<div class="lg wd"><span class="dot wd"></span><span>darker land: '+YEARS[wideNear()].name+' photo</span></div>':'';
 const noKey=()=>OLD[photo]&&OLD[photo].b?'<div class="lg np"><span class="dot np"></span><span>no photo on this date</span></div>':'';
 function blank(i,t){const w=Math.ceil(i.naturalWidth/4),h=Math.ceil(i.naturalHeight/4),c=document.createElement('canvas');c.width=w;c.height=h;const u=c.getContext('2d',{willReadFrequently:true});u.drawImage(i,0,0,w,h);const m=u.getImageData(0,0,w,h),d=m.data,f=new Uint8Array(w*h),out=new Uint8Array(w*h);let any=false;
  for(let k=0,p=0;k<f.length;k++,p+=4){const lo=Math.min(d[p],d[p+1],d[p+2]),hi=Math.max(d[p],d[p+1],d[p+2]);f[k]=lo>=249||lo>=137&&hi<=144&&hi-lo<4?1:0}
@@ -661,15 +711,17 @@ function paint(keepMarkers=false){
  // Clear every backing pixel, including fractional CSS edges rounded up by size().
  g.setTransform(1,0,0,1,0,0);g.fillStyle=BG;g.fillRect(0,0,cv.width,cv.height);
  g.setTransform(q,0,0,q,0,0);g.imageSmoothingEnabled=true;
+ widePaint();
  if(OLD[photo]&&OLD[photo].b)noPhoto(q);
  sharpen();
+ const near=wideNear();
  for(const t of imgs[photo]||[]){
   if(!t.i?.complete||!t.i.naturalWidth||!inView(t)||(t.u&&!detailVisible(t,s*q)))continue;
   const x=sx(t.x),y=sy(t.y);
   const x0=Math.round(x*q)/q,y0=Math.round(y*q)/q;
   const w=Math.round((x+t.w*s)*q)/q-x0,h=Math.round((y+t.h*s)*q)/q-y0;
   g.drawImage(t.i,x0,y0,w,h);
-  if(t.m)g.drawImage(t.m,x0,y0,w,h);
+  if(t.m)g.drawImage(near?wideMask(t,near):t.m,x0,y0,w,h);
  }
  for(const k in OLDMAP){const i=OLDMAP[k].i;if(topo[k]&&i&&i.complete&&i.naturalWidth&&AL(k)>0){g.save();g.globalAlpha=AL(k);g.drawImage(i,ox,oy,2016*s,1880*s);g.restore()}}
  if(topo.hill&&HILL&&HILL.c&&AL('hill')>0){g.save();g.globalCompositeOperation='hard-light';g.globalAlpha=AL('hill');g.drawImage(HILL.c,ox,oy,2016*s,1880*s);g.restore()}
@@ -909,8 +961,23 @@ function pickIn(px,py,t){const i=pick(px,py,t);if(i<0||hwCell(px,py)<0)return i;
 // judged by color on the smeared February map, kept apart from the readings made on the sharp photos
 const blurLine=i=>FB.has(i)?'<p style="margin:0">Probably green in February 2026, judged by color on the blurred map.</p>':'';
 const feb26=k=>'It read as green in February 2026'+(k===0?', so if it is a dead pine, it died or browned between then and December 2026.':'.');
+// ---- canopy height around each December 2026 dot:  one byte per dot, feet divided by 5, 0 where there is no reading.  Fetched with the first card.
+let TREEH=null;
+function treeHeight(i){
+ const v=TREEH?.v;
+ return ' &middot; '+(v&&!v[i]?'no height reading':'canopy here: <b>'+(v?'~'+v[i]*5+' ft':'&hellip;')+'</b>');
+}
+function treeHeightsLoad(){
+ if(TREEH)return;
+ const F=TREEH={},line=()=>$('canopyHere');
+ fetch('tree-heights.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+  const v=u8(j.feet5);if(v.length!==n)throw 0;
+  F.v=v;if(line())line().innerHTML=treeHeight(+line().dataset.i)
+ }).catch(()=>{TREEH=null;line()?.remove()});
+}
 function treeCard(i){const rd=RD[yr],x=X[i]/10,y=Y[i]/10,ll=toLL(x,y);if(rd){const c=rd.g[i];openCard('<h3>'+rd.when+': '+title(rd.w[c].name)+'</h3><p style="margin:0">This spot is mapped as a '+BYK[K[i]].one+' in December 2026'+(T[i]<6?', in '+D.tn[T[i]]:'')+'.  '+(yr==='feb'&&FB.has(i)?'The sharp February 2026 photos do not show it well enough to read.':rd.w[c].name==='no usable photo'?'The '+rd.when+' photos do not show it well enough to read.':'The color shows how it read in the '+rd.when+' photo.  Software made this reading, and it can be wrong for a single tree.')+'</p>'+(yr==='feb'?blurLine(i):'')+posLine(ll[0],ll[1]),[x,y]);return}
- const k=K[i],t=T[i]<7?D.tn[T[i]]:'';let h='<h3>'+title(BYK[k].one+(yr==='dec'?crown(i):''))+'</h3><p style="margin:0">'+t+(yr==='dec'&&SP[i]?' &middot; <a href="#" data-spot="'+SP[i]+'">cluster '+SP[i]+'</a>':'')+'</p>';
+ const k=K[i],t=T[i]<7?D.tn[T[i]]:'';let h='<h3>'+title(BYK[k].one+(yr==='dec'?crown(i):''))+'</h3><p style="margin:0">'+t+(yr==='dec'&&SP[i]?' &middot; <a href="#" data-spot="'+SP[i]+'">cluster '+SP[i]+'</a>':'')+(yr==='dec'&&k!==6?'<span id="canopyHere" data-i="'+i+'">'+treeHeight(i)+'</span>':'')+'</p>';
+ if(yr==='dec'&&k!==6)treeHeightsLoad();
  const d=K[i]===0||K[i]===5||K[i]===8;
  if(k===6)h+='<p style="margin:0">A pine crown seems to have stood at this spot in January 2022.  This has not been checked tree by tree.</p>';
  else if(MV.has(i))h+='<p style="margin:0">It was bare in two or more Winters and still held leaves in December, so it was moved from possible dead pine to hardwood.  This is from photos, not a ground check.</p>';
@@ -1557,7 +1624,8 @@ function tpSet(v){
 $('tp').querySelector('.ovs').addEventListener('scroll',e=>{const L=e.target,y=L.getBoundingClientRect().top+60;let g='trees';if(L.scrollTop+L.clientHeight>=L.scrollHeight-2&&L.scrollTop>0)return;L.querySelectorAll('section').forEach(q=>{if(q.getBoundingClientRect().top<=y)g=q.dataset.g});navAt(g)},{passive:true});
 $('zl').onclick=e=>{tpSet(!$('tp').classList.contains('on'));if(!e.detail&&$('tp').classList.contains('on'))($('layerSection').offsetWidth?$('layerSection'):$('tp').querySelector('.nav button')).focus({preventScroll:true})};$('tp').querySelector('.x').onclick=()=>{tpSet(false);$('zl').focus({preventScroll:true})};
 $('tp').addEventListener('wheel',e=>e.stopPropagation(),{passive:true});$('tp').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();tpSet(false);$('zl').focus({preventScroll:true})}});
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(card.style.display==='block'&&card.contains(document.activeElement)){e.stopPropagation();closeCard()}else if($('tp').classList.contains('on')){tpSet(false);$('zl').focus({preventScroll:true})}else if(meas){setMeas(false);$('zm').focus({preventScroll:true})}else if(document.body.classList.contains('full'))setFull(false)}});
+// an open window takes Escape for itself, so a measurement or a panel behind it stays.  Share without a modal window has to be closed here
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!modalOpen()){if(shareDialog.hasAttribute('open'))closeShare();else if(card.style.display==='block'&&card.contains(document.activeElement)){e.stopPropagation();closeCard()}else if($('tp').classList.contains('on')){tpSet(false);$('zl').focus({preventScroll:true})}else if(meas){setMeas(false);$('zm').focus({preventScroll:true})}else if(document.body.classList.contains('full'))setFull(false)}});
 const toMap=()=>{if(phone())scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})};$('tomap').onclick=focusMap;
 addEventListener('scroll',()=>document.body.classList.toggle('read',phone()&&scrollY>map.offsetHeight*.45),{passive:true});
 
@@ -1705,7 +1773,7 @@ function legend(){const rd=RD[yr],m=$('ml');let h;if(!OV.some(live))h='<b>'+SHOR
  else if(onlyTot(yr))h='<b>'+YEARS[yr].name+'</b>'+dotKey();
  else if(yr!=='dec')h='<b>'+SHORT(yr)+'</b><div class="lg">no overlay for this date</div>';
  else h='<b>December 2026</b>'+LAYERS.filter(l=>vis(l.k)).map(l=>'<div class="lg">'+swatch(l)+FN(l.name,fmt(count[l.k]))+'</div>').join('')+(clus?'<div class="lg"><span class="dot" style="background:none;border:2px solid #ffd9c9;border-radius:4px"></span>'+FN('clusters',D.spots.length)+'</div>':'')+(svOn?svKey():'')+(hwOn?'<div style="margin-top:8px"><b>Hardwood Areas</b></div>'+[1,2,3].map(c=>'<div class="lg">'+hwSw(c)+FN(HWC[c].name,HWD.a[6][c-1].toFixed(1)+' acres')+'</div>').join(''):'')+(shade?'<div style="margin-top:8px"><b>'+title(SHADES[shade].name)+'</b>'+shadeLeg(SHADES[shade])+'</div>':'');
- if(svOn&&!isDec()&&BYO.surv.has())h+=svKey();h+=noKey();
+ if(svOn&&!isDec()&&BYO.surv.has())h+=svKey();h+=noKey()+wideKey();
  const compact=compactKey(),button=$('mk');
  button.hidden=!compact;button.setAttribute('aria-expanded',!compact||!keyMin);
  button.textContent=keyMin?'Key':'Close Key';
@@ -1904,6 +1972,8 @@ $('p-help').innerHTML='<h1>How to Use This Map</h1>'
  +'<p>December 2026 has the full tree map.  February 2026 and January 2022 show December’s dead pines with that date’s reading.  To see where today’s dots fall on an old photo, set the overlay to December 2026.</p>'
  +(Object.keys(AREAS).length?'<p>Older dates show areas: pine, hardwood, open ground and so on, judged from that date alone.</p>':'')
  +'<p><b>Older photos</b> go back to '+D.old[D.old.length-1].name.slice(-4)+'.  Most were taken from planes, and single trees show clearly in only a few of them.  The two dates from 1973 to 1983 are very coarse satellite pictures.  December 2019 is the sharpest one and covers Tract 3 only.  Slanted lines mark ground with no photo.</p>'
+ +'<p><b>Land around the farm</b> comes from public photos.  Where a date has none of its own, the nearest one is shown darker, and the key names it.</p>'
+ +'<p><b>Canopy here</b> on a tree’s card is the canopy height around its dot in December 2026, to the nearest 5 ft.  It comes from photos.  In 65 checks against shadows it was typically within 3 ft, and 90% were within 14 ft.</p>'
  +(Object.keys(DOTS).length?'<p><b>Yellow dots</b> are single pines, on the dates and tracts where a test showed they can be counted.  A dashed outline marks the ground that was counted.  <b>Violet dots and rings</b> are the clearest hardwoods.  <b>Light blue rings</b>, on a few dates, are pines known from another photo.  They show once you zoom in, and they are not in the pine count.  Turn dots or area colors on and off under Layers.</p>':'')
  +(HDS.length?'<p><b>Canopy height</b>, under Layers, draws tree heights in ranges over any photo.  Its dates are in the overlay list, with no photo of their own: '+HDS.map(h=>h.w).join(' and ')+'.  Tap the map for the range at a spot.  The heights come from laser or from photos, and nothing was checked on the ground.</p>':'')
  +'<p><b>Pine survival</b>, under Layers, follows pines in Tracts 2, 3 and 4 from an older photo to December 2026.  Tract 3 can start in January 2022 or December 2019.  With the overlay on January 2022 or Early 2024, it shows the December 2019 pines on that date.</p>'

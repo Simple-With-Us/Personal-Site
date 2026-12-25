@@ -6,25 +6,26 @@ function faultsOf(page: Page) {
   return faults;
 }
 
-test("Item 2: Summary leads with live pines and shows trust caveats beside numbers", async ({ page }) => {
+test("estimated trees stay distinct from mapped dots and include coverage and uncertainty", async ({ page }) => {
   const faults = faultsOf(page);
   await page.goto("/");
-  const sum = page.locator("#p-sum");
-  await expect(sum).toContainText("likely live pines across all six tracts");
-  await expect(sum).toContainText("estimated in Tracts 2 to 4 (distinct from the 5822 dead pine dots marked across all six tracts)");
-  await expect(sum).toContainText("Nothing was checked on the ground.");
-  const kpiLabs = await sum.locator(".kpis.est .kpi .lab").allTextContents();
-  expect(kpiLabs[0]).toContain("live pines (all tracts)");
-  expect(kpiLabs[1]).toContain("likely dead dots");
-  expect(kpiLabs[2]).toContain("possible dead dots");
-  await expect(sum).toContainText("~25%");
-  await expect(sum).toContainText("82% (74–89)");
-  await expect(sum).toContainText("about a third");
-  await expect(sum).toContainText("not tested in Tracts 1, 5 or 6");
+  const sum = page.getByRole("tabpanel", { name: "Summary" });
+  await expect(sum.locator(".estimate.live")).toContainText("Live PinesAll six tracts~45,100(43,400–47,000)");
+  await expect(sum.locator(".estimate.dead")).toContainText("Standing DeadTracts 2 to 4~4300(3800–4900)");
+  await expect(sum).toContainText("No trees were checked on the ground.");
+  await expect(sum.locator(".mark dt")).toHaveText(["live pine dots", "likely dead pines", "possible dead pines"]);
+  await expect(sum.locator(".mark dd")).toHaveText(["50,994", "4494", "1328"]);
+  await expect(sum).toContainText("5822 dead pine dots include possible ones");
+  const notes = sum.locator(".countNotes");
+  await notes.locator("summary").click();
+  await expect(notes.locator("p").first()).toBeVisible();
+  for (const phrase of ["~25%", "82% (74–89)", "about a third", "too few checks"]) {
+    await expect(notes).toContainText(phrase);
+  }
   expect(faults).toEqual([]);
 });
 
-test("Item 3: keyboard focus, Enter on canvas, Escape in card, Space on rows, tab arrows", async ({ page }) => {
+test("keyboard focus, Enter on canvas, Escape in card, Space on rows, tab arrows", async ({ page }) => {
   const faults = faultsOf(page);
   await page.goto("/");
 
@@ -34,8 +35,17 @@ test("Item 3: keyboard focus, Enter on canvas, Escape in card, Space on rows, ta
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#t-lay")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#t-lay")).toBeFocused();
+  await expect(page.locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
+  await expect(tabSum).toHaveAttribute("tabindex", "-1");
   await page.keyboard.press("ArrowLeft");
   await expect(tabSum).toHaveAttribute("aria-selected", "true");
+
+  const layers = page.locator("#zl");
+  await layers.press("Enter");
+  await expect(page.locator("#tp .nav button").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#tp")).toBeHidden();
+  await expect(layers).toBeFocused();
 
   // Space on cluster row opens card with dialog role, focuses card, announces
   await page.locator("#t-spots").click();
@@ -63,12 +73,6 @@ test("Item 3: keyboard focus, Enter on canvas, Escape in card, Space on rows, ta
   await page.evaluate(() => {
     const g = (name: string) => (0, eval)(name);
     const sp = g("D").spots[0];
-    g("fit")(g("bb")(sp.r), 80);
-    g("home", null);
-  }).catch(() => {});
-  await page.evaluate(() => {
-    const g = (name: string) => (0, eval)(name);
-    const sp = g("D").spots[0];
     (0, eval)(`selSpot=-1;clus=true;home=null;s=8;ox=W/2-(${sp.x})*s;oy=Hh/2-(${sp.y})*s;draw();`);
   });
   const canvas = page.locator("#c");
@@ -83,7 +87,7 @@ test("Item 3: keyboard focus, Enter on canvas, Escape in card, Space on rows, ta
   expect(faults).toEqual([]);
 });
 
-test("Item 4: Title Case buttons and plain wording", async ({ page }) => {
+test("Title Case buttons and plain wording", async ({ page }) => {
   const faults = faultsOf(page);
   await page.goto("/");
   await expect(page.locator("#full")).toContainText("Full Screen");
@@ -108,7 +112,7 @@ test("Item 4: Title Case buttons and plain wording", async ({ page }) => {
   expect(faults).toEqual([]);
 });
 
-test("Item 5: print CSS hides panels/cards and shows readable key and scale bar", async ({ page }) => {
+test("print CSS hides panels/cards and shows readable key and scale bar", async ({ page }) => {
   const faults = faultsOf(page);
   await page.goto("/");
   // Open card and layers panel first
@@ -117,7 +121,21 @@ test("Item 5: print CSS hides panels/cards and shows readable key and scale bar"
     g("openCard")("<h3>Test Card</h3><p>Body</p>");
     g("tpSet")(true);
   });
+  // Print a single bitmap with the original scale and north indicator.
+  const snapshot = await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>("#c")!;
+    const before = [canvas.width, canvas.height];
+    window.dispatchEvent(new Event("beforeprint"));
+    const paper = document.querySelector<HTMLCanvasElement>("#paper")!;
+    return { before, after: [paper.width, paper.height] };
+  });
+  expect(snapshot.after[0]).toBeGreaterThan(0);
+  expect(snapshot.after[0]).toBeLessThanOrEqual(snapshot.before[0]);
+  expect(snapshot.after[1]).toBeGreaterThan(42);
   await page.emulateMedia({ media: "print" });
+  await expect(page.locator("#paper")).toBeVisible();
+  await expect(page.locator("#printDates")).toHaveText("Photo · December 2026");
+  await expect(page.locator("#printEstimates")).toContainText("Standing dead, Tracts 2 to 4");
   for (const sel of ["#side", "#zc", "#ph", "#phn", "#msg", "#card", "#tp", "#full", "#tomap", "#tip", "#mk", "#ann", "#none"]) {
     const disp = await page.locator(sel).evaluate((el) => getComputedStyle(el).display);
     expect(disp, `${sel} hidden in print`).toBe("none");
@@ -130,5 +148,10 @@ test("Item 5: print CSS hides panels/cards and shows readable key and scale bar"
   expect(scBg).toBe("rgb(255, 255, 255)");
   const scBarBg = await page.locator("#sc i").evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(scBarBg).toBe("rgb(27, 31, 26)");
+  await expect(page.locator("#sc")).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await expect(page.locator("#c")).toBeVisible();
+  await expect(page.locator("#paper")).toBeHidden();
   expect(faults).toEqual([]);
 });

@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 const sizes = [
   { width: 320, height: 568, project: "phone-320" },
   { width: 390, height: 844, project: "phone-390" },
+  { width: 568, height: 320, project: "phone-320" },
   { width: 667, height: 375, project: "phone-390" },
 ];
 
@@ -112,6 +113,8 @@ for (const { width, height, project } of sizes) {
       const done = page.locator("#md");
       await expect(status).toContainText("You are at the blue dot, within ~26 ft.");
       await expect(status).toContainText("area if closed");
+      await expect(page.locator("#ph")).toBeHidden();
+      await expectTappableCenter(page.locator("#c"));
       await expectTappableCenter(undo);
       await expectTappableCenter(done);
 
@@ -122,6 +125,8 @@ for (const { width, height, project } of sizes) {
       await done.tap();
       await expect(page.locator("#zm")).toHaveAttribute("aria-pressed", "false");
       await expect(status).toBeHidden();
+      await expect(page.locator("#ph")).toBeVisible();
+      await expectClearTractCenters(page);
     });
 
     test("Photo Only restores prior layers and leaves hidden mode when April heights are picked", async ({
@@ -150,6 +155,26 @@ for (const { width, height, project } of sizes) {
       await expect(page.locator("#ph select[data-s=photo]")).toHaveValue("feb");
       await expect(page.locator("#phn")).toHaveText("The canopy heights are from April 2021.");
       expect(await visibleLayers(page)).toContain("can");
+      await expectClearTractCenters(page);
+
+      // Changing the note must preserve a custom view.
+      const camera = () => page.evaluate(() => globalThis.eval("[s, (W/2-ox)/s, (Hh/2-oy)/s].map(v=>v.toFixed(5))"));
+      await page.locator("#c").press("+");
+      const zoomed = await camera();
+      await overlayDate.selectOption("dec");
+      await expect.poll(camera).toEqual(zoomed);
+    });
+
+    test("read the summary with the return button clear of the figures", async ({ page }) => {
+      await page.goto("/");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.evaluate(() => window.scrollTo(0, document.getElementById("map")!.offsetHeight + 240));
+      const back = page.getByRole("button", { name: "Back to Map" });
+      await expectTappableCenter(back);
+      await expect(page.locator("#tabs")).toBeInViewport();
+      await back.tap();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(back).toBeHidden();
     });
 
     test("a direct details card scrolls inside the map and its close button can be tapped", async ({

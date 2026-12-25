@@ -230,7 +230,7 @@ function canRead(i){const w=i.naturalWidth,h=i.naturalHeight;if(w!==2016||h!==18
 function canBad(id){if(yr===id)say('The canopy heights for '+HDT[id].w+' could not be loaded.  Check your connection and pick the date again.',7000)}
 // a picture is asked for once per visit.  A failed one is marked, not kept as read, and is asked for again when its date is picked again or the layer is turned on again.
 const canAt=id=>!CANF[id]?0:CANF[id].ready?2:CANF[id].bad?3:1,canAgain=()=>{for(const k in CANF)if(CANF[k].bad)delete CANF[k]};
-function canLoad(id){if(!canOn||!HDT[id])return;const F=CANF[id];if(F){if(F.ready){delete CANF[id];CANF[id]=F}return}CANF[id]={};const i=new Image(),bad=()=>{CANF[id]={bad:1};if(yr===id){refresh();canBad(id)}else legend()};i.onload=()=>{let r=null;try{r=canRead(i)}catch(e){r=null}if(!r){bad();return}Object.assign(CANF[id],r);CANF[id].s=document.createElement('canvas');canKeep(id);refresh()};i.onerror=bad;i.src='heights/'+id+'.png'}
+function canLoad(id){if(!canOn||!HDT[id])return;const F=CANF[id];if(F){if(F.ready){delete CANF[id];CANF[id]=F}return}CANF[id]={};const i=new Image(),bad=()=>{CANF[id]={bad:1};if(yr===id){refresh();canBad(id)}else legend()};i.onload=()=>{let r=null;try{r=canRead(i)}catch(e){r=null}if(!r){bad();return}Object.assign(CANF[id],r);CANF[id].s=document.createElement('canvas');canKeep(id);refresh(id===yr)};i.onerror=bad;i.src='heights/'+id+'.png'}
 // after a picture is read: that date, the date on screen and any still loading stay, and of the other dates read, the last one only.  A date asked for again moves to the front, so the order is the order of use.
 function canKeep(id){const read=Object.keys(CANF).filter(k=>CANF[k].ready&&k!==id&&k!==yr);for(const k of read.slice(0,Math.max(0,read.length-1)))delete CANF[k]}
 const canLive=()=>canOn&&!!HDT[yr]&&!!CANF[yr]&&!!CANF[yr].ready;
@@ -421,7 +421,9 @@ function paint(){
  // Neighbors with the same translucency share one sheet, so a screen is never blended more often than it has to be.
  const runs=[];for(const k0 of ORDER){if(!vis(k0))continue;const k=RD[yr]?'read':'d'+k0,l=runs[runs.length-1];if(l&&trOf(l[0])===trOf(k))l[1].push(k0);else runs.push([k,[k0]])}
  for(const[lk,ks]of runs)layer(lk,()=>{for(const k0 of ks){const rd=RD[yr];for(const w of rd?rd.draw.filter(w=>rd.on[w]):[0]){const k=k0,L=w?rd.w[w]:BYK[k],dead=!!BYK[k].dead,open=dead&&k!==0,each=(k,f)=>eachOf(k,w?i=>{if(rd.g[i]===w)f(i)}:f);
-  if(s<=4){const r=Math.max(dead?1.6:1.1,s*(dead?1.2:.85));g.fillStyle=L.col;
+  // At farm scale many crowns share a pixel.  Smaller marks keep the image and tract edges visible.
+  if(s<=4){const minimum=dead?Math.min(1.6,.7+1.1*s):Math.min(1.1,.28+.88*s);
+   const r=Math.max(minimum,s*(dead?1.2:.85));g.fillStyle=L.col;
    if(r<2.3){const w=r*2;each(k,i=>g.fillRect(X[i]/10*s+ox-r,Y[i]/10*s+oy-r,w,w))}
    else{g.beginPath();each(k,i=>{const x=X[i]/10*s+ox,y=Y[i]/10*s+oy;g.moveTo(x+r,y);g.arc(x,y,r,0,7)});if(open){g.lineWidth=4;g.strokeStyle='#000b';g.stroke();g.fillStyle='#0007';g.fill();g.lineWidth=2;g.strokeStyle=L.col;g.stroke()}else{g.fill();if(dead){g.lineWidth=1;g.strokeStyle='#000b';g.stroke()}}}}
   else{g.beginPath();each(k,i=>{const x=X[i]/10*s+ox,y=Y[i]/10*s+oy,r=R[i]/10*s;g.moveTo(x+r,y);g.arc(x,y,r,0,7)});
@@ -440,7 +442,7 @@ function paint(){
  // measuring line
  if(meas&&meas.length){g.beginPath();meas.forEach((v,i)=>g[i?'lineTo':'moveTo'](sx(v[0]),sy(v[1])));g.lineWidth=5;g.strokeStyle='#000a';g.stroke();g.lineWidth=2.5;g.strokeStyle='#ffe58a';g.stroke();for(const v of meas){g.beginPath();g.arc(sx(v[0]),sy(v[1]),5,0,7);g.fillStyle='#ffe58a';g.fill();g.lineWidth=1.5;g.strokeStyle='#000';g.stroke()}}
  // my position
- if(gps){const x=sx(gps.x),y=sy(gps.y);g.beginPath();g.arc(x,y,Math.max(10,gps.acc*s),0,7);g.fillStyle='#2f7bff33';g.fill();g.beginPath();g.arc(x,y,8,0,7);g.fillStyle='#2f7bff';g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke()}
+ if(gps&&!map.classList.contains('printing')){const x=sx(gps.x),y=sy(gps.y);g.beginPath();g.arc(x,y,Math.max(10,gps.acc*s),0,7);g.fillStyle='#2f7bff33';g.fill();g.beginPath();g.arc(x,y,8,0,7);g.fillStyle='#2f7bff';g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke()}
  const opt=[10,20,50,100,200,500,1000,2000];let ft=opt[0];for(const o of opt)if(o*.3048*s<(W<360?80:150))ft=o;$('scl').textContent=fmt(ft)+' ft';$('scb').style.width=ft*.3048*s+'px';
 }
 const boxW=()=>$('ph').offsetWidth,boxH=()=>$('ph').offsetHeight;
@@ -448,13 +450,32 @@ const side=()=>matchMedia('(max-height:500px)').matches;
 const phone=()=>matchMedia('(max-width:780px),(max-height:500px)').matches;
 function size(){W=map.clientWidth;Hh=map.clientHeight;map.classList.toggle('room',W>=1000);map.classList.toggle('slim',W<720);if(photo)boxFit();const q=window.devicePixelRatio||1;cv.width=Math.round(W*q);cv.height=Math.round(Hh*q);draw()}
 // the edges of the map that are covered: l and u by the date box, r and b by the open panel on a phone.  home is the margin while the whole farm is in view, and null once it is moved
-let home=null;function ins(){const p=phone(),t=$('tp'),o=p&&t.classList.contains('on')&&t.getBoundingClientRect(),m=map.getBoundingClientRect();return{l:p?(side()?boxW()+16:0):90,u:p?(side()?0:boxH()+14):90,r:o&&side()?Math.max(0,m.right-o.left):0,b:o&&!side()?Math.max(0,m.bottom-o.top):0}}
-// on a phone the whole farm moves, and shrinks if it has to, until no tract name lies under a button at the bottom
-function clearLabels(b,m,L,U,Q,B){const M=map.getBoundingClientRect(),R=[$('full'),$('mk'),$('sc'),$('zc'),$('phn')].filter(e=>e&&e.offsetParent).map(e=>e.getBoundingClientRect()),z0=s,at=[.5,.3,.7,.15,0];if(!R.length)return;
- const P=at.flatMap(x=>at.map(y=>[x,y])).sort((p,q)=>Math.abs(p[0]-.5)+Math.abs(p[1]-.5)-Math.abs(q[0]-.5)-Math.abs(q[1]-.5));
- for(let k=1;k>.7;k-=.03){const z=z0*k,e=Math.min(m,8),w=W-L-Q-e*2-(b[2]-b[0])*z,h=Hh-U-B-m*2-(b[3]-b[1])*z;for(const[fx,fy]of P){const x=L+e+w*fx-b[0]*z,y=U+m+h*fy-b[1]*z;
-  if(D.tracts.every(t=>{const X=M.left+t.x*z+x,Y=M.top+t.y*z+y;return R.every(r=>X<r.left-28||X>r.right+28||Y<r.top-14||Y>r.bottom+14)})){s=z;ox=x;oy=y;return}}}}
-function fit(b,m){m=m==null?40:m;home=b===ALLB?m:null;const{l:L,u:U,r:Q,b:B}=ins();s=Math.max(.05,Math.min(30,(W-L-Q-m*2)/(b[2]-b[0]),(Hh-U-B-m*2)/(b[3]-b[1])));ox=L+(W-L-Q)/2-(b[0]+b[2])/2*s;oy=U+(Hh-U-B)/2-(b[1]+b[3])/2*s;if(b===ALLB&&phone())clearLabels(b,m,L,U,Q,B);tip.style.display='none';draw()}
+let home=null;function ins(){const p=phone(),t=$('tp'),o=p&&t.classList.contains('on')&&t.getBoundingClientRect(),m=map.getBoundingClientRect();return{l:p?(side()?boxW()+16:0):90,u:p?(side()?0:$('tl').offsetHeight+14):90,r:o&&side()?Math.max(0,m.right-o.left):0,b:o&&!side()?Math.max(0,m.bottom-o.top):0}}
+// Try the centered position first.  Shift before shrinking the farm and check
+// the whole label, including its halo, against the visible map controls.
+const slots=[.5,.3,.7,.15,.85,0,1];
+const placements=slots.flatMap(x=>slots.map(y=>[x,y])).sort(([x,y],[u,v])=>
+ Math.abs(x-.5)+Math.abs(y-.5)-Math.abs(u-.5)-Math.abs(v-.5));
+function clearLabels(b,m,L,U,Q,B){
+ const mapBox=map.getBoundingClientRect();
+ const controls=['full','ml','sc','zc','ph','phn'].map($)
+  .filter(e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility==='visible')
+  .map(e=>e.getBoundingClientRect());
+ const edge=Math.min(m,8);
+ for(let step=0;step<=13;step++){
+  const z=s*(1-step*.03);
+  const w=W-L-Q-edge*2-(b[2]-b[0])*z,h=Hh-U-B-m*2-(b[3]-b[1])*z;
+  for(const [fx,fy] of placements){
+   const x=L+edge+w*fx-b[0]*z,y=U+m+h*fy-b[1]*z;
+   const clear=D.tracts.every(t=>{
+    const X=mapBox.left+t.x*z+x,Y=mapBox.top+t.y*z+y;
+    return controls.every(r=>X<r.left-31||X>r.right+28||Y<r.top-7||Y>r.bottom+16);
+   });
+   if(clear){s=z;ox=x;oy=y;return}
+  }
+ }
+}
+function fit(b,m){m=m==null?40:m;home=b===ALLB?m:null;const{l:L,u:U,r:Q,b:B}=ins();s=Math.max(.05,Math.min(30,(W-L-Q-m*2)/(b[2]-b[0]),(Hh-U-B-m*2)/(b[3]-b[1])));ox=L+(W-L-Q)/2-(b[0]+b[2])/2*s;oy=U+(Hh-U-B)/2-(b[1]+b[3])/2*s;if(b===ALLB)clearLabels(b,m,L,U,Q,B);tip.style.display='none';draw()}
 function zoom(f,x,y){home=null;x=x==null?W/2:x;y=y==null?Hh/2:y;const z=Math.max(.05,Math.min(24,s*f));ox=x-(x-ox)*z/s;oy=y-(y-oy)*z/s;s=z;tip.style.display='none';draw()}
 const bb=r=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const v of r){if(v[0]<a)a=v[0];if(v[1]<b)b=v[1];if(v[0]>c)c=v[0];if(v[1]>d)d=v[1]}return[a,b,c,d]};
 const ALLB=bb(D.tracts.flatMap(p=>p.r.flat()));
@@ -503,7 +524,7 @@ function measText(){if(!meas)return;let d=0,ar='';for(let i=1;i<meas.length;i++)
  if(meas.length>2){let a=0;for(let i=0;i<meas.length;i++){const p=meas[i],q=meas[(i+1)%meas.length];a+=p[0]*q[1]-q[0]*p[1]}ar=(Math.abs(a)/2/4046.856).toFixed(2)}
  if(meas.length>1)t=FG(['distance: '+fmt(d*3.28084)+' ft',ar&&'area if closed: '+ar+' acres']);
  sayBox((say.n?'<div style="margin-bottom:8px">'+say.n+'</div>':'')+t+(meas.length?'<button id="mu">Undo</button>':'')+'<button id="md">Done</button>');const u=$('mu');if(u)u.onclick=()=>{meas.pop();measText();draw()};$('md').onclick=()=>setMeas(false)}
-function setMeas(v){if(v){dismissKey();tpSet(false)}map.classList.toggle('measuring',!!v);meas=v?[]:null;say.n='';clearTimeout(say.t);$('zm').setAttribute('aria-pressed',v?'true':'false');cv.classList.toggle('meas',!!v);if(v){closeCard();measText()}else hush();draw()}
+function setMeas(v){if(v){dismissKey();tpSet(false)}map.classList.toggle('measuring',!!v);meas=v?[]:null;say.n='';clearTimeout(say.t);$('zm').setAttribute('aria-pressed',v?'true':'false');cv.classList.toggle('meas',!!v);if(v){closeCard();measText()}else{hush();if(home!=null)fit(ALLB,home)}draw()}
 
 // ---- pointer, wheel and keys
 const PT=new Map();let mv=0,pd=0;
@@ -518,8 +539,8 @@ cv.onpointerup=cv.onpointercancel=e=>{const was=PT.size;PT.delete(e.pointerId);i
  if(meas){meas.push([(e.offsetX-ox)/s,(e.offsetY-oy)/s]);measText();draw();return}
  inspectAt(e.offsetX,e.offsetY,e.pointerType!=='mouse')}};
 cv.onpointerleave=e=>{if(e.pointerType==='mouse'&&!PT.size)tip.style.display='none'};
-map.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
-cv.addEventListener('keydown',e=>{const k=e.key,st=70;if(k==='ArrowLeft')ox+=st;else if(k==='ArrowRight')ox-=st;else if(k==='ArrowUp')oy+=st;else if(k==='ArrowDown')oy-=st;else if(k==='+'||k==='=')return zoom(1.5);else if(k==='-'||k==='_')return zoom(1/1.5);else if(k==='0')return fit(ALLB,20);else if(k==='Enter'||k===' '){e.preventDefault();if(meas){meas.push([(W/2-ox)/s,(Hh/2-oy)/s]);measText();draw();return}if(!inspectAt(W/2,Hh/2,false))ann('No feature at map center.  Zoom in or pan to a tree, cluster, or layer.');return}else if(k==='Escape'){if(meas)setMeas(false);closeCard();return}else return;home=null;e.preventDefault();draw()});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
+cv.addEventListener('keydown',e=>{const k=e.key,st=70;if(k==='ArrowLeft')ox+=st;else if(k==='ArrowRight')ox-=st;else if(k==='ArrowUp')oy+=st;else if(k==='ArrowDown')oy-=st;else if(k==='+'||k==='=')return zoom(1.5);else if(k==='-'||k==='_')return zoom(1/1.5);else if(k==='0')return fit(ALLB,20);else if(k==='Enter'||k===' '){e.preventDefault();if(meas){meas.push([(W/2-ox)/s,(Hh/2-oy)/s]);measText();draw();return}if(!inspectAt(W/2,Hh/2,false))ann('No feature at map center.  Zoom in or pan to a tree, cluster, or layer.');return}else if(k==='Escape'){if(meas){e.stopPropagation();setMeas(false)}closeCard();return}else return;home=null;e.preventDefault();draw()});
 $('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(1/1.6);$('zf').onclick=()=>{dismissKey();selTract=-1;closeCard();fit(ALLB,phone()?10:20)};$('zm').onclick=()=>setMeas(!meas);
 $('zg').onclick=()=>{const b=$('zg');if(gpsWatch!=null){navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null;gps=null;b.setAttribute('aria-pressed','false');hush();draw();return}
  if(!navigator.geolocation){say('This browser cannot give a position.',5000);return}
@@ -539,26 +560,42 @@ function bindDates(r){r.querySelectorAll('select[data-s]').forEach(e=>e.onchange
 // the overlay follows the photo until another date is picked; its first choice always leads back
 function syncDates(){document.querySelectorAll('select[data-s=photo]').forEach(e=>e.value=photo);document.querySelectorAll('select[data-s=ov]').forEach(e=>{e.options[0].textContent=ov||HAS(photo)?'same as photo':'no overlay for this date';e.value=ov;e.classList.toggle('off',!HAS(yr))});boxFit()}
 // the box is as wide as the longer of the two picked dates
-function boxFit(){const m=document.createElement('canvas').getContext('2d');let w=0;for(const e of $('ph').querySelectorAll('select')){const c=getComputedStyle(e);m.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily;w=Math.max(w,m.measureText(e.selectedOptions[0].textContent).width+parseFloat(c.paddingLeft)+parseFloat(c.paddingRight)+4)}$('ph').style.setProperty('--sw',Math.ceil(w)+'px');map.style.setProperty('--pw',boxW()+'px');map.style.setProperty('--ph',boxH()+'px')}
+function boxFit(){
+ const box=$('ph'),m=document.createElement('canvas').getContext('2d');
+ let w=0;
+ for(const e of box.querySelectorAll('select')){
+  const c=getComputedStyle(e);
+  m.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily;
+  w=Math.max(w,m.measureText(e.selectedOptions[0].textContent).width+parseFloat(c.paddingLeft)+parseFloat(c.paddingRight)+4);
+ }
+ // If the date would lose its year, give it the full row below its label.
+ box.classList.remove('stack');
+ box.style.setProperty('--sw',Math.ceil(w)+'px');
+ if(box.offsetWidth&&box.querySelector('select').offsetWidth<Math.floor(w))box.classList.add('stack');
+ map.style.setProperty('--pw',boxW()+'px');
+ map.style.setProperty('--ph',boxH()+'px');
+}
 // the date box and the note under it, so a message can sit below both; 0 while they are hidden
 new ResizeObserver(()=>map.style.setProperty('--tl',$('tl').offsetHeight+'px')).observe($('tl'));
-function setPhoto(id){prevPhoto=photo===id?'':photo;if(prevPhoto&&imgs[prevPhoto])for(const t of imgs[prevPhoto])if(t.top)t.i=null;photo=id;if(say.w&&say.w!==id){say.w='';hush()}tilesOf(id);refresh()}
-function refresh(){const was=yr;yr=ov||photo;svClear();if(svOn)svLoad();if(AREAS[yr]&&areasOn)oldLoad(yr);dotLoad(yr);carLoad(yr);if(was!==yr)canAgain();if(canOn)canLoad(yr);
+function setPhoto(id){prevPhoto=photo===id?'':photo;if(prevPhoto&&imgs[prevPhoto])for(const t of imgs[prevPhoto])if(t.top)t.i=null;photo=id;if(say.w&&say.w!==id){say.w='';hush()}tilesOf(id);refresh(true)}
+function refresh(refit=false){const was=yr;yr=ov||photo;svClear();if(svOn)svLoad();if(AREAS[yr]&&areasOn)oldLoad(yr);dotLoad(yr);carLoad(yr);if(was!==yr)canAgain();if(canOn)canLoad(yr);
  if(was!==yr){sel=-1;selDot=null;selSpot=-1;hwSel=null;canSel=null;wSel=null;card.style.display='none';tip.style.display='none'}
  const alone=OLD[photo]&&OLD[photo].b&&onlyT(photo),nt=HDT[yr]?(canLive()?'The canopy heights are from '+HDT[yr].w+'.':canOn?(canAt(yr)===1?'':'The canopy heights for '+HDT[yr].w+' could not be loaded.'):hid&&hid.has('can')?'':'The canopy height layer is off.  Turn it on under Layers.'):!OV.some(o=>!['topo','water','lines'].includes(o.g)&&live(o))?(hid||HAS(yr)?'':'No overlay for this date.'):svOn&&!isDec()&&BYO.surv.has()?'The dots are pines seen in '+SV2.from+', marked by what was at each spot in '+svWhen()+'.':yr==='dec'?(photo==='dec'?'':'The dots are from December 2026.'):RD[yr]?(yr==='jan'&&dotAny()?'Larger marks are December 2026’s dead pines, as they read in January 2022.  Yellow and violet dots are trees seen then.':'These are December 2026 trees, colored by how they read in '+RD[yr].when+'.  It is not a count from that date.'):AREAS[yr]?(photo===yr?'':'The '+[areasOn&&'areas',dotAny()&&'dots',carLive()&&'rings'].filter(Boolean).join(', ').replace(/, (?=[^,]*$)/,' and ')+' are from '+YEARS[yr].name+'.').replace('The  are','The overlay is'):onlyT(yr)?(photo===yr?'':'The dots are from '+YEARS[yr].name+' and cover Tract 3 only.'):onlyTot(yr)&&carBoth()?(photo===yr?'':'The rings are pines seen before and after '+YEARS[yr].name+'.'):'No overlay for this date.';
  $('phn').textContent=nt+(alone?(nt?'\u00a0 ':'')+'This photo covers Tract 3 only.':'');
- sumPane();layPane();tractPane();legend();syncDates();draw()}
+ sumPane();layPane();tractPane();legend();syncDates();
+ // A layer switch must not move the map between before/after views.
+ if(home!=null&&!meas&&(refit||was!==yr))fit(ALLB,home);else draw()}
 $('ph').innerHTML=dates();bindDates($('ph'));
 
 // ---- side panel
 const TABS=[['sum','Summary'],['lay','Layers'],['spots','Clusters'],['tracts','Tracts'],['help','Help']];
-function tab(id){TABS.forEach(t=>{$('p-'+t[0]).classList.toggle('on',t[0]===id);$('t-'+t[0]).setAttribute('aria-selected',t[0]===id?'true':'false')});if(phone()&&scrollY>map.offsetHeight)scrollTo(0,map.offsetHeight)}
+function tab(id){TABS.forEach(t=>{$('p-'+t[0]).classList.toggle('on',t[0]===id);const button=$('t-'+t[0]);button.setAttribute('aria-selected',t[0]===id?'true':'false');button.tabIndex=t[0]===id?0:-1});if(phone()&&scrollY>map.offsetHeight)scrollTo(0,map.offsetHeight)}
 $('tabs').innerHTML=TABS.map(t=>'<button role="tab" id="t-'+t[0]+'" aria-controls="p-'+t[0]+'" data-t="'+t[1]+'">'+t[1]+'</button>').join('');
-TABS.forEach((t,i)=>{const b=$('t-'+t[0]);b.onclick=()=>tab(t[0]);b.onkeydown=e=>{let j=-1;if(e.key==='ArrowRight')j=(i+1)%TABS.length;else if(e.key==='ArrowLeft')j=(i-1+TABS.length)%TABS.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=TABS.length-1;if(j>=0){e.preventDefault();const n=$('t-'+TABS[j][0]);tab(TABS[j][0]);n.focus()}}});
+TABS.forEach((t,i)=>{const b=$('t-'+t[0]);$('p-'+t[0]).setAttribute('aria-labelledby',b.id);b.onclick=()=>tab(t[0]);b.onkeydown=e=>{let j=-1;if(e.key==='ArrowRight')j=(i+1)%TABS.length;else if(e.key==='ArrowLeft')j=(i-1+TABS.length)%TABS.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=TABS.length-1;if(j>=0){e.preventDefault();const n=$('t-'+TABS[j][0]);tab(TABS[j][0]);n.focus()}}});
 const wideSet=w=>{const b=$('wide'),t=w?'make this panel narrower':'make this panel wider for reading';document.body.classList.toggle('wide',w);b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',w)};wideSet(false);$('wide').onclick=()=>wideSet(!document.body.classList.contains('wide'));
 // ---- the text slides over the map on phones; full screen is done with CSS because iPhone Safari limits the browser's own
 const EXPAND='<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>Full Screen',SHRINK='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Exit Full Screen';
-function resized(){legend();covers();const w=W,h=Hh;if(map.clientWidth===w&&map.clientHeight===h)return;size();if(home!=null||!moved)fit(ALLB,phone()?10:20);else{ox+=(W-w)/2;oy+=(Hh-h)/2;draw()}}
+function resized(){if(matchMedia('print').matches||map.classList.contains('printing'))return;legend();covers();const w=W,h=Hh;if(map.clientWidth===w&&map.clientHeight===h)return;size();if(home!=null||!moved)fit(ALLB,phone()?10:20);else{ox+=(W-w)/2;oy+=(Hh-h)/2;draw()}}
 let backTo=0;function setFull(v){keyMin=true;if(v)backTo=scrollY;document.body.classList.toggle('full',v);$('full').innerHTML=v?SHRINK:EXPAND;$('full').setAttribute('aria-pressed',v);$('full').setAttribute('aria-label',v?'Exit Full Screen':'Full Screen');resized();if(!v)scrollTo(0,Math.min(backTo,map.offsetHeight))}
 $('full').innerHTML=EXPAND;$('full').setAttribute('aria-label','Full Screen');$('full').onclick=()=>setFull(!document.body.classList.contains('full'));
 $('tp').innerHTML='<div class="th"><h2>Map Layers</h2><div class="nav" role="group" aria-label="go to">'+GROUPS.map(g=>'<button data-go="'+g[0]+'">'+g[1].split(' ')[0]+'</button>').join('')+'</div><button class="x" aria-label="close">&times;</button></div><div class="ovs" data-h="h3"></div>';navAt('trees');
@@ -567,10 +604,10 @@ const covers=()=>{const c=ins();map.style.setProperty('--sc',c.b+'px');map.style
 // on a phone the panel is a sheet at the bottom, or at the right when held sideways.  The map moves so the same ground stays in the part that shows.
 function tpSet(v){if(v)dismissKey();const t=$('tp'),L=t.querySelector('.ovs');if(t.classList.contains('on')===v){boxFit();return}if(v){tip.style.display='none';if(phone()){closeCard();if(scrollY)scrollTo(0,0)}}else{listAt=L.scrollTop;letGo()}const a=ins();t.classList.toggle('on',v);document.body.classList.toggle('sheet',v);$('zl').setAttribute('aria-expanded',v);if(v){ovSync();L.scrollTop=listAt}boxFit();const b=covers();if(a.r===b.r&&a.b===b.b)return;if(home!=null)fit(ALLB,home);else{ox+=(a.r-b.r)/2;oy+=(a.b-b.b)/2;draw()}}
 $('tp').querySelector('.ovs').addEventListener('scroll',e=>{const L=e.target,y=L.getBoundingClientRect().top+60;let g='trees';if(L.scrollTop+L.clientHeight>=L.scrollHeight-2&&L.scrollTop>0)return;L.querySelectorAll('section').forEach(q=>{if(q.getBoundingClientRect().top<=y)g=q.dataset.g});navAt(g)},{passive:true});
-$('zl').onclick=()=>tpSet(!$('tp').classList.contains('on'));$('tp').querySelector('.x').onclick=()=>{tpSet(false);$('zl').focus({preventScroll:true})};
+$('zl').onclick=e=>{tpSet(!$('tp').classList.contains('on'));if(!e.detail&&$('tp').classList.contains('on'))$('tp').querySelector('.nav button').focus({preventScroll:true})};$('tp').querySelector('.x').onclick=()=>{tpSet(false);$('zl').focus({preventScroll:true})};
 $('tp').addEventListener('wheel',e=>e.stopPropagation(),{passive:true});$('tp').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();tpSet(false);$('zl').focus({preventScroll:true})}});
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(card.style.display==='block'&&card.contains(document.activeElement)){e.stopPropagation();closeCard()}else if(document.body.classList.contains('full'))setFull(false)}});
-const toMap=()=>{if(phone())scrollTo({top:0,behavior:'smooth'})};$('tomap').onclick=toMap;
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(card.style.display==='block'&&card.contains(document.activeElement)){e.stopPropagation();closeCard()}else if($('tp').classList.contains('on')){tpSet(false);$('zl').focus({preventScroll:true})}else if(meas){setMeas(false);$('zm').focus({preventScroll:true})}else if(document.body.classList.contains('full'))setFull(false)}});
+const toMap=()=>{if(phone())scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})};$('tomap').onclick=toMap;
 addEventListener('scroll',()=>document.body.classList.toggle('read',phone()&&scrollY>map.offsetHeight*.45),{passive:true});
 
 const F=D.facts,al=F.all,ps=(a,c)=>a.map(t=>'<p'+(c?' class="mut"':'')+'>'+rich(t)+'</p>').join('');
@@ -581,10 +618,26 @@ const credit=()=>OLD[photo]?'<p class="mut">The photo shown is from '+OLD[photo]
 const areaTable=(A,z)=>'<table class="ar"><thead><tr><th>acres</th>'+[1,2,3,4,5,6].map(i=>'<th>'+i+'</th>').join('')+'<th>all</th></tr></thead><tbody>'+A.c.map((c,j)=>'<tr><td><span class="an">'+areaSw(c)+aName(yr,c)+'</span></td>'+A.a.map((r,i)=>'<td'+(i===6?' style="font-weight:600"':'')+'>'+r[j].toFixed(1)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 // from 2015 on, a photo's hardwood acres could be mistaken for today's
 const hwNote=id=>+YEARS[id].name.slice(-4)>=2015&&AREAS[id].c.includes(2)?'<p><b>The hardwood acres are for this photo alone.</b>  They do not replace the December 2026 map:'+FG(['likely hardwood: '+HWD.a[6][0].toFixed(1)+' acres','possible hardwood: '+HWD.a[6][1].toFixed(1)+' acres'])+'</p>':'';
+// Keep the scope of each estimate next to its range, even on a narrow phone.
+function pineOverview(){
+ const total=(label,scope,e,kind)=>'<div class="estimate '+kind+'"><strong>'+label+'</strong><span>'+scope+'</span><b>~'+fmt(e[0])+'</b>'+rng(e)+'</div>';
+ const mark=(k,v)=>'<div class="mark">'+swatch(BYK[k])+'<dt>'+BYK[k].name+'</dt><dd>'+fmt(v)+'</dd></div>';
+ return '<div class="survey"><strong>'+YEARS.dec.name+'</strong><span>'+al.ac.toFixed(1)+' acres</span></div>'
+  +'<div class="estimates" role="group" aria-label="Estimated pine counts">'
+  +total('Live Pines','All six tracts',al.est,'live')+total('Standing Dead','Tracts 2 to 4',al.est_dead,'dead')+'</div>'
+  +'<p class="mut">AI estimates from drone photos.\u00a0 No trees were checked on the ground.</p>'+credit()
+  +'<h2 class="markTitle">Map Dots <span>All six tracts</span></h2>'
+  +'<dl class="marks">'+mark(1,al.live)+mark(0,al.likely)+mark(5,al.dead-al.likely)+'</dl>'
+  +'<p class="mut">The '+fmt(al.dead)+' dead pine dots include possible ones.\u00a0 Only Tracts 2 to 4 had enough checks to estimate missed dead pines.</p>'
+  +'<details class="countNotes"'+($('p-sum').querySelector('.countNotes[open]')?' open':'')+'>'
+  +'<summary>Why the Counts Differ</summary><p>'+FEWER+'</p>'
+  +'<p>AI readers counted 338 random squares without seeing the live dots.\u00a0 The live pine ranges reflect which squares were picked.\u00a0 They leave out trees hidden under taller trees and differences between readers of up to ~25%.</p>'
+  +'<p>In Tracts 2 to 4, photo checks confirmed 82% (74–89) of likely dead dots and about a third of possible ones.\u00a0 There were too few checks to give rates for Tracts 1, 5 or 6.</p></details>'
+}
 function sumPane(){let h='';const rd=RD[yr];
  if(yr==='dec'){const gr=febGreen(0);
-  h+='<p class="mut">Tracts 1 to 6, '+YEARS.dec.name+FG(['total: '+al.ac.toFixed(1)+' acres'])+'</p>'+credit()+'<p>Mapped from '+YEARS.dec.name+' drone photos: ~'+fmt(al.est[0])+' likely live pines across all six tracts, with ~'+fmt(al.est_dead[0])+' likely standing dead pines estimated in Tracts 2 to 4 (distinct from the '+fmt(al.dead)+' dead pine dots marked across all six tracts).\u00a0 Nothing was checked on the ground.</p><div class="kpis est">'+kpi('~'+fmt(al.est[0]),rng(al.est)+'<br>live pines (all tracts)','var(--acc)')+kpi(fmt(al.likely),'likely dead dots<br>(all tracts)','var(--dead)')+kpi(fmt(al.dead-al.likely),'possible dead dots<br>(all tracts)','#a3249a')+'</div>'+FG(['live pine dots on the map: '+fmt(al.live)])+'<p class="mut">'+FEWER+'</p><p class="mut">Read by AI from photos, not checked on the ground.\u00a0 Live pine ranges cover sample luck only and leave out reader differences of up to ~25%.\u00a0 In Tracts 2 to 4, 82% (74–89) of likely dead pine dots and about a third of possible ones are right (not tested in Tracts 1, 5 or 6).</p>'
-  +'<p><b>More dead pine dots than before means better marking, not more deaths.</b>  They were marked again on the new December 2026 photo.  The likely total below has not changed.</p><p>'+D.txt.dead+'</p><p>'+fmt(gr)+' of the likely dead pines read as green in February 2026.  Those that are dead pines died or browned between then and December 2026.  The photos do not show when the others did.</p><button class="btn" id="b-spots">See the Largest Clusters</button>'
+  h+=pineOverview()
+  +'<p><b>More dots reflect better marking.</b>\u00a0 The sharper December photos helped separate crowns.\u00a0 The estimated number of standing dead pines stayed the same.</p><p>'+fmt(gr)+' of the likely dead pines read as green in February 2026.  Those that are dead pines died or browned between then and December 2026.  The photos do not show when the others did.</p><button class="btn" id="b-spots">See the Largest Clusters</button>'
   +'<h2>Dead Pines in Tracts 2 to 4</h2><p>These add the dead pines the map missed and take out dots that were not one:'+FG(['all three: '+est(al.est_dead)].concat(F.tracts.filter(t=>t.est_dead).map(t=>t.n+': '+est(t.est_dead))))+'Missed ones were not counted in Tracts 1, 5 and 6.</p>'
   +'<h2>Live Pines per Acre</h2><div class="row"><b>~'+al.est_acre[0]+'</b><span>'+rng(al.est_acre)+' per acre of pine stand<br><span class="mut">Pine stands are ground that is mostly pine, with likely hardwood left out.'+FG(['pine stands: '+al.pine_ac.toFixed(0)+' acres','live pines in them: '+est(al.est_stand),'per acre over all the land: '+est(al.est_land)])+'This takes the gap between dots and trees to be the same inside the stands as in the whole tract.'+'</span></span></div>'
   +'<h2>Planting and Survival</h2><p>Satellite pictures show open grass on the pine ground of Tracts 2, 3 and 4 until early 2002, and pines green in Winter by late 2004.  Tract 3 was cut in July 2016 and planted again in 2017.  '+THIN+'  Fewer pines there on a later date doesn’t mean trees died.</p><p>Spacing was measured in Tract 3 on the January 2022 photo:'+FG(['rows apart: 10.1 ft','trees apart in the row: ~6.5 ft'])+'</p>'+svTable()+svWords()+svTable2()+'<p class="mut" style="margin-top:10px">Nothing was checked on the ground.  Before the dead pines were marked again, two AI readers looked at 240 of these spots without knowing the result:'+FG(['live crown, agreed: 82 and 80 of 90','dead pine, agreed: 40 of 47'])+'The ~9700 Tract 3 pines added later and the pines followed from December 2019 were not part of that check.</p><button class="btn" id="b-sv">Show This on the Map</button><h2>How the Dead Pines Were Sorted</h2>'+ps(D.txt.sorted)+'<h2>How Far to Trust It</h2>'+ps(D.txt.trust)+(SHARP.dec&&photo==='dec'?'<h2>The Photo</h2><p class="mut">'+SHARP.dec.note+'</p>':'')}
@@ -680,6 +733,41 @@ for(const e of['pointerdown','wheel','keydown'])map.addEventListener(e,()=>moved
 $('side').addEventListener('click',()=>moved=1,true);
 new ResizeObserver(resized).observe(map);
 tab('sum');setPhoto('dec');size();fit(ALLB,20);
+// Freeze the current view before the print layout resizes it.  The scale
+// and image share a single bitmap so they always scale together on paper.
+function printMap(){
+ const dest=$('paper'),q=window.devicePixelRatio||1;
+ // Trim space reserved for the phone controls only in the whole-farm view.
+ const left=home==null?0:Math.max(0,Math.floor((sx(ALLB[0])-24)*q));
+ const top=home==null?0:Math.max(0,Math.floor((sy(ALLB[1])-24)*q));
+ const right=home==null?cv.width:Math.min(cv.width,Math.ceil((sx(ALLB[2])+24)*q));
+ const bottom=home==null?cv.height:Math.min(cv.height,Math.ceil((sy(ALLB[3])+24)*q));
+ const w=right-left,h=bottom-top;
+ if(w<=0||h<=0)return;
+ dest.width=w;dest.height=h+Math.round(42*q);
+ const pen=dest.getContext('2d');
+ map.classList.add('printing');
+ try{
+  paint();
+  pen.drawImage(cv,left,top,w,h,0,0,w,h);
+  pen.setTransform(q,0,0,q,0,h);
+  pen.fillStyle='#fff';pen.fillRect(0,0,w/q,42);
+  pen.fillStyle='#1b1f1a';pen.font='600 15px system-ui';
+  pen.fillText($('scl').textContent,4,20);
+  pen.fillRect(4,26,parseFloat($('scb').style.width),4);
+  pen.textAlign='right';pen.fillText('N ↑',w/q-4,26);
+  $('printDates').textContent='Photo · '+SHORT(photo);
+  $('printEstimates').innerHTML=yr==='dec'&&!hid?
+   '<h2>Estimated Pines</h2><p>Live, all six tracts<br><b>'+est(al.est)+'</b></p>'+
+   '<p>Standing dead, Tracts 2 to 4<br><b>'+est(al.est_dead)+'</b></p>':'';
+ }finally{draw()}
+}
+addEventListener('beforeprint',printMap);
+addEventListener('afterprint',()=>{
+ map.classList.remove('printing');
+ $('paper').width=0;
+ resized();draw();
+});
 // ---- a link can open the map at a view: #hardwood=1, #spot=5, #tract=3, #photo=jan, #shade=den
 (function(){const q=new URLSearchParams(location.hash.slice(1)),sh=q.get('shade'),hw=q.has('hardwood'),ph=q.get('photo'),tr=q.has('tract')?+q.get('tract')-1:-1,sp=+q.get('spot'),cn=q.get('canopy');
  const oq=q.get('overlay');if(oq&&HAS(oq))ov=oq;if(oq&&!ph)refresh();

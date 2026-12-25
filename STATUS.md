@@ -1,5 +1,6 @@
 # Status
 
+- 2026-12-24: The Tree Farm Analysis map words its before-and-after pine rings from the ring files, and a date without rings no longer stops the Layers tab.  See [the rollout note](docs/rollouts/2026-12-24-farm-ring-wording.md).
 - 2026-12-24: The Tree Farm Analysis map has an April 2021 photo of all six tracts with pine totals for Tracts 2 to 4, and pine rings on the January 2009 photo.  See [the rollout note](docs/rollouts/2026-12-24-farm-april-2021.md).
 - 2026-12-24: The Tree Farm Analysis map has its December 2026 dead pines marked again on the new photo, with new clusters.  See [the rollout note](docs/rollouts/2026-12-24-farm-dead-pines.md).
 - 2026-12-24: The Tree Farm Analysis map shows five culverts under the well road, and its water model runs with them open.  See [the rollout note](docs/rollouts/2026-12-24-farm-culverts.md).

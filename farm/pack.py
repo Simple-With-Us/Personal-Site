@@ -28,7 +28,15 @@ def rings():
         for tr, v in f['pine'].items():
             if not isinstance(v, list) or len(v) % 2 or any(not isinstance(x, (int, float)) or isinstance(x, bool) or not math.isfinite(x) for x in v):
                 raise SystemExit(f'carried/{d}.json tract {tr}: pine coordinates must be complete finite (x, y) pairs')
-    return {d: {'k': f['kind'], 'n': [[int(t), len(v) // 2] for t, v in f['pine'].items()]} for d, f in files.items()}
+        if f['kind'] not in ('back', 'both', 'live'): raise SystemExit(f'carried/{d}.json: "kind" must be back, both or live')
+        # the page words a 'both' date from these, so every tract with rings needs its two photos named, once
+        seen, name = f.get('seen', []), lambda v: isinstance(v, str) and bool(v.strip())
+        if f['kind'] == 'both' or seen:
+            if not isinstance(seen, list) or any(not isinstance(q, dict) or not isinstance(q.get('tracts'), list) or not name(q.get('before')) or not name(q.get('after')) or not isinstance(q.get('crown', False), bool) for q in seen):
+                raise SystemExit(f'carried/{d}.json: "seen" must list tracts, before, after and, where only a live crown was seen after, crown')
+            if sorted(str(t) for q in seen for t in q['tracts']) != sorted(f['pine']):
+                raise SystemExit(f'carried/{d}.json: "seen" must name each tract with rings once')
+    return {d: {'k': f['kind'], 'n': [[int(t), len(v) // 2] for t, v in f['pine'].items()], **({'s': [{'t': [int(t) for t in q['tracts']], 'b': q['before'], 'a': q['after'], 'c': int(q.get('crown', False))} for q in f['seen']]} if f['kind'] == 'both' else {})} for d, f in files.items()}
 
 
 def canopy(order):

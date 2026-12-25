@@ -1,11 +1,11 @@
-"""Pack data/ into farm-data.js, the one file the page loads, and copy the older areas to areas/ and the older tree dots to dots/, and the survival dots beside it (survival.json and survival-2019.json), and the pine rings to carried/.
+"""Pack data/ into farm-data.js, the one file the page loads, and copy the older areas to areas/ and the older tree dots to dots/, and the survival dots beside it (survival.json and survival-2019.json), the canopy height around each dot (tree-heights.json), and the pine rings to carried/.
 
     python3 pack.py OUT_FOLDER [PHOTOS.json]
 
 OUT_FOLDER also gains exports/, the download tables of this same packed data with a manifest that names the build of the page's data.  pack.py writes the build into the data;  farm/tools/exports.py writes the tables.
     python3 pack.py --selftest
 
-The photos are kept outside this repository.  Without PHOTOS.json the map still works, with no December 2026, February 2026 or January 2022 photo behind it.   The canopy height pictures (heights/) stay on the server beside the photos too, so nothing copies them.  --selftest checks the cluster check on made-up dots and reads no data.
+The photos are kept outside this repository.  Without PHOTOS.json the map still works, with no December 2026, February 2026 or January 2022 photo behind it.   The canopy height pictures (heights/) and the land around the map's edge (photos/wide/) stay on the server beside the photos too, so nothing copies them.  --selftest checks the cluster check on made-up dots and reads no data.
 """
 import base64, csv, json, math, pathlib, re, shutil, struct, sys
 
@@ -268,6 +268,28 @@ def canopy(order, tract_acres):
     return {'e': edges, 'c': cols, 'd': out}
 
 
+def wider(order):
+    """The land around the map's edge:  how far each photo of its own reaches past it (meters west, east, north, south), and which photo a date borrows where it has none.  The pictures stay on the server."""
+    w = load('wider-photos.json')
+    own, near = w.get('own'), w.get('near')
+    if not isinstance(own, dict) or not isinstance(near, dict): raise SystemExit('wider-photos.json: "own" and "near" must be lists by date')
+    for k, m in own.items():
+        if k not in order or not isinstance(m, list) or len(m) != 4 or any(not isinstance(v, int) or isinstance(v, bool) or not 0 < v <= 1000 for v in m):
+            raise SystemExit(f'wider-photos.json own {k}: a photo date needs four whole numbers of meters, 1 to 1000')
+    for k, v in near.items():
+        if k not in order or v not in own or k == v: raise SystemExit(f'wider-photos.json near {k}: must name another date that has its own')
+    return {'own': own, 'near': near}
+
+
+def tree_heights(count, dates):
+    """The canopy height around each dot, one byte per dot in id order:  feet divided by 5, 0 where there is no reading.  Checked here and copied as it is."""
+    h = load('tree-heights.json')
+    feet = base64.b64decode(h.get('feet5', ''), validate=True)
+    if len(feet) != count: raise SystemExit(f'tree-heights.json: {len(feet)} heights for {count} dots')
+    if max(feet) > 40: raise SystemExit('tree-heights.json: a height over 200 ft')
+    if h.get('date') not in dates: raise SystemExit('tree-heights.json: "date" must be a date of canopy.json')
+
+
 def pack(photos=()):
     m, a = load('map.json'), load('map.json')['frame']['latlon']
     trees = sorted(({**r, 'tract': i, 'id': int(r['id'])} for i, n in enumerate(FILES) for r in rows(f'trees/{n}.csv')), key=lambda r: r['id'])
@@ -284,6 +306,8 @@ def pack(photos=()):
     spots = [{'n': c['number'], 'd': c['likely'] + c['possible_inside'], 'j': c['read_jan2022'], 'l': c['live_within_50ft'], 'a': c['acres'], 't': c['tract'], 'x': c['x'], 'y': c['y'],
               'la': round(a[0] + a[1] * c['x'] + a[2] * c['y'], 6), 'lo': round(a[3] + a[4] * c['x'] + a[5] * c['y'], 6),
               'r': c['outline'], 'w': c['not_green_jan2022'], 'q': c['may_hold_hardwoods'], 'k': c['likely']} for c in cl]
+    high = canopy(m['order'], [t.get('ac') for t in m['figures']['tracts']])
+    tree_heights(len(trees), high['d'] if high else ())
     return {
         'x': b16([tenth(r['x']) for r in trees]), 'y': b16([tenth(r['y']) for r in trees]), 'r': b8([tenth(r['radius']) for r in trees]),
         'k': b8([KIND.index(r['kind']) for r in trees]), 't': b8([r['tract'] for r in trees]), 's': b16([int(r['cluster'] or 0) for r in trees]),
@@ -292,7 +316,7 @@ def pack(photos=()):
         'tracts': [{'n': t['name'], 'x': t['x'], 'y': t['y'], 'r': t['outline']} for t in load('tracts.json')], 'spots': spots,
         'cells': {'x': b16([int(r['x']) for r in sq]), 'y': b16([int(r['y']) for r in sq]), 'l': b8([int(r['live']) for r in sq]), 'size': m['frame']['square']},
         'hw': {**m['hardwood'], 'd': base64.b64encode((HERE / 'hardwood.png').read_bytes()).decode()},
-        'old': m['older_photos'], 'sharp': m['sharper_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'sv2': m['survival_2019'], 'car': rings(), 'fb': load('feb-blur-green.json'), 'canopy': canopy(m['order'], [t.get('ac') for t in m['figures']['tracts']]),
+        'old': m['older_photos'], 'sharp': m['sharper_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'sv2': m['survival_2019'], 'car': rings(), 'fb': load('feb-blur-green.json'), 'canopy': high, 'wide': wider(m['order']),
     }
 
 
@@ -308,7 +332,7 @@ def stage(out, photos=()):
     (out / 'farm-data.js').write_text('window.FARM_DATA=' + json.dumps(p, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
     exports.write(out, p)
     for p_ in (HERE / 'older').glob('*.png'): shutil.copy(p_, out / 'areas' / p_.name)
-    for n in ('survival.json', 'survival-2019.json'): shutil.copy(HERE / n, out / n)
+    for n in ('survival.json', 'survival-2019.json', 'tree-heights.json'): shutil.copy(HERE / n, out / n)
     (out / 'dots').mkdir(exist_ok=True)
     for p_ in (HERE / 'dots').glob('*.json'): shutil.copy(p_, out / 'dots' / p_.name)
     (out / 'carried').mkdir(exist_ok=True)

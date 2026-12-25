@@ -2,7 +2,7 @@
 
 Selecting a point keeps the date controls reachable on short screens.  The card scrolls in the space below them.  The map leaves enough room to find the cluster number even on a narrow phone.  More Details still opens the full record.
 
-The map keeps one Retry Photo button.  During a measurement on a phone it appears with the ruler, and when Layers would cover it, it appears in the drawer.  Pressing it leaves the measurement or the drawer open and returns keyboard focus to a visible control there.  Loading a comparison while a point is selected uses the date bar on an upright phone.  On desktop the Layers heading shows loading progress while that drawer is open.
+The map keeps one Retry Photo button.  During a measurement on a phone it appears with the ruler, and when Layers would cover it, it appears in the drawer.  Pressing it leaves the measurement or the drawer open and returns keyboard focus to a visible control there.  Loading a comparison while a point is selected uses the date bar on an upright phone.  On desktop the Layers heading shows loading progress while that drawer is open.  Either cue stays until the photo arrives, even if another message appears or a point is opened meanwhile.
 
 When a desktop map is too narrow for Layers and the ruler side by side, the open panel includes the measurement.  Short drawers use a Layer Section menu with the same five destinations.  On the narrowest sideways screens a photo error temporarily replaces the two zoom buttons to leave room for the list.  Retry Photo returns focus to Close when Layers stays open.
 

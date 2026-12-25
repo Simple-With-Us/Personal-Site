@@ -1,0 +1,180 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const colors: Record<string, string> = { jan: "#b06032", dec: "#297645", feb: "#395599" };
+
+async function prepare(page: Page) {
+  const fixtures = Object.keys(colors).map(id => ({
+    id, name: id, overview: { src: "photos/" + id + ".webp", w: 2016, h: 1880 }, tiles: [],
+  }));
+  const requests: string[] = [];
+  await page.route("**/farm-data.js", async route => {
+    const response = await route.fetch();
+    const body = await response.text() + "\nwindow.FARM_DATA.photos=" +
+      JSON.stringify(fixtures) + ";window.FARM_DATA.sharp={};";
+    await route.fulfill({ response, body });
+  });
+  const image = await page.evaluate(colors => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 32;
+    const ctx = canvas.getContext("2d")!;
+    return Object.fromEntries(Object.entries(colors).map(([id,color]) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(0,0,32,32);
+      return [id,canvas.toDataURL("image/png").split(",")[1]];
+    }));
+  }, colors);
+  await page.route("**/photos/**", async route => {
+    const id = route.request().url().split("/").pop()!.split(".")[0];
+    requests.push(id);
+    if (!image[id]) return route.abort();
+    await route.fulfill({ contentType:"image/png", body:Buffer.from(image[id], "base64") });
+  });
+  await page.goto("/");
+  await page.locator("#t-lay").click();
+  return requests;
+}
+
+async function pair(page: Page) {
+  return page.locator("#cmpMap").evaluate((cv:HTMLCanvasElement) => {
+    const context = cv.getContext("2d")!;
+    const offset = Math.min(cv.width,cv.height)*0.12;
+    return [-offset,offset].map(x =>
+      Array.from(context.getImageData(cv.width/2+x,cv.height/2,1,1).data.slice(0,3)));
+  });
+}
+
+test("comparison aligns the same ground, swaps sides and leaves map choices alone", async ({page}) => {
+  const requests = await prepare(page);
+  await expect(page.locator("#c")).not.toHaveAttribute("aria-busy","true");
+  expect(requests).toEqual(["dec"]);
+  const camera = () => page.evaluate(() => globalThis.eval("[photo,ov,s,ox,oy,location.hash]"));
+  const before = await camera();
+  const open = page.getByRole("button",{name:"Compare Photos"});
+  await open.click();
+  const dialog = page.getByRole("dialog",{name:"Compare Photos"});
+  await expect(dialog).toBeVisible();
+  const divider = page.getByRole("slider",{name:"Photo Divider"});
+  await expect(divider).toBeFocused();
+  const jan = [176,96,50], dec = [41,118,69];
+  await expect.poll(() => pair(page)).toEqual([jan,dec]);
+  await page.locator("#cmpIn").click();
+  await page.locator("#cmpMap").press("ArrowLeft");
+  await page.locator("#cmpSwap").click();
+  await expect.poll(() => pair(page)).toEqual([dec,jan]);
+  await divider.press("Home");
+  await expect.poll(() => pair(page)).toEqual([jan,jan]);
+  await divider.press("End");
+  await expect.poll(() => pair(page)).toEqual([dec,dec]);
+  await page.locator("#cmpRight").selectOption("dec");
+  await expect(page.locator("#cmpLeft")).toHaveValue("jan");
+  await page.locator("#cmpFit").click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(open).toBeFocused();
+  expect(await camera()).toEqual(before);
+  await expect(page.locator("#cmpMap")).toHaveAttribute("width","0");
+});
+
+test("dragging the line away from the handle moves only the divider", async ({page}) => {
+  await prepare(page);
+  await page.locator("#comparePhotos").click();
+  const divider = page.locator("#cmpSlide");
+  await expect.poll(() => pair(page)).toEqual([[176,96,50],[41,118,69]]);
+  const box = await page.locator("#cmpMap").boundingBox();
+  if (!box) throw new Error("Missing photo comparison");
+  // Grab the line a quarter of the way down, well above the drag handle.
+  const y = box.y + box.height * .25;
+  await page.mouse.move(box.x + box.width / 2,y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * .78,y,{steps:5});
+  await page.mouse.up();
+  await expect(divider).toHaveValue("78");
+  await expect.poll(() => pair(page)).toEqual([[176,96,50],[176,96,50]]);
+  await divider.press("Home");
+  await expect.poll(() => pair(page)).toEqual([[41,118,69],[41,118,69]]);
+});
+
+test("Back dismisses a comparison and restores the earlier photo", async ({page}) => {
+  await prepare(page);
+  await page.locator('#ph [data-s="photo"]').selectOption("feb");
+  await expect(page).toHaveURL(/photo=feb/);
+  await page.locator("#comparePhotos").click();
+  await expect(page.locator("#compare")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#compare")).toBeHidden();
+  await expect(page.locator('#ph [data-s="photo"]')).toHaveValue("dec");
+  await expect(page.locator("#cmpMap")).toHaveAttribute("width","0");
+});
+
+test("comparison never substitutes the other date when a photo fails", async ({page}) => {
+  await prepare(page);
+  let failed = false;
+  await page.route("**/photos/jan.webp", route => {
+    if (failed) return route.fallback();
+    failed = true;
+    return route.abort();
+  });
+  await page.locator("#comparePhotos").click();
+  const retry = page.getByRole("button",{name:/Left photo missing/});
+  await expect(retry).toBeVisible();
+  await expect.poll(() => pair(page)).toEqual([[32,38,31],[41,118,69]]);
+  await retry.click();
+  await expect.poll(() => pair(page)).toEqual([[176,96,50],[41,118,69]]);
+  await expect(retry).toBeHidden();
+  await page.locator("#cmpRight").selectOption("feb");
+  await expect.poll(() => pair(page)).toEqual([[176,96,50],[57,85,153]]);
+  await page.locator("#cmpClose").click();
+  await expect(page.locator("#compare")).toBeHidden();
+  await expect(page.locator("#retryPhoto")).toBeHidden();
+});
+
+test("changing a comparison date cancels a late overview and closing releases its images", async ({page}) => {
+  await prepare(page);
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  let started!: () => void;
+  const arrived = new Promise<void>(resolve => { started = resolve; });
+  await page.route("**/photos/jan.webp", async route => {
+    started();
+    await gate;
+    await route.abort();
+  });
+  const button = page.locator("#comparePhotos");
+  await button.click();
+  await arrived;
+  await expect(page.locator("#cmpWarnings")).toContainText("Loading left");
+  await page.locator("#cmpLeft").selectOption("feb");
+  release();
+  await expect.poll(() => pair(page)).toEqual([[57,85,153],[41,118,69]]);
+  await expect(page.locator("#cmpWarnings")).toBeEmpty();
+  await page.locator("#cmpClose").click();
+  await expect(page.locator("#cmpMap")).toHaveAttribute("height","0");
+  await expect(page.locator("#retryPhoto")).toBeHidden();
+});
+
+test("comparison dates fit in short landscape layouts and the slider moves with the pointer", async ({page}) => {
+  await prepare(page);
+  await page.locator("#comparePhotos").click();
+  for (const [width,height] of [[320,240],[480,256],[667,375],[390,844],[1375,820]]) {
+    await page.setViewportSize({width,height});
+    await expect.poll(() => page.locator("#compare").evaluate(dialog => {
+      const bad = Array.from(dialog.querySelectorAll("label,button,input,select")).filter(e => {
+        const bounds = e.getBoundingClientRect();
+        const hit = document.elementFromPoint(bounds.left+bounds.width/2,bounds.top+bounds.height/2);
+        return bounds.width < 44 || bounds.height < 44 || !e.contains(hit) ||
+          (e.matches("label") && (e.scrollWidth>e.clientWidth+1 || e.scrollHeight>e.clientHeight+1));
+      });
+      return [dialog.scrollWidth-dialog.clientWidth, dialog.scrollHeight-dialog.clientHeight, ...bad.map(e => e.id)];
+    })).toEqual([0,0]);
+    const divider = page.locator("#cmpSlide");
+    await divider.press("Home");
+    const box = await divider.boundingBox();
+    if (!box) throw new Error("Missing divider");
+    await page.mouse.move(box.x+22,box.y+box.height/2);
+    await page.mouse.down();
+    await page.mouse.move(box.x+box.width*.76,box.y+box.height/2,{steps:5});
+    await page.mouse.up();
+    await expect.poll(() => divider.evaluate((e:HTMLInputElement) => e.valueAsNumber)).toBeGreaterThan(70);
+    await expect.poll(() => pair(page)).toEqual([[176,96,50],[176,96,50]]);
+  }
+});

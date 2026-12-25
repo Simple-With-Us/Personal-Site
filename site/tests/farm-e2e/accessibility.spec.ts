@@ -9,6 +9,34 @@ async function reachable(control: Locator, minimum = 0) {
   }, minimum)).toBe(true);
 }
 
+test("the Layer Section menu keeps the section that was picked", async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto("/");
+  await expect(page.locator("#c")).not.toHaveAttribute("aria-busy", "true");
+  await page.locator("#zl").press("Enter");
+  const menu = page.getByRole("combobox", { name: "Layer Section" });
+  await expect(menu).toBeVisible();
+  const frames = () => page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise<void>(done => requestAnimationFrame(() => done()));
+  });
+  const overlays = await page.getByRole("combobox", { name: "overlay date", exact: true })
+    .locator("option").evaluateAll(all => all.map(o => (o as HTMLOptionElement).value));
+  const sections = await menu.locator("option").evaluateAll(all => all.map(o => (o as HTMLOptionElement).value));
+  expect(sections).toHaveLength(5);
+  for (const date of overlays) {
+    await page.evaluate(date => globalThis.eval("setOverlayDate")(date), date);
+    for (const section of sections) {
+      await menu.selectOption(section);
+      await frames();
+      await expect(menu, `${section} on overlay ${date || "none"}`).toHaveValue(section);
+      await expect(page.locator(`#tp [data-go=${section}]`)).toHaveAttribute("aria-current", "true");
+    }
+  }
+  // Scrolling by hand still moves the menu along.
+  await page.locator("#tp .ovs").evaluate(list => { list.scrollTop = 0; });
+  await expect(menu).toHaveValue(sections[0]);
+});
+
 test("long summary figures fit the phone without shrinking the map controls", async ({ page }, info) => {
   // The phone summary and map share the full page width.
   test.skip(info.project.name === "desktop", "Stacked phone panels");

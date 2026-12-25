@@ -25,6 +25,7 @@ async function expectClearClusterNumber(page: Page) {
 
 for (const [width, height] of [[320, 480], [480, 270], [568, 320], [667, 375]]) {
   test(`a point card leaves the date controls reachable at ${width} × ${height}`, async ({ page }, info) => {
+    // Each case sets its own window size, so one touch project covers them all.
     test.skip(info.project.name !== "phone-320", "Run the short-size matrix once with touch enabled");
     await page.setViewportSize({ width, height });
     await page.goto("/");

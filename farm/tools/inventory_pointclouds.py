@@ -5,8 +5,10 @@ Walks ROOT, groups files into "projects" by folder structure and file name
 (case-insensitive, tolerant matching), and reports per project:
 
 * Point clouds (LAS/LAZ via laspy, PLY via a header peek): version, point
-  format id, point count, scale/offset, CRS (EPSG or WKT summary), bounds,
-  RGB presence, return counts, classification histogram from a sample,
+  format id, point count, scale/offset in file units and in metres where the
+  file says what they are, CRS (EPSG or WKT summary), the ground and height
+  units with where each came from (stated, looked up, assumed or unknown),
+  bounds, RGB presence, return counts, classification histogram from a sample,
   GPS time min/max, derived flight date(s) from GPS time, points per m^2
   over the bounding box, file size.  Keeps a uniform reservoir sample of N
   points (default 200,000).  Every point is read once, but never more than
@@ -16,13 +18,27 @@ Walks ROOT, groups files into "projects" by folder structure and file name
   GSD in centimeters and inches, CRS, bounds, nodata, and decimated
   statistics (min/max/mean/std and 1/5/50/95/99 percentiles) that stay small
   in memory.  With rasterio missing, a tifffile fallback reports shape,
-  dtype and pixel scale only and says so.
+  dtype and pixel scale only and says so.  Ground resolution is in centimetres
+  only where the ground unit is known.
 * JPEG photo folders (via Pillow): count, total size, camera model, min and
   max EXIF DateTimeOriginal.
 * DSM/DTM pairs per project: a decimated canopy height model (DSM minus
   DTM) on the shared grid, resampling the finer grid onto the coarser one
   with rasterio when needed; reports CHM percentiles, share of cells below
-  -0.3 m (pits), share above 0.5 m, and covered area in hectares.
+  -0.3 m (pits), share above 0.5 m, and covered area in hectares.  Heights
+  are changed to metres by each file's own unit first, and two rasters are
+  one grid only when they agree to a small share of a pixel.  Where no unit
+  is stated the model is given in file units and no metres are claimed.
+  Each DSM takes the one DTM that fits it best (the same date in the file
+  name, then the same name apart from the dsm and dtm words, then the larger
+  share of the DSM's ground), so file order never decides; DTMs passed over
+  or level with the chosen one are listed under dsm_dtm_unpaired with a reason.
+  A DTM sharing less than 5% of the DSM's ground is not paired.  Up to 95%,
+  the pair's shared_ground_share says how much of the DSM its model covers
+  and the project's hectares are the DSM's own valid ground, not that part.
+  A DSM and DTM that cannot be compared, or a DSM with no model, are named
+  with the reason under dsm_dtm_unpaired, in errors and in the table's Notes
+  column; a raster stored bottom row first gets its smaller bounds first.
 
 Outputs OUTDIR/inventory.json (full detail), OUTDIR/inventory.md (one table
 row per project) and a short console summary.  Dates are printed as plain
@@ -35,6 +51,15 @@ Dependencies (PyPI; only numpy is required, the rest degrade gracefully):
     rasterio   GeoTIFF metadata, decimated statistics, DSM/DTM resampling
     tifffile   minimal GeoTIFF fallback when rasterio is unavailable
     pillow     JPEG EXIF (camera model, DateTimeOriginal)
+    pyproj     units of a coordinate system, and of one named only by EPSG code
+
+Units: scale, offset, pixel size and bounds are reported in the file's own
+units.  Beside them, "units" says what that unit is for the ground and for
+height and where that was found: stated in the file, looked up from an EPSG
+code, assumed (a file that states no vertical system is taken to measure
+height in its ground unit) or unknown.  scale_m, offset_m, pixel_size_m,
+points per m2 and hectares are filled only where the unit is known.  A file
+with no coordinate system reports none of them.
 
 Run from the folder that holds this file, with a Python 3.12 venv at ./venv
 (from a repository checkout the file is farm/tools/inventory_pointclouds.py):
@@ -56,9 +81,22 @@ All coordinates used in code, test data and docs are obviously synthetic
 round numbers in a projected CRS (e.g. easting 250000, northing 3500000);
 no real place names appear.  Nothing here talks to external services.
 
-GPS time assumption: adjusted standard GPS time (seconds since
-1980-01-06 00:00:00 GPS week epoch), converted to UTC with a fixed
-GPS-UTC leap-second offset of 18 s (valid since 2017-01-01).
+GPS time: each cloud's valid times decide how they are read.  Standard GPS
+time (seconds since 1980-01-06 00:00:00) is converted to UTC with a fixed
+GPS-UTC leap-second offset of 18 s (valid since 2017-01-01).  Times all
+above 1,000,000,000 are standard GPS time, not shifted, and their note says
+that Unix time would put the flight ten years earlier; times at or below
+it, not all inside one week, are adjusted standard GPS time as the LAS
+standard says, and 1,000,000,000 s is added first, so a negative time is a
+flight before 2011-09-14 and not a missing one.  Valid GPS times of which
+at least 99% lie inside the first week are GPS week time: they name no week,
+so the date is unknown and the report says so, and it says how many times
+lay outside the week.  The header's GPS time bit is used only
+where the times leave the reading open, and a disagreement is noted.  Times
+above and below 1,000,000,000 in one cloud give no date, nor does a date
+more than one day later than today.  Dates from GPS time are UTC; a photo
+date is the camera's clock, so a GPS date one day from a photo date is
+shown by the photo date and kept in the JSON as UTC.
 """
 
 from __future__ import annotations
@@ -72,6 +110,7 @@ import re
 import shutil
 import struct
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -116,6 +155,11 @@ pyproj = _try_import("pyproj")
 
 GPS_EPOCH = dt.datetime(1980, 1, 6, 0, 0, 0)
 GPS_MINUS_UTC_S = 18  # leap seconds since 2017-01-01; stated in every output
+GPS_WEEK_SECONDS = 604_800  # valid GPS times all inside one week are week time, which names no week
+GPS_SHIFT_S = 1_000_000_000  # adjusted standard GPS time, what the LAS standard says bit 0 = 1 names, is this far below standard GPS time
+GPS_WEEK_SHARE_PER_CENT = 99  # this share of the valid times inside the first GPS week is week time, stray times and the header's bit notwithstanding
+GPS_NEGATIVE_SHARE_PER_CENT = 1  # negative times, this share of the valid times or more, leave a cloud undecided when the header's bit says week time
+GPS_DATE_GRACE_DAYS = 1  # a date at most this far past today may be a flight in progress; one later is no flight date
 
 POINT_EXTS = {".las", ".laz", ".ply"}
 RASTER_EXTS = {".tif", ".tiff"}
@@ -125,6 +169,8 @@ DEFAULT_SAMPLE = 200_000
 MAX_SAMPLE = 5_000_000  # memory bound: ~5M points * ~50 B ≈ 250 MB
 STATS_TARGET_CELLS = 1_000_000  # decimated raster read cap (per band)
 CHM_TARGET_CELLS = 262_144  # 512x512 working grid for the CHM
+MIN_SHARED_GROUND_SHARE = 0.05  # a DTM sharing less of the DSM's ground than this is not paired with it
+FULL_SHARED_GROUND_SHARE = 0.95  # from this share on, a pair's own area may stand for the project's
 
 MAPPER_SUBDIRS = {"1_data", "1_initial", "2_densification", "3_dsm_mosaic", "4_indices"}
 ODM_SUBDIRS = {"odm_filterpoints", "odm_meshing", "odm_texturing", "odm_orthophoto",
@@ -147,7 +193,8 @@ ASPRS_CLASS_NAMES = {
 
 
 def gps_seconds_to_utc(t: float) -> dt.datetime:
-    """Adjusted standard GPS time -> UTC datetime (fixed 18 s offset)."""
+    """Standard GPS time (seconds since 1980-01-06, the billion taken off already)
+    -> UTC datetime (fixed 18 s offset)."""
     return GPS_EPOCH + dt.timedelta(seconds=float(t) - GPS_MINUS_UTC_S)
 
 
@@ -157,6 +204,15 @@ def rnd(x: Any) -> Any:
         return int(x)
     try:
         return round(float(x), 6)
+    except (TypeError, ValueError):
+        return x
+
+
+def rnd_fine(x: Any) -> Any:
+    """Round a converted size to twelve significant digits: a millimetre scale
+    kept to six decimal places would lose its own fourth digit."""
+    try:
+        return float("%.12g" % float(x))
     except (TypeError, ValueError):
         return x
 
@@ -316,11 +372,11 @@ class Reservoir:
 
 
 def wkt_summary(wkt: str, source: str) -> dict[str, Any]:
-    m = re.search(r'ID\s*\[\s*"EPSG"\s*,\s*"?(\d+)', wkt) or re.search(
-        r'AUTHORITY\s*\[\s*"EPSG"\s*,\s*"(\d+)"', wkt
-    )
-    if m:
-        return {"epsg": int(m.group(1)), "source": source}
+    definitions = wkt_definitions(wkt)
+    if definitions:
+        epsg = clause_epsg(definitions[0])
+        if epsg:
+            return {"epsg": epsg, "source": source}
     short = wkt[:160] + ("..." if len(wkt) > 160 else "")
     return {"wkt": short, "source": source}
 
@@ -336,9 +392,35 @@ def _keyed_crs(found: dict[int, int]) -> dict[str, Any] | None:
     longitude code, so the projected key wins.
     """
     for key_id, kind in GEOTIFF_KEY_KINDS:
-        if found.get(key_id):
+        if found.get(key_id) and found[key_id] != 32767:
             return {"epsg": int(found[key_id]), "source": "GeoTIFF keys VLR (%s)" % kind}
     return None
+
+
+def geotiff_keys(raw: Any) -> dict[int, int]:
+    """{key id: value} of the short-value entries of a GeoTIFF keys record
+    (TIFF tag 34735), read by hand.  A key stored twice keeps its first value.
+
+    Returns {} for anything malformed, so a bad record costs the CRS only.
+    """
+    if callable(raw):
+        try:
+            raw = raw()
+        except Exception:
+            return {}
+    if not isinstance(raw, (bytes, bytearray)):
+        return {}
+    raw = bytes(raw)
+    try:
+        found: dict[int, int] = {}
+        n_keys = min(int.from_bytes(raw[6:8], "little"), max(0, (len(raw) - 8) // 8))
+        for i in range(n_keys):
+            key_id, loc, _cnt, value = struct.unpack_from("<HHHH", raw, 8 + 8 * i)
+            if loc == 0 and value:
+                found.setdefault(key_id, value)
+    except (struct.error, ValueError, IndexError):
+        return {}
+    return found
 
 
 def geotiff_keys_crs(raw: Any) -> dict[str, Any] | None:
@@ -346,29 +428,436 @@ def geotiff_keys_crs(raw: Any) -> dict[str, Any] | None:
 
     Returns None for anything malformed, so a bad record costs the CRS only.
     """
-    if callable(raw):
-        try:
-            raw = raw()
-        except Exception:
-            return None
-    if not isinstance(raw, (bytes, bytearray)):
-        return None
-    raw = bytes(raw)
+    return _keyed_crs(geotiff_keys(raw))
+
+
+def geotiff_keys_of_file(path: Path) -> dict[int, int]:
+    """The GeoTIFF keys of a TIFF's first page, read with tifffile; {} without it."""
+    if tifffile is None:
+        return {}
     try:
-        found: dict[int, int] = {}
-        n_keys = min(int.from_bytes(raw[6:8], "little"), max(0, (len(raw) - 8) // 8))
-        for i in range(n_keys):
-            key_id, loc, _cnt, value = struct.unpack_from("<HHHH", raw, 8 + 8 * i)
-            if key_id in (3072, 2048) and loc == 0 and value:
-                found.setdefault(key_id, value)
-    except (struct.error, ValueError, IndexError):
+        with tifffile.TiffFile(str(path)) as tf:
+            tag = tf.pages[0].tags.get("GeoKeyDirectoryTag")
+            if tag is None:
+                return {}
+            vals = tuple(int(v) for v in tag.value)
+            return geotiff_keys(struct.pack("<%dH" % len(vals), *vals))
+    except Exception:
+        return {}
+
+
+# ---------------------------------------------------------------------------
+# Linear units: how many metres one file unit is, sideways and in height
+# ---------------------------------------------------------------------------
+# A unit record never guesses silently.  `kind` says where its number came from:
+#   "stated"     the file itself names the unit, by name and size or by unit code
+#   "looked up"  the file names a coordinate system by code and a lookup gave its unit
+#   "assumed"    the file states no vertical coordinate system, so heights are taken
+#                to be in the horizontal unit, the usual convention for drone outputs
+#   "unknown"    nothing says, and there is no convention to fall back on
+#   "angular"    the coordinate system is in degrees, so it holds no distances
+#   "conflict"   the file states a linear unit beside an EPSG code whose unit is
+#                another, so the file disagrees with itself and nothing says which is right
+#   "declared_unknown"  the file declares a unit or a system the tool cannot read, such
+#                as a unit code that is not in its table; `unit_code` names such a code
+# `to_m` is metres per file unit, or None when that is not known.
+
+UNKNOWN_UNIT: dict[str, Any] = {"name": None, "to_m": None, "source": "unknown", "kind": "unknown"}
+
+GEOTIFF_KEY_PROJECTED_UNIT = 3076  # ProjLinearUnitGeoKey
+GEOTIFF_KEY_VERTICAL_UNIT = 4099  # VerticalUnitsGeoKey
+GEOTIFF_KEY_VERTICAL_CRS = 4096  # VerticalCSTypeGeoKey
+GEOTIFF_KEY_VERTICAL_DATUM = 4098  # VerticalDatumGeoKey
+# EPSG unit codes a GeoTIFF keys record names for a linear unit.
+GEOTIFF_UNIT_CODES = {9001: ("metre", 1.0), 9002: ("foot", 0.3048), 9003: ("US survey foot", 0.30480060960121924)}
+GEOTIFF_KEY_USER_DEFINED = 32767  # a key value that names nothing of the tool's own
+UNIT_SAME_SHARE = 2e-7  # sizes this close are the same unit: real files round the US survey foot to 0.30480061
+ANGULAR_UNITS = {"degree", "degree (supplier to define representation)", "arc-degree", "arc-minute", "arc-second",
+                 "grad", "gon", "radian", "rad"}
+UNNAMED_UNITS = {"", "unnamed", "unknown", "unitless", "not applicable"}
+# Units named without a size (by GDAL or a unit code), lower case: metres per unit.
+UNIT_NAMES = {
+    "metre": 1.0, "meter": 1.0, "m": 1.0,
+    "foot": 0.3048, "feet": 0.3048, "ft": 0.3048, "international foot": 0.3048,
+    "us survey foot": 0.30480060960121924, "u.s. survey foot": 0.30480060960121924,
+    "us survey feet": 0.30480060960121924, "ftus": 0.30480060960121924,
+    "us-ft": 0.30480060960121924,
+    "kilometre": 1000.0, "kilometer": 1000.0, "centimetre": 0.01, "centimeter": 0.01,
+    "millimetre": 0.001, "millimeter": 0.001,
+}
+_WKT_TOKEN = re.compile(r'"(?:[^"]|"")*"|(?P<key>[A-Z][A-Z0-9_]*)\s*[\[(]|(?P<close>[\])])', re.I)
+_WKT_UNIT_CLAUSE = re.compile(r'^(?:LENGTHUNIT|ANGLEUNIT|UNIT)\s*[\[(]\s*"([^"]*)"\s*,\s*([-+0-9.eE]+)', re.I)
+_EPSG_IN_WKT = re.compile(r'^(?:AUTHORITY|ID)\s*[\[(]\s*"EPSG"\s*,\s*"?(\d+)', re.I)
+_VERTICAL_CLAUSES = {"VERT_CS", "VERTCS", "VERTCRS", "VERTICALCRS"}
+_COMPOUND_CLAUSES = {"COMPD_CS", "COMPOUNDCRS"}
+
+
+@dataclass
+class WktClause:
+    key: str
+    text: str
+    children: list[WktClause]
+
+
+def wkt_definitions(wkt: str) -> list[WktClause]:
+    """Keep structural children so base ellipsoid and parameter units stay separate."""
+    roots: list[WktClause] = []
+    stack: list[tuple[str, int, list[WktClause]]] = []
+    for token in _WKT_TOKEN.finditer(wkt):
+        key = token.group("key")
+        if key is not None:
+            stack.append((key.upper(), token.start(), []))
+        elif token.group("close"):
+            if not stack:
+                return []
+            name, start, children = stack.pop()
+            clause = WktClause(name, wkt[start:token.end()], children)
+            (stack[-1][2] if stack else roots).append(clause)
+    return roots if not stack else []
+
+
+def coordinate_parts(wkt: str) -> tuple[WktClause | None, WktClause | None]:
+    roots = wkt_definitions(wkt)
+    if len(roots) == 1 and roots[0].key in _COMPOUND_CLAUSES:
+        roots = roots[0].children
+    if len(roots) == 1 and roots[0].key == "BOUNDCRS":
+        source = next((node for node in roots[0].children if node.key == "SOURCECRS"), None)
+        if source is not None:
+            return coordinate_parts(source.children[0].text) if source.children else (None, None)
+    horizontal = next((node for node in roots if node.key not in _VERTICAL_CLAUSES | {"ID", "AUTHORITY"}), None)
+    vertical = next((node for node in roots if node.key in _VERTICAL_CLAUSES), None)
+    return horizontal, vertical
+
+
+def clause_epsg(clause: WktClause) -> int | None:
+    for child in clause.children:
+        found = _EPSG_IN_WKT.match(child.text)
+        if found:
+            return int(found.group(1))
+    return None
+
+
+def clause_unit(clause: WktClause, source: str, axis: int = 0) -> dict[str, Any] | None:
+    axes = [child for child in clause.children if child.key == "AXIS"]
+    children = (axes[axis].children if len(axes) > axis else []) + clause.children
+    for child in children:
+        unit = _WKT_UNIT_CLAUSE.match(child.text)
+        if not unit:
+            continue
+        name, factor = unit.groups()
+        if is_angular(name):
+            return unit_record(name, None, source + " axis unit (angular)", "angular")
+        try:
+            linear = linear_unit(name, float(factor))
+        except ValueError:
+            continue
+        if linear:
+            return unit_record(*linear, source + " axis unit", "stated")
+    return None
+
+
+def unit_record(name: Any, to_m: Any, source: str, kind: str) -> dict[str, Any]:
+    return {"name": name, "to_m": None if to_m is None else float(to_m), "source": source, "kind": kind}
+
+
+def is_angular(name: Any) -> bool:
+    return isinstance(name, str) and (name.strip().lower() in ANGULAR_UNITS or name.strip().lower().startswith("degree"))
+
+
+def linear_unit(name: Any, factor: Any) -> tuple[str, float] | None:
+    """(unit name, metres per unit) for a linear unit, or None when the unit is
+    angular, unnamed or has no size.  An angular unit's number is radians per
+    unit, so a degree must never pass for a length."""
+    if not isinstance(name, str) or not name.strip():
         return None
-    return _keyed_crs(found)
+    if isinstance(factor, bool) or not isinstance(factor, (int, float)) or not math.isfinite(factor) or factor <= 0:
+        return None
+    n = name.strip().lower()
+    if is_angular(name) or n in UNNAMED_UNITS:
+        return None
+    return name.strip(), float(factor)
+
+
+def _axis_unit(axis: Any) -> tuple[str, float] | None:
+    return linear_unit(getattr(axis, "unit_name", None), getattr(axis, "unit_conversion_factor", None))
+
+
+def units_from_pyproj_crs(crs: Any, source: str, kind: str = "stated") -> dict[str, dict[str, Any]] | None:
+    """Units of a pyproj CRS by its axes: the first horizontal axis and, when the
+    CRS has one, the vertical axis.  None when pyproj is missing or cannot read it."""
+    if pyproj is None or crs is None:
+        return None
+    try:
+        parts = list(crs.sub_crs_list) if crs.is_compound else [crs]
+        vertical = next((p for p in parts if getattr(p, "is_vertical", False)), None)
+        horizontal = next((p for p in parts if p is not vertical), None)
+        out: dict[str, dict[str, Any]] = {"horizontal": dict(UNKNOWN_UNIT), "vertical": dict(UNKNOWN_UNIT)}
+        if horizontal is not None:
+            axes = list(horizontal.axis_info)
+            got = _axis_unit(axes[0]) if axes else None
+            if got:
+                out["horizontal"] = unit_record(got[0], got[1], source + " (horizontal axis)", kind)
+            elif axes and str(getattr(axes[0], "unit_name", "")).strip().lower() in ANGULAR_UNITS:
+                out["horizontal"] = unit_record(axes[0].unit_name, None, source + " (angular axis)", "angular")
+            if not crs.is_compound and len(axes) >= 3:  # a three-dimensional CRS: its third axis is a height
+                got = _axis_unit(axes[2])
+                if got:
+                    out["vertical"] = unit_record(got[0], got[1], source + " (height axis)", kind)
+        if vertical is not None:
+            axes = list(vertical.axis_info)
+            got = _axis_unit(axes[0]) if axes else None
+            if got:
+                out["vertical"] = unit_record(got[0], got[1], source + " (vertical axis)", kind)
+        return out
+    except Exception:
+        return None
+
+
+def units_from_epsg(epsg: Any, source: str = "EPSG code looked up with pyproj") -> dict[str, dict[str, Any]] | None:
+    """Units of a coordinate system named only by an EPSG code.  Needs pyproj; a
+    code alone does not say whether it is metres or feet."""
+    if pyproj is None:
+        return None
+    try:
+        crs = pyproj.CRS.from_epsg(int(epsg))
+    except Exception:
+        return None
+    return units_from_pyproj_crs(crs, source, "looked up")
+
+
+def _units_from_wkt_by_pyproj(wkt: Any, source: str, kind: str) -> dict[str, dict[str, Any]] | None:
+    if pyproj is None or not isinstance(wkt, str) or not wkt.strip():
+        return None
+    try:
+        crs = pyproj.CRS.from_wkt(wkt)
+    except Exception:
+        return None
+    return units_from_pyproj_crs(crs, source, kind)
+
+
+def units_from_wkt_text(wkt: str, source: str = "WKT") -> dict[str, dict[str, Any]] | None:
+    """Read units from CRS axes, never from their ellipsoid or projection parameters."""
+    out = _units_from_wkt_by_pyproj(wkt, source, "stated") or {
+        "horizontal": dict(UNKNOWN_UNIT), "vertical": dict(UNKNOWN_UNIT),
+    }
+    horizontal, vertical = coordinate_parts(wkt)
+    for key, clause in (("horizontal", horizontal), ("vertical", vertical)):
+        if clause is None or out[key]["kind"] != "unknown":
+            continue
+        found = clause_unit(clause, source)
+        if found is None:
+            looked = units_from_epsg(clause_epsg(clause), source + " CRS authority")
+            found = looked[key] if looked else None
+        if found and found["kind"] != "unknown":
+            out[key] = found
+    for key, clause in (("horizontal", horizontal), ("vertical", vertical)):
+        if clause is not None:
+            out[key] = unit_beside_code(out[key], clause_epsg(clause), key)
+    if vertical is not None and out["vertical"]["kind"] == "unknown":
+        out["vertical"] = unit_record(None, None, source + " declares a vertical CRS", "declared_unknown")
+    return out
+
+
+def unit_beside_code(stated: dict[str, Any], code: Any, axis: str) -> dict[str, Any]:
+    """A stated linear unit checked against the unit of the EPSG code beside it.
+
+    A file that names a coordinate system by code and also states a linear unit
+    agrees with itself only when the code's unit is the stated one.  Where they
+    differ, a US survey foot against a metre or against an international foot,
+    nothing in the file says which is right, so the unit is unknown: the record
+    keeps what was stated and what the code says under `stated`, `epsg` and
+    `code_unit`.  Two sizes within UNIT_SAME_SHARE of each other are the same
+    unit: real files round the US survey foot, and it is two parts in a million
+    from the international foot.  Without pyproj, or for a code that cannot be
+    looked up, the code's unit is not known: the stated unit is kept, with
+    `epsg_unit_checked` False beside it.  A record that agrees, or has no code
+    or no stated unit, is given back as it came.
+    """
+    if not code or stated.get("kind") != "stated" or not stated.get("to_m"):
+        return stated
+    looked = units_from_epsg(code, "EPSG code looked up with pyproj")
+    code_unit = (looked or {}).get(axis) or {}
+    if not code_unit.get("to_m"):
+        return dict(stated, epsg=int(code), epsg_unit_checked=False)
+    if abs(code_unit["to_m"] - stated["to_m"]) <= UNIT_SAME_SHARE * code_unit["to_m"]:
+        return stated
+    return {"name": None, "to_m": None, "source": stated["source"], "kind": "conflict",
+            "stated": stated["name"], "epsg": int(code), "code_unit": code_unit["name"]}
+
+
+def unit_conflict_note(rel: str, units: dict[str, dict[str, Any]] | None) -> str | None:
+    """A plain note for a file whose units cannot be trusted, saying what that
+    leaves unknown: the heights alone, the ground alone, or both.  None when
+    the file's units are sound.  Two things are named: a stated unit that
+    contradicts the EPSG code beside it (the file, the code and both units), and
+    a unit code that is not in the tool's table."""
+    units = units or {}
+    at_odds = {axis: unit for axis, unit in units.items() if unit.get("kind") == "conflict"}
+    unreadable = {axis: unit for axis, unit in units.items() if unit.get("unit_code")}
+    if not at_odds and not unreadable:
+        return None
+    said: list[str] = []
+    if at_odds:
+        found = ["its %s unit is %s but its EPSG code %d is in %s" % (
+            "ground" if axis == "horizontal" else "height", unit["stated"], unit["epsg"], unit["code_unit"])
+            for axis, unit in at_odds.items()]
+        said.append("%s disagrees with itself: %s, %s" % (rel, " and ".join(found), _what_is_unknown(at_odds, units)))
+    if unreadable:
+        keyed = ["its %s unit as EPSG %d" % ("ground" if axis == "horizontal" else "height", unit["unit_code"])
+                 for axis, unit in unreadable.items()]
+        said.append("%s states %s, which %s not a unit this tool knows, so %s" % (
+            rel, " and ".join(keyed), "are" if len(keyed) > 1 else "is", _what_is_unknown(unreadable, units)))
+    return "; ".join(said)
+
+
+def _what_is_unknown(at_odds: dict[str, Any], units: dict[str, Any] | None) -> str:
+    """The close of a unit note: what the axes at odds leave unknown.  `units` is
+    the file's whole pair of records, so the other axis is asked whether its unit
+    is known on its own before anything is said not to be in doubt."""
+    ground = (units or {}).get("horizontal") or {}
+    heights = (units or {}).get("vertical") or {}
+    if len(at_odds) == 2:
+        return "both its units are unknown and nothing from it is given in metres"
+    if "horizontal" in at_odds:
+        # without a ground unit no area, density or ground resolution is metred
+        said = "its ground unit is unknown and no hectares, density or ground resolution from it are given in metres"
+        if heights.get("kind") in {"unknown", "assumed"}:
+            # the file states no vertical system, so its heights were to be in the ground unit
+            return said + "; its heights were to be in the ground unit, so they are not given in metres either"
+        return said
+    said = "its height unit is unknown and its heights are not given in metres"
+    if ground.get("to_m"):
+        return said + "; its ground unit is not in doubt"
+    if ground.get("kind") == "angular":
+        return said + "; its ground is in degrees, so nothing else from it is given in metres"
+    return said + "; its ground unit is unknown as well, so nothing from it is given in metres"
+
+
+def units_from_geotiff_keys(keys: dict[int, int], source: str = "GeoTIFF keys") -> dict[str, dict[str, Any]] | None:
+    """Units a GeoTIFF keys record names: unit codes outright, or a coordinate
+    system code that needs a lookup.  None when it names none.
+
+    A unit code that is there but not in the table is the file's own word all
+    the same: that unit is unknown, with `unit_code` for the note, and the
+    system code keyed beside it is not asked.  pyproj cannot say what such a
+    code is: it knows coordinate systems, whose codes share the numbers.  The
+    user-defined value and 0 are no unit statement and change nothing.
+    """
+    if not keys:
+        return None
+    out: dict[str, dict[str, Any]] = {"horizontal": dict(UNKNOWN_UNIT), "vertical": dict(UNKNOWN_UNIT)}
+    code = keys.get(GEOTIFF_KEY_PROJECTED_UNIT)
+    if code in GEOTIFF_UNIT_CODES:
+        name, to_m = GEOTIFF_UNIT_CODES[code]
+        out["horizontal"] = unit_record(name, to_m, "%s: ProjLinearUnitGeoKey %d" % (source, code), "stated")
+    code = keys.get(GEOTIFF_KEY_VERTICAL_UNIT)
+    if code in GEOTIFF_UNIT_CODES:
+        name, to_m = GEOTIFF_UNIT_CODES[code]
+        out["vertical"] = unit_record(name, to_m, "%s: VerticalUnitsGeoKey %d" % (source, code), "stated")
+    for axis, key_id, label in (("horizontal", GEOTIFF_KEY_PROJECTED_UNIT, "ProjLinearUnitGeoKey"),
+                                ("vertical", GEOTIFF_KEY_VERTICAL_UNIT, "VerticalUnitsGeoKey")):
+        code = keys.get(key_id)
+        if code and code != GEOTIFF_KEY_USER_DEFINED and code not in GEOTIFF_UNIT_CODES:
+            out[axis] = dict(unit_record(None, None, "%s: %s %d is not a unit this tool knows" % (source, label, code),
+                                         "declared_unknown"), unit_code=int(code))
+    for key_id, which, label in ((3072, "horizontal", "ProjectedCSTypeGeoKey"), (4096, "vertical", "VerticalCSTypeGeoKey"),
+                                 (2048, "horizontal", "GeographicTypeGeoKey")):
+        if out[which]["to_m"] is not None or "unit_code" in out[which] or not keys.get(key_id):
+            continue
+        looked = units_from_epsg(keys[key_id], "%s: %s %d looked up with pyproj" % (source, label, keys[key_id]))
+        if looked and (looked[which]["to_m"] or looked[which]["kind"] == "angular"):
+            out[which] = looked[which]
+    # A unit keyed outright is checked against the unit of the system keyed beside it.
+    for axis, key_id in (("horizontal", 3072), ("vertical", GEOTIFF_KEY_VERTICAL_CRS)):
+        if keys.get(key_id) and keys[key_id] != 32767:
+            out[axis] = unit_beside_code(out[axis], keys[key_id], axis)
+    if (keys.get(GEOTIFF_KEY_VERTICAL_CRS) or keys.get(GEOTIFF_KEY_VERTICAL_DATUM)
+            or keys.get(GEOTIFF_KEY_VERTICAL_UNIT)) and out["vertical"]["kind"] == "unknown":
+        out["vertical"] = unit_record(None, None, source + " declares a vertical CRS", "declared_unknown")
+    return out
+
+
+def with_height_convention(units: dict[str, dict[str, Any]] | None) -> dict[str, dict[str, Any]]:
+    """A complete pair of unit records.  A file that states no vertical coordinate
+    system gets its heights in the horizontal unit, and the record says that this
+    was assumed rather than stated."""
+    out: dict[str, dict[str, Any]] = {"horizontal": dict(UNKNOWN_UNIT), "vertical": dict(UNKNOWN_UNIT)}
+    for key in out:
+        got = (units or {}).get(key)
+        if got and (got.get("to_m") or got.get("kind") in {"angular", "declared_unknown", "conflict"}):
+            out[key] = dict(got)
+    horizontal = out["horizontal"]
+    if out["vertical"]["kind"] == "unknown" and horizontal["to_m"]:
+        out["vertical"] = {
+            "name": horizontal["name"], "to_m": horizontal["to_m"], "kind": "assumed",
+            "source": "assumed to be the horizontal unit: the file states no vertical coordinate system",
+        }
+    return out
+
+
+def horizontal_key(crs: Any) -> str | None:
+    """Comparable identity of the horizontal CRS, independent of elevation units."""
+    if crs is None:
+        return None
+    try:
+        horizontal, _ = coordinate_parts(crs.to_wkt())
+        if horizontal is not None:
+            epsg = clause_epsg(horizontal)
+            return f"EPSG:{epsg}" if epsg else horizontal.text
+    except Exception:
+        pass
+    return None
+
+
+def vertical_key(crs: Any, path: Path | None = None) -> str | None:
+    """Datum identity only. Equivalent feet/metre vertical CRSes share a datum."""
+    vertical = coordinate_parts(crs.to_wkt())[1] if crs is not None else None
+    if vertical is None and path is not None:
+        keys = geotiff_keys_of_file(path)
+        datum = keys.get(GEOTIFF_KEY_VERTICAL_DATUM)
+        if datum and datum != 32767:
+            return f"vertical datum EPSG:{datum}"
+        epsg = keys.get(GEOTIFF_KEY_VERTICAL_CRS)
+        if epsg and epsg != 32767:
+            try:
+                vertical = coordinate_parts(rasterio.crs.CRS.from_epsg(epsg).to_wkt())[1]
+            except Exception:
+                return f"vertical CRS EPSG:{epsg}"
+        elif epsg or datum:
+            return "unresolved user-defined vertical CRS"
+    if vertical is None:
+        horizontal = coordinate_parts(crs.to_wkt())[0] if crs is not None else None
+        if horizontal is None or sum(node.key == "AXIS" for node in horizontal.children) < 3:
+            return None
+        return "three-dimensional CRS: " + horizontal.text
+    for node in vertical.children:
+        if node.key not in {"VDATUM", "VERT_DATUM", "VERTICALDATUM", "VERTICALREFERENCEFRAME"}:
+            continue
+        epsg = clause_epsg(node)
+        if epsg:
+            return f"vertical datum EPSG:{epsg}"
+        name = re.search(r'"((?:[^"]|"")*)"', node.text)
+        if name:
+            return "vertical datum: " + re.sub(r"[\W_]+", "", name.group(1).lower())
+    return "vertical CRS: " + vertical.text
+
+
+def compatible_heights(left: str | None, right: str | None) -> bool:
+    return left == right and left != "unresolved user-defined vertical CRS"
+
+
+def horizontal_crs(crs: Any) -> Any:
+    horizontal, vertical = coordinate_parts(crs.to_wkt())
+    return rasterio.crs.CRS.from_wkt(horizontal.text) if horizontal is not None and vertical else crs
 
 
 def _vlr_crs(vlr: Any, wkt_cls: Any) -> dict[str, Any] | None:
     """The CRS one VLR names, or None.  Never raises: a record the tool cannot
-    read costs the CRS, not the rest of the point cloud's facts."""
+    read costs the CRS, not the rest of the point cloud's facts.
+
+    A record that names units carries them under "_units", whether or not it
+    names a coordinate system; las_crs() strips that private key.
+    """
     known_wkt = wkt_cls is not None and isinstance(vlr, wkt_cls)
     name_desc = (type(vlr).__name__ + " " + str(getattr(vlr, "description", "") or "")).lower()
     if known_wkt or "wkt" in name_desc:
@@ -377,32 +866,50 @@ def _vlr_crs(vlr: Any, wkt_cls: Any) -> dict[str, Any] | None:
             if isinstance(s, bytes):
                 s = s.decode("utf-8", "replace")
             if isinstance(s, str) and s:
-                return wkt_summary(s, "WKT VLR")
+                got = wkt_summary(s, "WKT VLR")
+                got["_units"] = units_from_wkt_text(s, "WKT VLR")
+                return got
     if "epsg" in name_desc:
         for attr in ("codes", "epsg", "epsg_codes", "code"):
             val = getattr(vlr, attr, None)
             if val:
                 code = val[0] if isinstance(val, (list, tuple)) else val
                 try:
-                    return {"epsg": int(code), "source": "EPSG VLR"}
+                    code = int(code)
                 except (TypeError, ValueError):
-                    pass
+                    continue
+                return {"epsg": code, "source": "EPSG VLR", "_units": units_from_epsg(code, "EPSG VLR %d" % code)}
     # A GeoTIFF keys VLR (record id 34735) is read by hand, so no pyproj is
     # needed for the usual case: a projected CRS given as an EPSG code.
     keys = getattr(vlr, "geo_keys", None) or []
     found: dict[int, int] = {}
     for key in keys:
         key_id = int(getattr(key, "id", 0) or 0)
-        if key_id in (3072, 2048) and int(getattr(key, "tiff_tag_location", -1) or 0) == 0 and int(
-            getattr(key, "value_offset", 0) or 0
-        ):
+        if key_id in (2048, 3072, GEOTIFF_KEY_PROJECTED_UNIT, GEOTIFF_KEY_VERTICAL_CRS,
+                      GEOTIFF_KEY_VERTICAL_DATUM, GEOTIFF_KEY_VERTICAL_UNIT) and int(
+            getattr(key, "tiff_tag_location", -1) or 0
+        ) == 0 and int(getattr(key, "value_offset", 0) or 0):
             found.setdefault(key_id, int(key.value_offset))
     got = _keyed_crs(found)
     if got:
+        got["_units"] = units_from_geotiff_keys(found, "GeoTIFF keys VLR")
         return got
     if getattr(vlr, "record_id", None) == 34735 or "geotiff" in name_desc:
-        return geotiff_keys_crs(getattr(vlr, "record_data", None))
+        found = geotiff_keys(getattr(vlr, "record_data", None))
+        got = _keyed_crs(found)
+        units = units_from_geotiff_keys(found, "GeoTIFF keys VLR")
+        if units:
+            result = got or {}
+            result["_units"] = units
+            return result
+        if got:
+            return got
     return None
+
+
+def _public_crs(got: dict[str, Any] | None) -> dict[str, Any] | None:
+    public = {k: v for k, v in (got or {}).items() if not k.startswith("_")}
+    return public or None
 
 
 def las_crs(header: Any) -> dict[str, Any] | None:
@@ -424,8 +931,8 @@ def las_crs(header: Any) -> dict[str, Any] | None:
             got = _vlr_crs(vlr, wkt_cls)
         except Exception:
             got = None
-        if got:
-            return got
+        if _public_crs(got):
+            return _public_crs(got)
 
     if pyproj is not None:
         try:
@@ -438,6 +945,41 @@ def las_crs(header: Any) -> dict[str, Any] | None:
         except Exception:
             pass
     return None
+
+
+def _usable(units: dict[str, dict[str, Any]] | None) -> bool:
+    # A unit code the tool cannot read counts: the file did say something, and a
+    # later record or a lookup must not quietly replace it with metres.
+    return bool(units) and any(
+        u.get("to_m") or u.get("kind") in {"angular", "conflict"} or "unit_code" in u for u in units.values()
+    )
+
+
+def las_units(header: Any) -> dict[str, dict[str, Any]]:
+    """Horizontal and vertical units of a LAS header, from the same records its
+    coordinate system comes from.  Never raises; what nothing states stays unknown."""
+    wkt_cls: Any = None
+    try:
+        from laspy.vlrs.known import WktCoordinateSystemVlr as wkt_cls
+    except Exception:
+        pass
+    vlrs = list(getattr(header, "vlrs", []) or [])
+    vlrs += list(getattr(header, "evlrs", []) or [])
+    for vlr in vlrs:
+        try:
+            got = _vlr_crs(vlr, wkt_cls)
+        except Exception:
+            got = None
+        if got and _usable(got.get("_units")):
+            return with_height_convention(got["_units"])
+    if pyproj is not None:
+        try:
+            crs = header.parse_crs()
+            if crs is not None:
+                return with_height_convention(units_from_pyproj_crs(crs, "header via pyproj", "looked up"))
+        except Exception:
+            pass
+    return with_height_convention(None)
 
 
 def histogram_and_summary(cls: np.ndarray) -> tuple[dict[str, int], str]:
@@ -454,18 +996,195 @@ def histogram_and_summary(cls: np.ndarray) -> tuple[dict[str, int], str]:
 
 
 def valid_gps(gps: np.ndarray) -> np.ndarray:
-    """Drop the LAS sentinel 0 (no GPS time) and any non-finite value."""
+    """Drop the LAS sentinel 0 (no GPS time) and any non-finite value.  A negative
+    time is kept: adjusted standard GPS time is negative before 2011-09-14."""
     if gps.size == 0:
         return gps
-    return gps[np.isfinite(gps) & (gps > 0)]
+    return gps[np.isfinite(gps) & (gps != 0)]
 
 
-def dates_from_gps(gps: np.ndarray) -> list[str]:
-    gps = valid_gps(gps)
-    if gps.size == 0:
-        return []
-    dates = sorted({gps_seconds_to_utc(t).date().isoformat() for t in gps.tolist()})
-    return dates
+def header_says_week_time(header: Any) -> bool:
+    """What a LAS header's GPS time type bit says: week time (bit clear) or
+    standard GPS time (bit set)."""
+    encoding = getattr(header, "global_encoding", 0)
+    bit = getattr(encoding, "gps_time_type", None)
+    if bit is None:  # an older laspy hands the field over as a plain integer
+        bit = int(getattr(encoding, "value", encoding) or 0) & 1
+    return not int(bit)
+
+
+def gps_time_reading(gps: np.ndarray, header_week: bool, today: dt.date | None = None) -> dict[str, Any]:
+    """How a cloud's valid GPS times are read, and the dates they give.
+
+    The times decide; the header's bit (0 week time, 1 standard GPS time) is
+    used only where they leave the reading open, because some writers leave it
+    at 0 on standard time and some skip the LAS standard's billion.
+
+    * at least GPS_WEEK_SHARE_PER_CENT per cent inside the first GPS week: week time,
+      which names no week, so no date, whatever stray times and the header's bit say;
+    * all above GPS_SHIFT_S: standard GPS time, not shifted.  Its date stands,
+      and the note says that Unix time would put the flight ten years earlier;
+    * all at or below it, and not week time: adjusted standard GPS time, as
+      the LAS standard says, with GPS_SHIFT_S added.  This holds with the bit
+      at 0 too, and the note says so, except when the times outside the week
+      are all negative and are GPS_NEGATIVE_SHARE_PER_CENT per cent or more
+      of the valid times: only the bit could vouch for them, so with the bit
+      at 0 no date is given, and the note says how many are negative, that
+      week time cannot be, and what the bit says;
+    * some above and some below: no date, unless both readings give the same days.
+
+    Inside the first GPS week a time beside later standard times looks like week
+    time and is left out of the date, and the share is said.  With adjusted
+    times it can also be a real time of 2011-09-14 to 21, so one within a day
+    of another time is kept.
+
+    A date more than GPS_DATE_GRACE_DAYS past today is no flight date: the
+    times may be Unix time or damaged, and, where they were read as adjusted,
+    standard GPS time of a flight before 2011-09-14 that was never shifted.
+    No date is given then, and the Unix date is not guessed.
+
+    Returns `type` (the value of gps_time_type: GPS week time, standard GPS
+    time, or undecided where no reading can be made and no date is given),
+    `reading` (plain words), `dates`, `note` (what the header's bit adds, and
+    what was left out), `first_week_share` and `date_note` (the value of
+    flight_date_note).
+    """
+    today = dt.date.today() if today is None else today
+    out: dict[str, Any] = {"type": "standard GPS time", "reading": "", "dates": [], "note": "",
+                           "first_week_share": None, "date_note": ""}
+    first_week = (gps > 0) & (gps <= GPS_WEEK_SECONDS)
+    rest = gps[~first_week]
+    if not rest.size or 100 * int(first_week.sum()) >= GPS_WEEK_SHARE_PER_CENT * gps.size:
+        # A few stray or damaged times must not turn week time into a date, whatever the header's bit says.
+        out["type"] = "GPS week time"
+        out["reading"] = "GPS week time: seconds inside one GPS week, which names no week"
+        out["date_note"] = "date unknown: the GPS times are week time, which names no week"
+        said: list[str] = []
+        if rest.size:
+            said.append("%d of the %d valid GPS times lie outside the first GPS week and are passed over as stray: "
+                        "%d lie inside one week, so the times are week time" % (rest.size, gps.size, int(first_week.sum())))
+        if not header_week:
+            said.append("the header bit says standard GPS time, but %s lies inside one week, so the times are read as week time"
+                        % ("every GPS time" if not rest.size else "nearly every GPS time"))
+        out["note"] = "; ".join(said)
+        return out
+
+    def dated(shift: float) -> tuple[list[str], float | None, int]:
+        """(dates with `shift` added, share of the valid times left out as week
+        time or None, how many inside the first week were kept as real times)."""
+        # A time inside the first week is a real standard time when another
+        # valid time lies within a day of it; sorted, so each asks its neighbours.
+        others = np.sort(rest)
+        keep = np.zeros(int(first_week.sum()), bool)
+        if keep.size:
+            week = gps[first_week]
+            at = np.searchsorted(others, week)
+            low, high = others[np.clip(at - 1, 0, others.size - 1)], others[np.clip(at, 0, others.size - 1)]
+            keep = np.minimum(np.abs(week - low), np.abs(high - week)) <= 86_400
+        used = np.concatenate([rest, gps[first_week][keep]])
+        dates = sorted({gps_seconds_to_utc(t + shift).date().isoformat() for t in used.tolist()})
+        left = first_week.sum() - int(keep.sum())
+        return dates, (float(left) / gps.size if left else None), int(keep.sum())
+
+    billion = format(GPS_SHIFT_S, ",")
+    utc = "dates from GPS time are UTC (%s)"
+
+    def plain_note() -> None:
+        # the bit at 0 on times past one week: the times are read anyway, and the note says so
+        if header_week:
+            note_bits.append("the header bit says GPS week time, but the GPS times do not all lie inside one week")
+
+    above = rest > GPS_SHIFT_S
+    note_bits: list[str] = []
+    short = "standard GPS time"
+    negatives = int((gps < 0).sum())
+    if not above.any():
+        if header_week and (rest < 0).all() and 100 * negatives >= gps.size * GPS_NEGATIVE_SHARE_PER_CENT:
+            # The times outside the week are all negative, and they are a hundredth or more of
+            # the valid times: only the header's bit could vouch for them, and it says week time.
+            if negatives == gps.size:
+                out["reading"] = "undecided: every GPS time is negative and the header's bit says week time"
+                why = ("every GPS time is negative and the header's bit says week time: read as adjusted standard GPS "
+                       "time they would fall before 2011-09-14, but nothing says they are that, so no date is given")
+            else:
+                out["reading"] = ("undecided: %d of the %d valid GPS times are negative, which week time cannot be, "
+                                  "and the header's bit says week time" % (negatives, gps.size))
+                why = ("%d of the %d valid GPS times are negative, which week time cannot be, and the header's bit says "
+                       "week time: read as adjusted standard GPS time the negative ones would fall before 2011-09-14 and "
+                       "the rest in the week that follows, but nothing says they are that, so no date is given" % (
+                           negatives, gps.size))
+            out["type"] = "undecided"
+            out["note"], out["date_note"] = why, "date unknown: " + why
+            return out
+        short = "adjusted standard GPS time"
+        out["reading"] = "adjusted standard GPS time, as the LAS standard says: %s s added" % billion
+        out["dates"], out["first_week_share"], kept = dated(GPS_SHIFT_S)
+        out["date_note"] = utc % ("adjusted standard GPS time plus %s s, minus %d s" % (billion, GPS_MINUS_UTC_S))
+        if kept:
+            # a time of 2011-09-14 to 21 looks like week time but lies beside the others
+            note_bits.append("%d of the valid GPS times lie inside the first GPS week but within a day of the others, "
+                             "so they were kept as adjusted times of September 2011" % kept)
+        plain_note()
+    elif above.all():
+        out["reading"] = "standard GPS time, not shifted"
+        out["dates"], out["first_week_share"], _ = dated(0.0)
+        out["date_note"] = utc % ("standard GPS time minus %d s" % GPS_MINUS_UTC_S)
+        # The times alone cannot tell GPS time from Unix time, which is about ten years behind it.
+        out["note"] = ("if the software wrote Unix time instead of GPS time, the flight was about ten years earlier "
+                       "than this date")
+        plain_note()
+    else:
+        plain, shifted = dated(0.0)[0], dated(GPS_SHIFT_S)[0]
+        if plain != shifted:
+            out["reading"] = "undecided: the GPS times lie above and below %s, shifted and not shifted" % billion
+            why = ("%d of the valid GPS times are above %s and %d at or below it, so they are not all shifted or all "
+                   "not shifted: read not shifted they give %s, adjusted %s, so no date is given" % (
+                       int(above.sum()), billion, int((~above).sum()),
+                       ", ".join(plain) or "no day", ", ".join(shifted) or "no day"))
+            plain_note()
+            out["type"] = "undecided"
+            out["note"], out["date_note"] = "; ".join(filter(None, note_bits + [why])), "date unknown: " + why
+            return out
+        out["reading"] = "standard GPS time: the times lie above and below %s, and shifted and not shifted give the same days" % billion
+        out["dates"], out["first_week_share"], _ = dated(0.0)
+        out["date_note"] = utc % ("standard GPS time minus %d s" % GPS_MINUS_UTC_S)
+        plain_note()
+    if out["first_week_share"] is not None:
+        share = out["first_week_share"]
+        percent = "under 0.1" if share < 0.0005 else ("%.1f" % (share * 100)).rstrip("0").rstrip(".")
+        note_bits.append("%s%% of the valid GPS times lie inside the first GPS week and look like week time, "
+                         "so they were left out of the date" % percent)
+    later = [d for d in out["dates"] if dt.date.fromisoformat(d) > today + dt.timedelta(days=GPS_DATE_GRACE_DAYS)]
+    if later:
+        # Unix time read as GPS time lands about ten years ahead; so may damaged times.  Times read as
+        # adjusted may also be standard GPS time of a flight before 2011-09-14 that was never shifted.
+        out["dates"] = []
+        may_be = ("Unix time, standard GPS time from before September 14, 2011 that was never shifted, or damaged"
+                  if short == "adjusted standard GPS time" else "Unix time or damaged")
+        why = ("read as %s the times give %s, later than today: they may be %s, so no date is given "
+               "and no Unix date is guessed" % (short, ", ".join(later), may_be))
+        note_bits.append(why)
+        out["date_note"] = "date unknown: " + why
+    out["note"] = "; ".join(filter(None, [out["note"]] + note_bits))
+    return out
+
+
+def one_day_apart(first: str, second: str) -> bool:
+    try:
+        return abs((dt.date.fromisoformat(first) - dt.date.fromisoformat(second)).days) == 1
+    except ValueError:
+        return False
+
+
+def shown_flight_dates(gps_dates: list[str], photo_dates: list[str]) -> list[str]:
+    """The GPS dates that stand on their own among a project's flight dates.
+
+    A GPS date is UTC and a photo date is the camera's clock, so one evening
+    flight gives the day after (or, east of Greenwich, the day before).  A GPS
+    date one day from a photo date is that flight and is shown by the photo
+    date; further off, both are shown.  The JSON keeps every GPS date in UTC.
+    """
+    return [d for d in gps_dates if not any(one_day_apart(d, p) for p in photo_dates)]
 
 
 def read_las(path: Path, rel: str, sample_n: int) -> dict[str, Any]:
@@ -487,12 +1206,29 @@ def read_las(path: Path, rel: str, sample_n: int) -> dict[str, Any]:
             info["format"] = "LAS %d.%d" % (h.version.major, h.version.minor)
             info["point_format_id"] = int(h.point_format.id)
             info["point_count"] = int(h.point_count)
-            info["scale"] = [rnd(s) for s in h.scales]
-            info["offset"] = [rnd(o) for o in h.offsets]
+            sx, sy, sz = (float(v) for v in h.scales)
+            ox, oy, oz = (float(v) for v in h.offsets)
+            # Scale and offset are in the file's own units, which this header
+            # does not name by itself: the coordinate records below do.
+            # twelve significant digits: a scale of a tenth of a micrometre must not print as zero
+            info["scale"] = [rnd_fine(sx), rnd_fine(sy), rnd_fine(sz)]
+            info["offset"] = [rnd(ox), rnd(oy), rnd(oz)]
             info["crs"] = las_crs(h)
+            epsg = (info["crs"] or {}).get("epsg")
+            info["crs_key"] = f"EPSG:{epsg}" if epsg else None
+            units = las_units(h)
+            info["units"] = units
+            fx, fz = units["horizontal"]["to_m"], units["vertical"]["to_m"]
+            # The same numbers in metres, or None on an axis whose unit nothing states.
+            info["scale_m"] = [rnd_fine(sx * fx) if fx else None, rnd_fine(sy * fx) if fx else None, rnd_fine(sz * fz) if fz else None]
+            info["offset_m"] = [rnd_fine(ox * fx) if fx else None, rnd_fine(oy * fx) if fx else None, rnd_fine(oz * fz) if fz else None]
             info["bounds"] = {
                 "min": [rnd(h.x_min), rnd(h.y_min), rnd(h.z_min)],
                 "max": [rnd(h.x_max), rnd(h.y_max), rnd(h.z_max)],
+            }
+            info["bounds_units"] = {
+                "xy": units["horizontal"]["name"] or "unknown",
+                "z": units["vertical"]["name"] or "unknown",
             }
             info["rgb"] = bool(has_rgb)
             rc = [int(x) for x in h.number_of_points_by_return]
@@ -532,8 +1268,19 @@ def read_las(path: Path, rel: str, sample_n: int) -> dict[str, Any]:
                 if gps.size:
                     info["gps_time_min"] = rnd(gps.min())
                     info["gps_time_max"] = rnd(gps.max())
-                    info["flight_dates_gps"] = dates_from_gps(gps)
-                    info["leap_second_assumption"] = "GPS-UTC offset %d s" % GPS_MINUS_UTC_S
+                    # The times say how they are read; the header's bit only
+                    # closes what they leave open.
+                    reading = gps_time_reading(gps, header_says_week_time(h))
+                    info["gps_time_type"] = reading["type"]
+                    info["gps_time_reading"] = reading["reading"]
+                    info["flight_dates_gps"] = reading["dates"]
+                    info["flight_date_note"] = reading["date_note"]
+                    if reading["first_week_share"] is not None:
+                        info["gps_time_first_week_share"] = rnd(reading["first_week_share"])
+                    if reading["note"]:
+                        info["gps_time_note"] = reading["note"]
+                    if reading["type"] != "GPS week time":
+                        info["leap_second_assumption"] = "GPS-UTC offset %d s" % GPS_MINUS_UTC_S
                 if gps.size < gps_raw.size:
                     # gps_raw is the kept sample, so scale its unset share
                     # to the whole file: the field sits beside point_count.
@@ -544,7 +1291,17 @@ def read_las(path: Path, rel: str, sample_n: int) -> dict[str, Any]:
 
             bbox_w = (h.x_max - h.x_min) * (h.y_max - h.y_min)
             if bbox_w > 0:
-                info["points_per_m2"] = rnd(h.point_count / bbox_w)
+                # A density in square metres needs the ground unit.  Without it
+                # the density is given per square file unit and says so.
+                per_unit = h.point_count / bbox_w
+                if fx:
+                    info["points_per_m2"] = rnd(per_unit / (fx * fx))
+                else:
+                    info["points_per_m2"] = None
+                    info["points_per_square_unit"] = rnd(per_unit)
+                    info["note"] = "coordinate units are unknown, so the density is per square file unit, not per square metre"
+            if unit_conflict_note(rel, units):
+                info["note"] = unit_conflict_note(rel, units)
     except Exception as exc:
         info["error"] = "%s: %s" % (type(exc).__name__, exc)
         if path.suffix.lower() == ".laz" and lazrs is None:
@@ -600,14 +1357,20 @@ def band_decimated_stats(src: Any, band: int) -> dict[str, Any]:
     ow = max(1, math.ceil(src.width / f))
     arr = src.read(band, out_shape=(1, oh, ow), masked=True)
     vals = arr.compressed()
+    # NaN and infinite samples are not valid cells either, nodata value or not.
+    finite = np.isfinite(vals) if vals.dtype.kind in "fc" else np.ones(vals.shape, bool)
     out: dict[str, Any] = {
         "band": band,
         "decimated_shape": [oh, ow],
         "decimation_factor": f,
-        "sampled_pixels": int(vals.size),
+        "sampled_pixels": int(finite.sum()),
     }
+    if not finite.all():
+        out["non_finite_pixels_skipped"] = int(vals.size - finite.sum())
+    vals = vals[finite]
     if vals.size == 0:
-        out["error"] = "no valid pixels in decimated read"
+        out["error"] = "no valid pixels in decimated read" + (
+            " (every sampled cell is NaN or infinite)" if out.get("non_finite_pixels_skipped") else "")
         return out
     v = vals.astype("float64")
     p01, p05, p50, p95, p99 = np.percentile(v, [1, 5, 50, 95, 99])
@@ -621,6 +1384,64 @@ def band_decimated_stats(src: Any, band: int) -> dict[str, Any]:
     return out
 
 
+def raster_units(src: Any, path: Path | None = None) -> dict[str, dict[str, Any]]:
+    """Horizontal and vertical units of a GeoTIFF's coordinate system.  Never raises.
+
+    The CRS text is read with pyproj when it is there and by its unit clauses
+    otherwise.  A vertical unit keyed on its own is not part of the CRS text
+    GDAL builds, so the file's keys are read for it.
+    """
+    crs = getattr(src, "crs", None)
+    got: dict[str, dict[str, Any]] | None = None
+    if crs is not None:
+        try:
+            got = units_from_wkt_text(crs.to_wkt(), "GeoTIFF CRS")
+        except Exception:
+            got = None
+    if crs is not None and (got is None or (got["horizontal"]["to_m"] is None
+                                            and got["horizontal"]["kind"] not in {"angular", "conflict"})):
+        # GDAL's own name for the unit; no pyproj needed
+        name = str(getattr(crs, "linear_units", "") or "").strip()
+        if name.lower() in UNIT_NAMES:
+            got = got or {"horizontal": dict(UNKNOWN_UNIT), "vertical": dict(UNKNOWN_UNIT)}
+            got["horizontal"] = unit_record(name, UNIT_NAMES[name.lower()], "CRS linear unit named by GDAL", "stated")
+        elif got is not None and getattr(crs, "is_geographic", False) and got["horizontal"]["kind"] == "unknown":
+            got["horizontal"] = unit_record(None, None, "GDAL names the CRS geographic", "angular")
+    if path is not None:
+        # A unit the file keys outright is checked against the system it keys
+        # beside it, whatever the CRS text says: GDAL leaves a keyed height unit
+        # out of that text, so the text alone would not show the disagreement.
+        for axis, unit in (units_from_geotiff_keys(geotiff_keys_of_file(path), "GeoTIFF keys") or {}).items():
+            if unit.get("kind") == "conflict":
+                got = got or {"horizontal": dict(UNKNOWN_UNIT), "vertical": dict(UNKNOWN_UNIT)}
+                got[axis] = unit
+    if path is not None and got is not None:
+        # GDAL leaves the EPSG code out of the CRS text it hands back when the
+        # file's unit contradicts it, so the code is read from the file's keys.
+        keys = geotiff_keys_of_file(path)
+        for axis, key_id in (("horizontal", 3072), ("vertical", GEOTIFF_KEY_VERTICAL_CRS)):
+            if keys.get(key_id) and keys[key_id] != 32767:
+                got[axis] = unit_beside_code(got[axis], keys[key_id], axis)
+    if path is not None and (got is None or any(unit["kind"] in {"unknown", "declared_unknown"} for unit in got.values())):
+        keyed = units_from_geotiff_keys(geotiff_keys_of_file(path), "GeoTIFF keys")
+        if keyed:
+            got = got or {"horizontal": dict(UNKNOWN_UNIT), "vertical": dict(UNKNOWN_UNIT)}
+            for axis, unit in keyed.items():
+                if got[axis]["kind"] in {"unknown", "declared_unknown"} and unit["kind"] != "unknown":
+                    got[axis] = unit
+    units = with_height_convention(got)
+    band_units = getattr(src, "units", ())
+    name = str(band_units[0] or "").strip() if band_units else ""
+    # The band unit GDAL hands back is read from the same keys, so it cannot
+    # settle a disagreement or an unreadable code the file's own keys have left.
+    unsettled = units["vertical"].get("kind") == "conflict" or "unit_code" in units["vertical"]
+    if name and name.lower() not in UNNAMED_UNITS and not unsettled:
+        factor = UNIT_NAMES.get(name.lower())
+        units["vertical"] = unit_record(name, factor, "band 1 sample unit",
+                                        "stated" if factor is not None else "declared_unknown")
+    return units
+
+
 def read_geotiff(path: Path, rel: str, role: str) -> dict[str, Any]:
     info: dict[str, Any] = {
         "path": rel,
@@ -631,7 +1452,7 @@ def read_geotiff(path: Path, rel: str, role: str) -> dict[str, Any]:
     if rasterio is None:
         if tifffile is not None:
             peek_geotiff_tifffile(path, info)
-            info["error"] = "rasterio is missing; shape/dtype/pixel scale only (no CRS, nodata or statistics)"
+            info["error"] = "rasterio is missing; only TIFF header and available GeoTIFF unit keys were read"
         else:
             info["error"] = "rasterio and tifffile are both missing; GeoTIFF not read"
         return info
@@ -639,25 +1460,44 @@ def read_geotiff(path: Path, rel: str, role: str) -> dict[str, Any]:
         with rasterio.open(path) as src:
             resx, resy = float(src.res[0]), float(src.res[1])
             epsg = src.crs.to_epsg() if src.crs is not None else None
-            units = str(getattr(src.crs, "linear_units", "") or "") if src.crs is not None else ""
-            metric = units in ("metre", "meter")
+            units = raster_units(src, path)
+            # Ground resolution and area need the horizontal unit; nothing else does.
+            fx = units["horizontal"]["to_m"]
+            # A raster stored bottom row first reports its top below its bottom;
+            # the smaller number is the minimum either way.
             b = src.bounds
             info.update(
                 pixel_size=[rnd(resx), rnd(resy)],
-                crs_units=units or "unknown",
-                gsd_cm=rnd(resx * 100.0) if metric else None,
-                gsd_in=rnd(resx * 100.0 / 2.54) if metric else None,
+                units=units,
+                gsd_cm=rnd(resx * fx * 100.0) if fx else None,
+                gsd_in=rnd(resx * fx * 100.0 / 2.54) if fx else None,
+                pixel_size_m=[rnd_fine(resx * fx), rnd_fine(resy * fx)] if fx else None,
+                crs_units=units["horizontal"]["name"] or "unknown",
                 crs="EPSG:%d" % epsg if epsg else (src.crs.to_wkt()[:160] if src.crs is not None else None),
-                bounds={"min": [rnd(b.left), rnd(b.bottom)], "max": [rnd(b.right), rnd(b.top)]},
+                crs_key=horizontal_key(src.crs),
+                vertical_key=vertical_key(src.crs, path),
+                bounds={"min": [rnd(min(b.left, b.right)), rnd(min(b.bottom, b.top))],
+                        "max": [rnd(max(b.left, b.right)), rnd(max(b.bottom, b.top))]},
                 shape=[int(src.height), int(src.width)],
                 band_count=int(src.count),
                 dtypes=list(src.dtypes),
                 nodata=src.nodata if src.nodata is None else rnd(src.nodata),
+                band_storage=[{"scale": float(scale), "offset": float(offset), "unit": unit}
+                              for scale, offset, unit in zip(src.scales, src.offsets, src.units)],
+                band_stats_basis="stored samples before band scale and offset",
                 overview_levels=len(src.overviews(1)),
             )
             info["band_stats"] = [band_decimated_stats(src, band) for band in range(1, src.count + 1)]
-            if not metric:
-                info["note"] = "CRS is not metre-based; GSD columns are null (pixel_size is in CRS units)"
+            conflict = unit_conflict_note(rel, units)
+            if conflict:
+                info["note"] = conflict
+            elif not fx:
+                if src.crs is None:
+                    info["note"] = "no coordinate system: units are unknown, so GSD columns are null (pixel_size is in file units)"
+                elif units["horizontal"]["kind"] == "angular":
+                    info["note"] = "CRS is geographic (degrees); GSD columns are null (pixel_size is in degrees)"
+                else:
+                    info["note"] = "CRS has no known linear unit; GSD columns are null (pixel_size is in file units)"
     except Exception as exc:
         info["error"] = "%s: %s" % (type(exc).__name__, exc)
     return info
@@ -671,10 +1511,19 @@ def peek_geotiff_tifffile(path: Path, info: dict[str, Any]) -> None:
             info["shape"] = list(page.shape)
             info["dtype"] = str(page.dtype)
             tags = page.tags
-            if "ModelPixelScale" in tags:
-                sx, sy = tags["ModelPixelScale"].value[0], tags["ModelPixelScale"].value[1]
+            keys = geotiff_keys_of_file(path)
+            units = with_height_convention(units_from_geotiff_keys(keys))
+            info["units"] = units
+            crs = _keyed_crs(keys)
+            epsg = (crs or {}).get("epsg")
+            info["crs"] = f"EPSG:{epsg}" if epsg else None
+            if 33550 in tags:
+                sx, sy = tags[33550].value[:2]
                 info["pixel_size"] = [rnd(sx), rnd(sy)]
-                info["gsd_cm"] = rnd(sx * 100.0)  # assumes metre-based CRS
+                factor = units["horizontal"]["to_m"]
+                info["gsd_cm"] = rnd(sx * factor * 100.0) if factor else None
+                info["gsd_in"] = rnd(sx * factor * 100.0 / 2.54) if factor else None
+                info["pixel_size_m"] = [rnd_fine(sx*factor), rnd_fine(sy*factor)] if factor else None
             if "GDAL_NODATA" in tags:
                 info["nodata"] = str(tags["GDAL_NODATA"].value)
             info["has_geo_tags"] = "GeoKeyDirectoryTag" in tags
@@ -749,7 +1598,61 @@ def summarize_photo_folder(folder_rel: str, entries: list[dict[str, Any]]) -> di
 # ---------------------------------------------------------------------------
 
 
+def same_grid(a: Any, b: Any) -> bool:
+    """True when two rasters divide the ground into the very same cells.
+
+    Everything is compared against the pixel size.  A plain relative comparison
+    of two origins near 2,000,000 lets a difference of a couple of centimetres
+    through, and on a centimetre grid that is two whole cells.
+    """
+    if a.shape != b.shape:
+        return False
+    # An affine transform reads (pixel width, row rotation, x origin, column
+    # rotation, pixel height, y origin); a north-up raster has zeros for rotation.
+    ta, tb = list(a.transform)[:6], list(b.transform)[:6]
+    pixel = min(math.hypot(ta[0], ta[3]), math.hypot(ta[1], ta[4]),
+                math.hypot(tb[0], tb[3]), math.hypot(tb[1], tb[4]))
+    if pixel == 0:
+        return False
+
+    def same(u: float, v: float, cells: float) -> bool:
+        # Numbers as large as the coordinates carry rounding of their own size,
+        # which is allowed for on top of the share of a pixel.
+        return abs(u - v) <= cells * pixel + 1e-14 * max(abs(u), abs(v))
+
+    # pixel sizes within a millionth of a pixel, origins within a ten-thousandth,
+    # and rotation terms equal (zero against zero for a north-up raster)
+    return (same(ta[0], tb[0], 1e-6) and same(ta[4], tb[4], 1e-6)
+            and same(ta[1], tb[1], 1e-9) and same(ta[3], tb[3], 1e-9)
+            and same(ta[2], tb[2], 1e-4) and same(ta[5], tb[5], 1e-4))
+
+
+def height_samples(source: Any, samples: Any) -> Any:
+    scale, offset = float(source.scales[0]), float(source.offsets[0])
+    if not math.isfinite(scale) or not math.isfinite(offset) or scale == 0:
+        raise ValueError("invalid height band scale or offset")
+    return samples.astype("float64") * scale + offset
+
+
+def interpolate_support(fine: Any, transform: Any, height: int, width: int) -> Any:
+    """Restrict bilinear resampling to the domain spanned by source centers."""
+    relative = ~fine.transform @ transform
+    rows, cols = np.ogrid[0:height, 0:width]
+    x = relative.a*(cols+.5) + relative.b*(rows+.5) + relative.c
+    y = relative.d*(cols+.5) + relative.e*(rows+.5) + relative.f
+    epsilon = 1e-6
+    return ((x >= .5-epsilon) & (x <= fine.width-.5+epsilon)
+            & (y >= .5-epsilon) & (y <= fine.height-.5+epsilon))
+
+
 def analyze_chm_pair(dsm_path: Path, dtm_path: Path, rel_dsm: str, rel_dtm: str) -> dict[str, Any]:
+    """Canopy heights from a DSM and a DTM that share ground.
+
+    Heights come out in metres when both files say what their heights are in,
+    each changed by its own unit, and the covered area in hectares when the
+    ground unit is known.  Where nothing states a unit the model is still given,
+    in file units under its own name, and no metres are claimed for it.
+    """
     out: dict[str, Any] = {"dsm": rel_dsm, "dtm": rel_dtm}
     if rasterio is None:
         out["error"] = "rasterio is missing; CHM not computed"
@@ -760,12 +1663,36 @@ def analyze_chm_pair(dsm_path: Path, dtm_path: Path, rel_dsm: str, rel_dtm: str)
 
     try:
         with rasterio.open(dsm_path) as d, rasterio.open(dtm_path) as t:
-            if d.crs is not None and t.crs is not None and d.crs != t.crs:
+            if d.crs is None or t.crs is None:
+                if not (d.crs is None and t.crs is None):
+                    out["error"] = "%s has no coordinate system; CHM not computed" % ("DSM" if d.crs is None else "DTM")
+                    return out
+            elif not horizontal_key(d.crs) or horizontal_key(d.crs) != horizontal_key(t.crs):
                 out["error"] = "DSM and DTM CRS differ; CHM not computed"
                 return out
-            same_grid = d.shape == t.shape and d.crs == t.crs and np.allclose(
-                np.asarray(d.transform)[:6], np.asarray(t.transform)[:6], atol=1e-9
-            )
+            dsm_reference = vertical_key(d.crs, dsm_path)
+            dtm_reference = vertical_key(t.crs, dtm_path)
+            if not compatible_heights(dsm_reference, dtm_reference):
+                out["error"] = "DSM and DTM vertical references differ or are unresolved; CHM not computed"
+                return out
+            dsm_units, dtm_units = raster_units(d, dsm_path), raster_units(t, dtm_path)
+            kh = dsm_units["horizontal"]["to_m"]  # the work grid is this raster's
+            kd, kt = dsm_units["vertical"]["to_m"], dtm_units["vertical"]["to_m"]
+            out["units"] = {"horizontal": dsm_units["horizontal"], "dsm_height": dsm_units["vertical"],
+                            "dtm_height": dtm_units["vertical"]}
+            if any(units["vertical"]["kind"] == "declared_unknown" for units in (dsm_units, dtm_units)):
+                out["error"] = "a height unit is declared but could not be resolved; CHM not computed"
+                return out
+            if (kd is None) != (kt is None):
+                out["error"] = "one height unit is stated and the other is not; CHM not computed"
+                return out
+            if kd and kt and kd != kt:
+                out["note"] = "DSM and DTM heights are not in the same unit (%s against %s); each was changed to metres before subtracting" % (
+                    dsm_units["vertical"]["name"], dtm_units["vertical"]["name"])
+            same = same_grid(d, t)
+            if not same and d.crs is None:
+                out["error"] = "different DSM and DTM grids have no coordinate system for registration; CHM not computed"
+                return out
             # The work grid is the coarser raster's.  "coarse" and "fine" say
             # which grid is used; they must not decide which raster is the DSM.
             dsm_is_coarse = float(d.res[0]) * float(d.res[1]) >= float(t.res[0]) * float(t.res[1])
@@ -774,41 +1701,68 @@ def analyze_chm_pair(dsm_path: Path, dtm_path: Path, rel_dsm: str, rel_dtm: str)
             f = max(1, math.ceil(math.sqrt((coarse.height * coarse.width) / CHM_TARGET_CELLS)))
             oh = max(1, math.ceil(coarse.height / f))
             ow = max(1, math.ceil(coarse.width / f))
-            work_transform = coarse.transform * Affine.scale(coarse.width / ow, coarse.height / oh)
+            work_transform = coarse.transform @ Affine.scale(coarse.width / ow, coarse.height / oh)
 
-            cdata = coarse.read(1, out_shape=(1, oh, ow), masked=True)
+            cdata = np.ma.masked_invalid(coarse.read(1, out_shape=(oh, ow), masked=True))
             resampled = False
-            if same_grid:
-                fdata = fine.read(1, out_shape=(1, oh, ow), masked=True)
+            if same:
+                fdata = np.ma.masked_invalid(fine.read(1, out_shape=(oh, ow), masked=True))
             else:
-                dest = np.full((oh, ow), np.nan, dtype="float32")
+                dest = np.full((oh, ow), np.nan, dtype="float64")
                 reproject(
                     source=rasterio.band(fine, 1),
                     destination=dest,
                     src_transform=fine.transform,
-                    src_crs=fine.crs,
+                    src_crs=horizontal_crs(fine.crs),
                     dst_transform=work_transform,
-                    dst_crs=coarse.crs,
+                    dst_crs=horizontal_crs(coarse.crs),
                     resampling=Resampling.bilinear,
                     src_nodata=fine.nodata,
                     dst_nodata=np.nan,
                 )
-                fdata = np.ma.masked_invalid(dest)
+                fdata = np.ma.masked_where(~interpolate_support(fine, work_transform, oh, ow),
+                                           np.ma.masked_invalid(dest))
                 resampled = True
 
             dsm_data, dtm_data = (cdata, fdata) if dsm_is_coarse else (fdata, cdata)
-            chm = dsm_data.astype("float64") - dtm_data.astype("float64")
+            dsm_height, dtm_height = height_samples(d, dsm_data), height_samples(t, dtm_data)
+            if kd and kt:
+                chm = dsm_height * kd - dtm_height * kt
+            else:
+                chm = dsm_height - dtm_height
             comp = chm.compressed()
-            out["same_grid"] = bool(same_grid)
+            cell_area = abs(work_transform.a * work_transform.e - work_transform.b * work_transform.d)
+            # The DSM's own valid ground: its valid cells and the area of one.
+            dsm_cells, dsm_cell_area = int(np.ma.count(dsm_data)), cell_area
+            if not dsm_is_coarse:
+                # The work grid is the DTM's and may hold part of the DSM only,
+                # so a finer DSM is counted on a grid of its own.
+                fd = max(1, math.ceil(math.sqrt((d.height * d.width) / CHM_TARGET_CELLS)))
+                dh, dw = max(1, math.ceil(d.height / fd)), max(1, math.ceil(d.width / fd))
+                dsm_cells = int(np.ma.count(np.ma.masked_invalid(d.read(1, out_shape=(dh, dw), masked=True))))
+                dsm_cell_area = (abs(d.transform.a * d.transform.e - d.transform.b * d.transform.d)
+                                 * (d.width / dw) * (d.height / dh))
+            out["same_grid"] = bool(same)
             out["resampled_fine_to_coarse"] = resampled
-            out["dsm_was_finer"] = not dsm_is_coarse and not same_grid
-            out["grid_pixel_size_m"] = [rnd(work_transform.a), rnd(abs(work_transform.e))]
+            out["dsm_was_finer"] = not dsm_is_coarse and not same
             out["grid_shape"] = [oh, ow]
+            sx, sy = math.hypot(work_transform.a, work_transform.d), math.hypot(work_transform.b, work_transform.e)
+            out["grid_pixel_size"] = [rnd_fine(sx), rnd_fine(sy)]
+            out["grid_pixel_size_m"] = [rnd_fine(sx * kh), rnd_fine(sy * kh)] if kh else None
+            out["valid_cell_count"] = int(comp.size)
             if comp.size == 0:
                 out["error"] = "no valid DSM/DTM overlap"
                 return out
+            # How much of the DSM the model speaks for, as a share of its valid
+            # ground.  A DTM's box can cover more than its valid cells do, so
+            # the share is counted again here.
+            share = min(1.0, comp.size * cell_area / (dsm_cells * dsm_cell_area))
+            out["shared_ground_share"] = rnd(share)
+            if share < MIN_SHARED_GROUND_SHARE:
+                out["error"] = "the DTM has ground for only %d%% of the DSM; CHM not computed" % round(share * 100)
+                return out
             p01, p05, p50, p95, p99 = np.percentile(comp, [1, 5, 50, 95, 99])
-            out["chm_m"] = {
+            stats = {
                 "min": rnd(comp.min()),
                 "max": rnd(comp.max()),
                 "mean": rnd(comp.mean()),
@@ -817,11 +1771,25 @@ def analyze_chm_pair(dsm_path: Path, dtm_path: Path, rel_dsm: str, rel_dtm: str)
                     "p01": rnd(p01), "p05": rnd(p05), "p50": rnd(p50), "p95": rnd(p95), "p99": rnd(p99),
                 },
             }
-            out["share_below_-0.3m"] = rnd(float((comp < -0.3).mean()))
-            out["share_above_0.5m"] = rnd(float((comp > 0.5).mean()))
-            cell_area = abs(work_transform.a * work_transform.e - work_transform.b * work_transform.d)
-            out["covered_area_hectares"] = rnd(comp.size * cell_area / 10_000.0)
-            out["covered_area_units"] = "hectares (valid cells x cell area)"
+            if kd and kt:
+                # the two thresholds are in metres, so they are metred heights only
+                out["chm_m"] = stats
+                out["share_below_-0.3m"] = rnd(float((comp < -0.3).mean()))
+                out["share_above_0.5m"] = rnd(float((comp > 0.5).mean()))
+            else:
+                out["chm_file_units"] = stats
+                out["share_below_-0.3m"] = None
+                out["share_above_0.5m"] = None
+                out["note"] = "; ".join(filter(None, [out.get("note"), "height units are not stated, so the canopy model is in file units and the metre thresholds are not applied"]))
+            out["covered_area_hectares"] = rnd_fine(comp.size * cell_area * kh * kh / 10_000.0) if kh else None
+            out["dsm_area_hectares"] = rnd_fine(dsm_cells * dsm_cell_area * kh * kh / 10_000.0) if kh else None
+            if share < FULL_SHARED_GROUND_SHARE:
+                out["note"] = "; ".join(filter(None, [out.get("note"), "the canopy height model covers %d%% of the DSM's valid ground" % round(share * 100)]))
+            if kh:
+                out["covered_area_units"] = "hectares (valid cells x cell area)"
+            else:
+                out["covered_area_square_units"] = rnd(comp.size * cell_area)
+                out["note"] = "; ".join(filter(None, [out.get("note"), "ground units are not stated, so no area in hectares is claimed"]))
     except Exception as exc:
         out["error"] = "%s: %s" % (type(exc).__name__, exc)
     return out
@@ -832,33 +1800,239 @@ def bbox_area(r: dict[str, Any]) -> float:
     return max(0.0, b["max"][0] - b["min"][0]) * max(0.0, b["max"][1] - b["min"][1])
 
 
-def pair_dsm_dtm(rasters: list[dict[str, Any]]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-    """Greedy pairing by bounding-box overlap.
+TWIN_BOUNDS_TOLERANCE = 0.01  # bounds this close in file units, a centimetre in metres, are one cloud's
 
-    A DSM is paired only when it shares ground with the DTM.  The score is the
-    overlap divided by the smaller of the two boxes, so a DSM that lies inside
-    a DTM scores 1.0 and two rasters from different flights score 0 and are
-    left unpaired instead of producing a bogus canopy model.
+
+def bounds_agree(first: dict[str, Any], second: dict[str, Any]) -> bool:
+    """True when two clouds' bounds lie within TWIN_BOUNDS_TOLERANCE of each
+    other, or within the coarser of their own scales when that is larger: a
+    .laz copy may round its points to its scale."""
+    scales = [s for pc in (first, second) for s in (pc.get("scale") or [])]
+    tolerance = max([TWIN_BOUNDS_TOLERANCE] + [float(s) for s in scales if isinstance(s, (int, float)) and s > 0])
+
+    def edges(pc: dict[str, Any]) -> list[Any]:
+        bounds = pc.get("bounds") or {}
+        return list(bounds.get("min", [])) + list(bounds.get("max", []))
+
+    mine, theirs = edges(first), edges(second)
+    if len(mine) != 6 or len(theirs) != 6:
+        return False
+    # Numbers as large as the coordinates carry rounding of their own size, which
+    # is allowed for on top of the tolerance: a gap of exactly the tolerance is within it.
+    return all(abs(x - y) <= tolerance * (1 + 1e-9) + 1e-15 * max(abs(x), abs(y)) for x, y in zip(mine, theirs))
+
+
+_NAME_DATE_YEAR_FIRST = re.compile(
+    r"(?<!\d)(?:(\d{4})([-_])(\d{2})\2(\d{2})|(\d{4})(\d{2})(\d{2})(?:(\d{2})(\d{2})(\d{2})?)?)(?!\d)")
+_NAME_DATE_MONTH_FIRST = re.compile(r"(?<!\d)(\d{2})([-_])(\d{2})\2(\d{4})(?!\d)")
+NAME_YEAR_FIRST = 1990  # an earlier four-digit number beside a date is no year of a flight
+
+
+def name_date(year: str, month: str, day: str, hour: str | None = None, minute: str | None = None,
+              second: str | None = None) -> set[str]:
+    """{ISO date} of a year, month and day read from a file name, or {} when it is
+    no calendar date, its year is before NAME_YEAR_FIRST or after next year, or
+    the time of day written beside it in the same run of digits is impossible."""
+    try:
+        date = dt.date(int(year), int(month), int(day))
+    except ValueError:
+        return set()
+    if hour is not None and not (int(hour) < 24 and int(minute) < 60 and (second is None or int(second) < 60)):
+        return set()
+    return {date.isoformat()} if NAME_YEAR_FIRST <= date.year <= dt.date.today().year + 1 else set()
+
+
+def name_dates(path: str) -> set[str]:
+    """Dates written in a file name: year first, as YYYY-MM-DD, YYYY_MM_DD or
+    YYYYMMDD, which win; then month first as MM-DD-YYYY or MM_DD_YYYY.
+
+    A compact date may carry its time of day in the same run of digits,
+    YYYYMMDDHHMM or YYYYMMDDHHMMSS, so DJI_20240118123045_DSM.tif is
+    2024-01-18.  Ten digits are no date, nor is a time that cannot be.
+
+    A name is read one way.  Only a real calendar date inside the allowed
+    years uses up its part of the name, so dsm_2022_04_10_1030.tif is
+    2022-04-10 and not April 10 of the year 1030, while dsm_03-10-2021-14-30.tif
+    is 2021-03-10: 2021-14-30 is no date and hides nothing.  When the name
+    holds another day, month first, it can be read two ways and gives no date
+    at all.  That holds when the two share digits, as in dsm_03-10-2021-04-10.tif
+    and plot-03-05-2022-04-10-dsm.tif, as much as when they are apart.
     """
-    dsms = [r for r in rasters if r.get("role") == "dsm" and "bounds" in r]
-    dtms = [r for r in rasters if r.get("role") == "dtm" and "bounds" in r]
+    text = Path(path).name
+    found: set[str] = set()
+    for match in _NAME_DATE_YEAR_FIRST.finditer(text):
+        year, month, day, hour, minute, second = (
+            (match.group(1), match.group(3), match.group(4), None, None, None) if match.group(1)
+            else match.group(5, 6, 7, 8, 9, 10))
+        found |= name_date(year, month, day, hour, minute, second)
+    later: set[str] = set()
+    for match in _NAME_DATE_MONTH_FIRST.finditer(text):
+        later |= name_date(match.group(4), match.group(1), match.group(3))
+    if found and later and not found & later:
+        return set()
+    return found | later
+
+
+def name_stem(path: str) -> str:
+    """A file name without its suffix and without the dsm and dtm words, lower
+    case, so that dsm_2022-03-10.tif and dtm_2022-03-10.tif have one stem."""
+    return re.sub(r"dsm|dtm", "", Path(path).stem, flags=re.I).strip(" _-.").lower()
+
+
+def shared_ground(dsm: dict[str, Any], dtm: dict[str, Any]) -> tuple[float, float]:
+    """(area where the two boxes meet, that area's share of the DSM's own box)."""
+    lo_x = max(dsm["bounds"]["min"][0], dtm["bounds"]["min"][0])
+    lo_y = max(dsm["bounds"]["min"][1], dtm["bounds"]["min"][1])
+    hi_x = min(dsm["bounds"]["max"][0], dtm["bounds"]["max"][0])
+    hi_y = min(dsm["bounds"]["max"][1], dtm["bounds"]["max"][1])
+    overlap = max(0.0, hi_x - lo_x) * max(0.0, hi_y - lo_y)
+    own = bbox_area(dsm)
+    return overlap, min(1.0, overlap / own) if own > 0 else 0.0
+
+
+def pair_blocker(dsm: dict[str, Any], dtm: dict[str, Any]) -> str | None:
+    """Why a DSM and a DTM cannot be compared, or None when they can be.
+
+    The words are analyze_chm_pair's, so a pair says the same thing whether it
+    is stopped here, before the files are opened, or there.
+    """
+    dsm_crs, dtm_crs = dsm.get("crs_key"), dtm.get("crs_key")
+    if dsm_crs != dtm_crs:
+        if dsm_crs is None or dtm_crs is None:
+            return "the %s has no coordinate system; CHM not computed" % ("DSM" if dsm_crs is None else "DTM")
+        return "DSM and DTM CRS differ; CHM not computed"
+    dsm_reference, dtm_reference = dsm.get("vertical_key"), dtm.get("vertical_key")
+    if compatible_heights(dsm_reference, dtm_reference):
+        return None
+    if dsm_reference == dtm_reference:
+        return "DSM and DTM vertical references are declared but unresolved; CHM not computed"
+    if dsm_reference is None or dtm_reference is None:
+        return "the %s states a vertical reference and the %s states none; CHM not computed" % (
+            ("DSM", "DTM") if dtm_reference is None else ("DTM", "DSM"))
+    return "DSM and DTM vertical references differ; CHM not computed"
+
+
+def pair_dsm_dtm(
+    rasters: list[dict[str, Any]], unpaired: list[dict[str, str]] | None = None
+) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """Each DSM takes the one DTM that fits it best, and file order never decides.
+
+    A DTM is a candidate for a DSM when both can be compared (one coordinate
+    system, compatible vertical references) and they share ground.  Among the
+    candidates the order is: the same date in the file name, then the same name
+    apart from the dsm and dtm words, then the larger share of the DSM's ground.
+    Candidates still level leave the DSM without a canopy model.
+
+    Every DTM that is not used for a DSM is appended to `unpaired` with a reason
+    that names both files: the ones the winner outranked, the ones it ties with,
+    and the ones it shares too little ground with.  The ones it cannot be
+    compared with (another coordinate system or vertical reference) are listed
+    only for a DSM left without a canopy model, and each reason is given once,
+    naming every DTM it stops.  Two files in one coordinate system whose boxes
+    do not meet are another flight's and cost no words.
+    """
+    unpaired = [] if unpaired is None else unpaired
+
+    def path_of(raster: dict[str, Any]) -> str:
+        return str(raster.get("path", ""))
+
+    dsms = sorted((r for r in rasters if r.get("role") == "dsm" and "bounds" in r), key=path_of)
+    dtms = sorted((r for r in rasters if r.get("role") == "dtm" and "bounds" in r), key=path_of)
     pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
-    for dtm in dtms:
-        best, best_score = None, 0.0
-        for dsm in dsms:
-            lo_x = max(dsm["bounds"]["min"][0], dtm["bounds"]["min"][0])
-            lo_y = max(dsm["bounds"]["min"][1], dtm["bounds"]["min"][1])
-            hi_x = min(dsm["bounds"]["max"][0], dtm["bounds"]["max"][0])
-            hi_y = min(dsm["bounds"]["max"][1], dtm["bounds"]["max"][1])
-            area = max(0.0, hi_x - lo_x) * max(0.0, hi_y - lo_y)
-            smaller = min(bbox_area(dsm), bbox_area(dtm))
-            score = area / smaller if smaller > 0 else 0.0
-            if score > best_score:
-                best, best_score = dsm, score
-        if best is not None:
-            pairs.append((best, dtm))
-            dsms.remove(best)
+    for dsm in dsms:
+        dsm_name = path_of(dsm)
+        dsm_dates, dsm_stem = name_dates(dsm_name), name_stem(dsm_name)
+        candidates = []
+        blocked: dict[str, list[str]] = {}  # reason -> the DTMs it stops
+
+        def say_blocked() -> None:
+            # Only for a DSM with no canopy model, and each reason once.
+            for reason, names in blocked.items():
+                text = "%s and %s: %s" % (dsm_name, names[0], reason) if len(names) == 1 else (
+                    "%s and each of %s: %s" % (dsm_name, ", ".join(names), reason))
+                for name in names:
+                    unpaired.append({"dsm": dsm_name, "dtm": name, "reason": text})
+
+        for dtm in dtms:
+            overlap, share = shared_ground(dsm, dtm)
+            reason = pair_blocker(dsm, dtm)
+            if reason:
+                if overlap > 0 or dsm.get("crs_key") != dtm.get("crs_key"):
+                    blocked.setdefault(reason, []).append(path_of(dtm))
+                continue
+            if overlap <= 0:
+                continue
+            if share < MIN_SHARED_GROUND_SHARE:
+                unpaired.append({"dsm": dsm_name, "dtm": path_of(dtm),
+                                 "reason": "%s and %s: the DTM shares only %d%% of the DSM's ground; CHM not computed" % (
+                                     dsm_name, path_of(dtm), round(share * 100))})
+                continue
+            candidates.append(dtm)
+        if not candidates:
+            say_blocked()
+            continue
+
+        def fit(dtm: dict[str, Any]) -> tuple[bool, bool, float]:
+            # date in the name, name stem, share of the DSM's ground
+            name = path_of(dtm)
+            return (bool(dsm_dates & name_dates(name)), name_stem(name) == dsm_stem,
+                    rnd(shared_ground(dsm, dtm)[1]))
+
+        ranked = sorted(candidates, key=fit, reverse=True)
+        best = ranked[0]
+        level = [dtm for dtm in ranked[1:] if fit(dtm) == fit(best)]
+        by = fit(best)
+        why = ("the same date in the file name" if by[0] else
+               "the same name apart from dsm and dtm" if by[1] else
+               "each covering %d%% of its ground" % round(by[2] * 100))
+        if level:
+            # No rule tells the level DTMs apart, so none of them is used.
+            say_blocked()
+            names = [path_of(dtm) for dtm in [best] + level]
+            reason = "%s: %s fit it equally well (%s); CHM not computed" % (dsm_name, " and ".join(names), why)
+            for dtm in ranked:
+                unpaired.append({"dsm": dsm_name, "dtm": path_of(dtm), "reason": reason})
+            continue
+        pairs.append((dsm, best))
+        for dtm in ranked[1:]:
+            unpaired.append({"dsm": dsm_name, "dtm": path_of(dtm),
+                             "reason": "%s not used with %s: %s pairs with it instead (%s)" % (path_of(dtm), dsm_name, path_of(best), why),
+                             "used_instead": path_of(best)})
     return pairs
+
+
+def extent_hectares(sources: list[dict[str, Any]], label: str) -> tuple[float | None, str]:
+    """Enclose bounds only when the sources share a known coordinate frame."""
+    identifiers = {source.get("crs_key") for source in sources}
+    factors = {source["units"]["horizontal"]["to_m"] for source in sources}
+    if len(identifiers) != 1 or (None in identifiers and len(sources) > 1):
+        return None, f"none ({label} bounds do not share a known CRS)"
+    if len(factors) != 1 or None in factors:
+        return None, f"none ({label} bounds do not share a known linear unit)"
+    factor = factors.pop()
+    lo_x = min(r["bounds"]["min"][0] for r in sources)
+    lo_y = min(r["bounds"]["min"][1] for r in sources)
+    hi_x = max(r["bounds"]["max"][0] for r in sources)
+    hi_y = max(r["bounds"]["max"][1] for r in sources)
+    area = max(0.0, hi_x-lo_x) * max(0.0, hi_y-lo_y) * factor**2 / 10_000.0
+    return rnd_fine(area), f"approximate ({label} bounding-box rectangle)"
+
+
+def valid_ground_hectares(raster: dict[str, Any]) -> float | None:
+    """A raster's own valid ground in hectares, or None when it cannot be measured.
+
+    The cells are those the sampled band statistics kept (nodata, mask, NaN and
+    infinite cells are left out), each on the ground at the area its sampling
+    gives it.  A raster with no known ground unit, no statistics or no valid
+    cell has no measure.
+    """
+    stats = (raster.get("band_stats") or [{}])[0]
+    cells, size_m = stats.get("sampled_pixels"), raster.get("pixel_size_m")
+    if not cells or not size_m or not raster.get("shape") or not stats.get("decimated_shape"):
+        return None
+    (height, width), (rows, cols) = raster["shape"], stats["decimated_shape"]
+    one = size_m[0] * (width / cols) * size_m[1] * (height / rows)  # one sampled cell on the ground
+    return rnd_fine(cells * one / 10_000.0)
 
 
 # ---------------------------------------------------------------------------
@@ -907,59 +2081,171 @@ def analyze_project(project: Project, root: Path, sample_n: int) -> dict[str, An
         summarize_photo_folder(folder, entries) for folder, entries in sorted(jpegs.items())
     ]
 
+    notes: list[str] = []
+
+    def say(note: str) -> None:
+        if note not in notes:
+            notes.append(note)
+
     las_dates: list[str] = []
     photo_dates: list[str] = []
     point_total = 0
-    bbox: list[float] | None = None
+    cloud_bounds: list[dict[str, Any]] = []
+    kept_clouds: list[dict[str, Any]] = []
     # A .laz next to its .las twin is the same cloud; count its points once.
-    # Only a .las that was read hides its twin: one that failed to open must
-    # not take the readable copy down with it.
-    las_stems = {
-        Path(pc["path"]).with_suffix("")
-        for pc in point_clouds
-        if pc.get("point_count") and pc.get("path", "").lower().endswith(".las")
-    }
+    # Names are compared without letter case, so Cloud.LAS hides cloud.laz,
+    # but only when their point counts agree and their bounds agree: two
+    # clouds can share a name.  Only a .las that was read to its last point
+    # hides its twin: one that failed must not take the readable copy down
+    # with it.  Two files of one kind whose names differ only in letter case
+    # (A.las, a.las) are one cloud on the same terms.  Two files that share a
+    # name and are not one cloud are both counted, and the Notes say so,
+    # .las and .laz alike.  A cloud that ended in an error hides nothing and
+    # is counted nowhere: its header still names points, but its points could
+    # not be read.
+    def twin_key(path: str) -> tuple[str, str]:
+        return str(Path(path).parent), Path(path).stem.lower()
+
+    def whole(pc: dict[str, Any]) -> bool:
+        return bool(pc.get("point_count")) and not pc.get("error")
+
+    def one_cloud(first: dict[str, Any], second: dict[str, Any]) -> bool:
+        return first.get("point_count") == second.get("point_count") and bounds_agree(first, second)
+
+    def two_clouds(first: dict[str, Any], second: dict[str, Any]) -> None:
+        # Two files under one name that are not one cloud are both counted; one cloud twice costs no words.
+        if one_cloud(first, second):
+            return
+        if first["point_count"] != second["point_count"]:
+            say("%s and %s share a name but not a point count (%d against %d), so both are counted" % (
+                first["path"], second["path"], first["point_count"], second["point_count"]))
+        else:
+            say("%s and %s share a name and a point count (%d) but not bounds, so both are counted" % (
+                first["path"], second["path"], second["point_count"]))
+
+    las_twins = [pc for pc in point_clouds if whole(pc) and pc["path"].lower().endswith(".las")]
     for pc in point_clouds:
-        if pc.get("path", "").lower().endswith(".laz") and Path(pc["path"]).with_suffix("") in las_stems:
+        key, kind = twin_key(pc["path"]), pc.get("kind")
+        hidden = False
+        if whole(pc) and kind in ("las", "laz"):
+            if kind == "laz":
+                # the .las files under its name: one that is the same cloud hides it
+                twins = [t for t in las_twins if twin_key(t["path"]) == key]
+                hidden = any(one_cloud(t, pc) for t in twins)
+                for t in twins:
+                    two_clouds(t, pc)
+            if not hidden:
+                # the files of its own kind under its name, read before it
+                twins = [s for s in kept_clouds if whole(s) and s.get("kind") == kind and twin_key(s["path"]) == key]
+                hidden = any(one_cloud(s, pc) for s in twins)
+                for s in twins:
+                    two_clouds(s, pc)
+        if hidden:
             continue
-        point_total += int(pc.get("point_count") or 0)
+        kept_clouds.append(pc)
+        if not whole(pc):
+            continue
+        point_total += int(pc["point_count"])
         las_dates.extend(pc.get("flight_dates_gps") or [])
-        b = pc.get("bounds")
-        if b and pc.get("point_count"):
-            bx = [b["min"][0], b["min"][1], b["max"][0], b["max"][1]]
-            bbox = bx if bbox is None else [
-                min(bbox[0], bx[0]), min(bbox[1], bx[1]), max(bbox[2], bx[2]), max(bbox[3], bx[3]),
-            ]
+        if pc.get("bounds"):
+            cloud_bounds.append(pc)
     for pf in photo_folders:
         photo_dates.extend(pf.get("dates") or [])
 
+    # GPS dates are UTC and photo dates are the camera's clock.  A GPS date one
+    # day from a photo date is the same flight and is shown by the photo date;
+    # the JSON keeps every GPS date in UTC under flight_dates_gps_utc.
+    gps_dates = sorted(set(las_dates))
+    shown_gps = shown_flight_dates(gps_dates, sorted(set(photo_dates)))
+    for date in gps_dates:
+        if date not in shown_gps:
+            say("The GPS date %s (UTC) is one day from the photos' %s: one flight, shown by the photo date." % (
+                date, " and ".join(sorted(p for p in set(photo_dates) if one_day_apart(date, p)))))
+    if shown_gps:
+        say("Dates from GPS time are UTC.")
+    week_clouds = [pc["path"] for pc in kept_clouds if pc.get("gps_time_type") == "GPS week time"]
+    if week_clouds:
+        say("Date unknown for %s: its GPS time is week time, which names no week." % ", ".join(week_clouds))
+    for pc in kept_clouds:
+        if pc.get("gps_time_note"):
+            say("%s: %s." % (pc["path"], pc["gps_time_note"]))
+    for source in kept_clouds + rasters:
+        conflict = unit_conflict_note(source["path"], source.get("units"))
+        if conflict:
+            say(conflict + ".")
+
     chm_pairs: list[dict[str, Any]] = []
-    for dsm, dtm_ in pair_dsm_dtm(rasters):
+    unpaired: list[dict[str, str]] = []
+
+    for dsm, dtm_ in pair_dsm_dtm(rasters, unpaired):
         res = analyze_chm_pair(root / dsm["path"], root / dtm_["path"], dsm["path"], dtm_["path"])
         chm_pairs.append(res)
         if "error" in res:
-            info["errors"].append({"path": res.get("dsm"), "error": res["error"]})
+            info["errors"].append({"path": res.get("dsm"), "dtm": res.get("dtm"), "error": res["error"]})
+            say("%s and %s: %s" % (res["dsm"], res["dtm"], res["error"]))
+        dsm_dates, dtm_dates = name_dates(dsm["path"]), name_dates(dtm_["path"])
+        if "error" not in res and dsm_dates and dtm_dates and not dsm_dates & dtm_dates:
+            # Bare ground rarely changes, so the pair stands, but not without a word.
+            say("%s (%s) is paired with a ground model from another date: %s (%s)." % (
+                dsm["path"], ", ".join(sorted(dsm_dates)), dtm_["path"], ", ".join(sorted(dtm_dates))))
+    for passed_over in unpaired:
+        say(passed_over["reason"])
+        # One reason can stand for several DTMs; it is recorded once.
+        if "used_instead" not in passed_over and not any(
+                e.get("error") == passed_over["reason"] for e in info["errors"]):
+            info["errors"].append({"path": passed_over["dsm"], "dtm": passed_over["dtm"], "error": passed_over["reason"]})
+    for r in rasters:
+        if r.get("role") not in ("dsm", "dtm"):
+            continue
+        if "bounds" not in r:
+            say("%s could not be read for its bounds (%s), so no canopy height model can use it" % (r["path"], r.get("error")))
 
     # Project-level aggregates
     gsd_vals = [r["gsd_cm"] for r in rasters if r.get("gsd_cm") is not None]
     area_ha = None
     area_method = None
     with_bounds = [r for r in rasters if "bounds" in r]
-    if chm_pairs and "covered_area_hectares" in chm_pairs[0]:
-        area_ha = chm_pairs[0]["covered_area_hectares"]
-        area_method = "canopy height model grid"
-    elif bbox is not None:
-        area_ha = rnd(max(0.0, bbox[2] - bbox[0]) * max(0.0, bbox[3] - bbox[1]) / 10_000.0)
-        area_method = "approximate (point cloud bounding-box rectangle)"
+    covered = next((p for p in chm_pairs
+                    if p.get("covered_area_hectares") is not None), None)
+    # Without a canopy model, a DSM's own valid ground is the flight's size.
+    # The box around every raster would add a DTM of the field next door.
+    dsms = [r for r in with_bounds if r.get("role") == "dsm"]
+    own = valid_ground_hectares(dsms[0]) if len(dsms) == 1 else None
+    if covered is not None and covered.get("shared_ground_share", 1.0) < FULL_SHARED_GROUND_SHARE:
+        # Heights for part of a DSM must not make that part the project's size.
+        share = round(covered["shared_ground_share"] * 100)
+        area_ha = covered["dsm_area_hectares"]
+        area_method = "DSM's own valid ground (the canopy height model covers %d%% of it)" % share
+        say("Canopy heights cover only %d%% of %s; the hectares are for all of it." % (share, covered["dsm"]))
+    elif covered is not None:
+        area_ha = covered["covered_area_hectares"]
+        area_method = "first canopy height model grid with area in hectares"
+    elif own is not None:
+        area_ha = own
+        area_method = "DSM's own valid ground (no canopy height model)"
+    elif len(dsms) > 1:
+        # Several DSMs and no canopy: their box alone, and it stays approximate.
+        area_ha, area_method = extent_hectares(dsms, "DSM")
+    elif dsms:
+        # One DSM whose valid ground has no measure: unknown, with the reason,
+        # in place of the box around every raster.
+        if dsms[0]["units"]["horizontal"]["to_m"]:
+            area_method = "none (%s has no valid sampled cell)" % dsms[0]["path"]
+        else:
+            area_method = "none (%s states no known ground unit, so its valid ground has no hectares)" % dsms[0]["path"]
+    elif cloud_bounds:
+        area_ha, area_method = extent_hectares(cloud_bounds, "point cloud")
     elif with_bounds:
-        lo_x = min(r["bounds"]["min"][0] for r in with_bounds)
-        lo_y = min(r["bounds"]["min"][1] for r in with_bounds)
-        hi_x = max(r["bounds"]["max"][0] for r in with_bounds)
-        hi_y = max(r["bounds"]["max"][1] for r in with_bounds)
-        area_ha = rnd(max(0.0, hi_x - lo_x) * max(0.0, hi_y - lo_y) / 10_000.0)
-        area_method = "approximate (raster bounding-box rectangle)"
+        area_ha, area_method = extent_hectares(with_bounds, "raster")
     elif rasters:
         area_method = "none (no raster or point cloud could be read for its bounds)"
+    if dsms and area_ha is None and cloud_bounds:
+        # A DSM that gives no hectares gives way to the point cloud's box, never
+        # to the box around every raster, which would add a DTM of the field next door.
+        reason = ("the DSMs were passed over, because their bounds " + area_method[len("none (DSM bounds "):-1]
+                  if len(dsms) > 1 else "the DSM was passed over: " + area_method[len("none ("):-1])
+        area_ha, area_method = extent_hectares(cloud_bounds, "point cloud")
+        area_method = "%s; %s" % (area_method, reason)
 
     has_dsm = any(r.get("role") == "dsm" for r in rasters)
     has_dtm = any(r.get("role") == "dtm" for r in rasters)
@@ -989,7 +2275,8 @@ def analyze_project(project: Project, root: Path, sample_n: int) -> dict[str, An
         parts.append("no recognized outputs")
 
     info.update(
-        flight_dates=sorted(set(las_dates) | set(photo_dates)),
+        flight_dates=sorted(set(shown_gps) | set(photo_dates)),
+        flight_dates_gps_utc=gps_dates,
         gsd_cm=rnd(min(gsd_vals)) if gsd_vals else None,
         area_hectares=area_ha,
         area_method=area_method,
@@ -1001,6 +2288,8 @@ def analyze_project(project: Project, root: Path, sample_n: int) -> dict[str, An
         rasters=rasters,
         photo_folders=photo_folders,
         dsm_dtm_pairs=chm_pairs,
+        dsm_dtm_unpaired=unpaired,
+        notes=notes,
     )
     return info
 
@@ -1015,7 +2304,14 @@ def run_inventory(root: Path, outdir: Path, sample_n: int) -> dict[str, Any]:
         "root": str(root),
         "sample": sample_n,
         "gps_utc_leap_second_offset_s": GPS_MINUS_UTC_S,
-        "gps_time_interpretation": "adjusted standard GPS time; UTC = 1980-01-06 + t - %d s" % GPS_MINUS_UTC_S,
+        "gps_time_interpretation": "each cloud's valid GPS times decide how they are read, and the header's bit only where they leave it open: "
+                                  "at least %d percent inside the first GPS week is week time, which names no week, and gives no date; " % GPS_WEEK_SHARE_PER_CENT +
+                                  "all above 1,000,000,000 is standard GPS time, not shifted, and its note says that Unix time would put the flight about ten years earlier; "
+                                  "all at or below it, and not week time, is adjusted standard GPS time as the LAS standard says, "
+                                  "with 1,000,000,000 s added; UTC = 1980-01-06 + t - %d s; "
+                                  "times inside the first week beside later standard times are left out of the date and their share is noted; "
+                                  "times above and below 1,000,000,000 together give no date unless both readings give the same days; "
+                                  "a date more than one day later than today is not given" % GPS_MINUS_UTC_S,
         "library_versions": {k: v for k, v in VERSIONS.items()},
         "missing_libraries": {k: v for k, v in MISSING.items()},
         "projects": docs,
@@ -1049,15 +2345,22 @@ def render_markdown(doc: dict[str, Any]) -> str:
         "",
         "Root: `%s`" % doc["root"],
         "",
-        "GPS time is read as adjusted standard GPS time with a fixed GPS-UTC leap-second",
-        "offset of %d s (valid since 2017-01-01)." % doc["gps_utc_leap_second_offset_s"],
+        "GPS time is read by each cloud's own times, with a fixed GPS-UTC leap-second offset of",
+        "%d s (valid since 2017-01-01), so its dates are UTC.  A cloud whose GPS times" % doc["gps_utc_leap_second_offset_s"],
+        "are at least %d%% inside one week carries week time, which names no week: its date is unknown." % GPS_WEEK_SHARE_PER_CENT,
+        "Standard GPS time above 1,000,000,000 is taken as it is; it may be Unix time instead, which would put the flight",
+        "about ten years earlier.  Standard GPS time at or below it is",
+        "adjusted standard GPS time, as the LAS standard says, and 1,000,000,000 s is added first,",
+        "so it is negative before 2011-09-14.  Times inside the first week beside later ones are left",
+        "out of the date, and the row's Notes say what share.  Times above and below 1,000,000,000 in",
+        "one cloud give no date, and so does a date more than one day later than today; the Notes say why.",
         "",
-        "| Project | Kind | Flight dates | Hectares | GSD (cm) | Points | Files present |",
-        "|---|---|---|---|---|---|---|",
+        "| Project | Kind | Flight dates | Hectares | GSD (cm) | Points | Files present | Notes |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for p in doc["projects"]:
         lines.append(
-            "| %s | %s | %s | %s | %s | %s | %s |" % (
+            "| %s | %s | %s | %s | %s | %s | %s | %s |" % (
                 p["name"],
                 p["kind"],
                 fmt_dates(p["flight_dates"]),
@@ -1065,6 +2368,7 @@ def render_markdown(doc: dict[str, Any]) -> str:
                 "%.1f" % p["gsd_cm"] if p["gsd_cm"] is not None else "-",
                 "{:,}".format(p["point_count_total"]) if p["point_count_total"] else "-",
                 p["files_present"],
+                " ".join(p.get("notes") or []) or "-",
             )
         )
     if doc["missing_libraries"]:
@@ -1086,6 +2390,8 @@ def print_summary(doc: dict[str, Any], outdir: Path) -> None:
                 p["files_present"],
             )
         )
+        for note in p.get("notes") or []:
+            print("        note: %s" % note)
     if doc["missing_libraries"]:
         for name in sorted(doc["missing_libraries"]):
             print("  missing library: %s (%s) — related checks were skipped" % (name, doc["missing_libraries"][name]))
@@ -1102,6 +2408,11 @@ E1, N1 = 251_000.0, 3_500_100.0  # odm_demo_project
 E2, N2 = 252_000.0, 3_500_100.0  # loose tile
 E3, N3 = 253_000.0, 3_500_000.0  # mapper_demo_project
 E4, N4 = 254_000.0, 3_500_000.0  # reality_demo_project
+E5, N5 = 2_000_000.0, 3_000_000.0  # units_demo_project, in US survey feet
+E6, N6 = 2_000_000.0, 8_000_000.0  # the metre cloud with mixed scales; fine_grid folders also sit at a large origin
+E7, N7 = 256_000.0, 3_500_000.0  # the canopy pairs with masks, none or mixed coordinate systems
+FT_US = 1200.0 / 3937.0  # metres per US survey foot
+FTUS = "EPSG:2264"  # a real projected CRS in US survey feet, so units are not metres
 FLIGHT_A = dt.datetime(2026, 6, 15, 10, 0, 0)  # UTC, known date to recover
 FLIGHT_B = dt.datetime(2026, 7, 1, 11, 0, 0)
 
@@ -1119,12 +2430,13 @@ def write_synthetic_tif(
     res: float,
     dtype: str,
     nodata: float | None = None,
+    crs: Any = CROSS,
 ) -> None:
     import rasterio as rio
     from rasterio.transform import from_origin
 
     h, w = bands[0].shape
-    profile = dict(driver="GTiff", height=h, width=w, count=len(bands), dtype=dtype, crs=CROSS,
+    profile = dict(driver="GTiff", height=h, width=w, count=len(bands), dtype=dtype, crs=crs,
                    transform=from_origin(x0, y_top, res, res))
     if nodata is not None:
         profile["nodata"] = nodata
@@ -1204,16 +2516,20 @@ def build_matic_project(base: Path) -> tuple[Path, np.ndarray, np.ndarray]:
     return proj, dsm, dtm
 
 
+def geotiff_keys_record(keys: list[tuple[int, int]]) -> bytes:
+    """A GeoTIFF keys record (TIFF tag 34735) holding short-value keys."""
+    return struct.pack("<HHHH", 1, 1, 0, len(keys)) + b"".join(
+        struct.pack("<HHHH", k, 0, 1, v) for k, v in keys
+    )
+
+
 def geotiff_keys_vlr(epsg: int, geographic: int = 0) -> bytes:
     """GeoTIFF keys record (TIFF tag 34735).
 
     With `geographic` it holds a GeographicTypeGeoKey (2048) first, then the
     ProjectedCSTypeGeoKey (3072), the order a real file uses.
     """
-    keys = ([(2048, geographic)] if geographic else []) + [(3072, epsg)]
-    return struct.pack("<HHHH", 1, 1, 0, len(keys)) + b"".join(
-        struct.pack("<HHHH", k, 0, 1, v) for k, v in keys
-    )
+    return geotiff_keys_record(([(2048, geographic)] if geographic else []) + [(3072, epsg)])
 
 
 def build_mapper_project(base: Path) -> dict[str, float]:
@@ -1385,6 +2701,147 @@ def build_loose_files(base: Path) -> None:
     write_synthetic_jpeg(base / "loose_photos" / "img_001.jpg", "DemoCam Three", "DemoCam", "2026:05:01 08:00:00")
 
 
+# WKT of the feet CRS as files carry it: the geographic degree unit comes first,
+# then the projected one.  The second form appends a vertical system after the
+# closing bracket, the way older American lidar files do.
+FTUS_WKT = (
+    'PROJCS["NAD83 / North Carolina (ftUS)",GEOGCS["NAD83",DATUM["North_American_Datum_1983",'
+    'SPHEROID["GRS 1980",6378137,298.257222101]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],'
+    'PROJECTION["Lambert_Conformal_Conic_2SP"],PARAMETER["standard_parallel_1",34.33333333333334],'
+    'PARAMETER["standard_parallel_2",36.16666666666666],PARAMETER["latitude_of_origin",33.75],'
+    'PARAMETER["central_meridian",-79],PARAMETER["false_easting",2000000],PARAMETER["false_northing",0],'
+    'UNIT["US survey foot",0.3048006096012192,AUTHORITY["EPSG","9003"]],AXIS["X",EAST],AXIS["Y",NORTH],'
+    'AUTHORITY["EPSG","2264"]]'
+)
+FTUS_WKT_WITH_FEET_HEIGHTS = FTUS_WKT + (
+    ',VERTCS["NAVD88 (ftUS)",VDATUM["North American Vertical Datum 1988"],AXIS[3,up],'
+    'UNIT["US survey foot",0.3048006096012192,AUTHORITY["EPSG","9003"]]]'
+)
+
+
+def compound_wkt(ground_epsg: int, height_epsg: int, name: str) -> str:
+    """WKT of a ground CRS joined to a vertical CRS (needs pyproj)."""
+    return 'COMPOUNDCRS["%s",%s,%s]' % (
+        name, pyproj.CRS.from_epsg(ground_epsg).to_wkt().replace("\n", ""),
+        pyproj.CRS.from_epsg(height_epsg).to_wkt().replace("\n", ""))
+
+
+def geotiff_keys_vlr_for_keys(keys: list[tuple[int, int]]) -> laspy.VLR:
+    return laspy.VLR(user_id="LASF_Projection", record_id=34735, description="GeoTIFF keys",
+                     record_data=geotiff_keys_record(keys))
+
+
+def write_synthetic_las(
+    path: Path, x: np.ndarray, y: np.ndarray, z: np.ndarray, scales: list[float], offsets: list[float],
+    vlrs: list[Any] = (),
+) -> None:
+    las = laspy.create(point_format=1, file_version="1.2")
+    las.header.scales = np.array(scales)
+    las.header.offsets = np.array(offsets)
+    las.x, las.y, las.z = x, y, z
+    for vlr in vlrs:
+        las.vlrs.append(vlr)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    las.write(str(path))
+
+
+def build_units_project(base: Path) -> None:
+    """One loose folder of point clouds whose scale and offset mean different things.
+
+    - feet by GeoTIFF keys: the ground keyed as EPSG 2264, the height unit as metre
+    - the same feet by WKT text, which states no vertical system
+    - feet by WKT with a vertical system appended after the projection, in feet
+    - a compound WKT (needs pyproj): feet on the ground, metres in height
+    - a centimetre grid with no coordinate record at all
+    - a metre cloud with three different scales and a large offset
+    """
+    from laspy.vlrs.known import WktCoordinateSystemVlr
+
+    proj = base / "units_demo_project"
+    grid = 100
+    fx = np.tile(np.linspace(E5, E5 + 100, grid), grid)
+    fy = np.repeat(np.linspace(N5, N5 + 100, grid), grid)
+    z = np.full(fx.size, 100.0)
+    centimeter, origin = [0.01, 0.01, 0.01], [E5, N5, 0.0]
+    feet_keys = [(3072, 2264), (4096, 5703), (GEOTIFF_KEY_VERTICAL_UNIT, 9001)]
+    write_synthetic_las(proj / "feet_keys.las", fx, fy, z, centimeter, origin,
+                        [geotiff_keys_vlr_for_keys(feet_keys)])
+    write_synthetic_las(proj / "feet_wkt.las", fx, fy, z, centimeter, origin, [WktCoordinateSystemVlr(FTUS_WKT)])
+    write_synthetic_las(proj / "feet_wkt_appended_heights.las", fx, fy, z, centimeter, origin,
+                        [WktCoordinateSystemVlr(FTUS_WKT_WITH_FEET_HEIGHTS)])
+    write_synthetic_las(proj / "no_coordinate_record.las", fx, fy, z, centimeter, origin)
+    if pyproj is not None:
+        write_synthetic_las(proj / "feet_compound_wkt.las", fx, fy, z, centimeter, origin,
+                            [WktCoordinateSystemVlr(compound_wkt(2264, 5703, "feet on the ground, metre heights"))])
+    n = 400
+    mx = np.tile(np.linspace(E6, E6 + 2, 20), 20)
+    my = np.repeat(np.linspace(N6, N6 + 2, 20), 20)
+    write_synthetic_las(proj / "metre_mixed_scales.las", mx, my, np.full(n, 100.0), [0.01, 0.02, 0.001], [E6, N6, 100.0],
+                        [geotiff_keys_vlr_for_keys([(3072, 32617)])])
+
+
+def build_units_pairs(base: Path) -> dict[str, float]:
+    """Canopy pairs that each break one assumption, each in its own loose folder.
+    Returns the crowns' share of the tile, for the threshold checks."""
+    size = 100
+    yy, xx = np.mgrid[0:size, 0:size]
+    px, py = xx + 0.5, size - (yy + 0.5)  # cell centres in file units from the tile's corner
+    crown = np.zeros((size, size), bool)
+    for cx, cy in ((20, 20), (50, 40), (75, 70), (40, 85)):
+        crown |= (px - cx) ** 2 + (py - cy) ** 2 <= 36.0  # four crowns six units in radius
+    crown_share = float(crown.mean())
+    top = N5 + size
+
+    def pair(folder: str, dsm: np.ndarray, dtm: np.ndarray, dsm_crs: Any, dtm_crs: Any, res: float = 1.0,
+             dtype: str = "float32", dsm_nodata: float | None = None, dtm_nodata: float | None = None,
+             dtm_x0: float | None = None, dtm_y0: float | None = None) -> None:
+        d = base / folder
+        write_synthetic_tif(d / "demo_dsm.tif", [dsm], E5, top, res, dtype, nodata=dsm_nodata, crs=dsm_crs)
+        write_synthetic_tif(d / "demo_dtm.tif", [dtm], E5 if dtm_x0 is None else dtm_x0,
+                            top if dtm_y0 is None else dtm_y0, res, dtype, nodata=dtm_nodata, crs=dtm_crs)
+
+    # feet on the ground and in the heights, with no vertical system stated
+    ground_ft = 100.0 / FT_US
+    pair("feet_pair", np.where(crown, ground_ft + 10.0, ground_ft).astype("float32"),
+         np.full((size, size), ground_ft, dtype="float32"), FTUS, FTUS)
+    # the same ground, heights in feet on the DSM and in metres on the DTM
+    if pyproj is not None:
+        pair("mixed_heights_pair", np.where(crown, ground_ft + 10.0, ground_ft).astype("float32"),
+             np.full((size, size), 100.0, dtype="float32"),
+             compound_wkt(2264, 6360, "feet on the ground, feet in height"),
+             compound_wkt(2264, 5703, "feet on the ground, metres in height"))
+    # one-centimetre pixels at a large origin
+    fine, cells = 200, 0.01
+    fyy, fxx = np.mgrid[0:fine, 0:fine]
+    fx_, fy_ = (fxx + 0.5) * cells, fine * cells - (fyy + 0.5) * cells
+    small = np.zeros((fine, fine), bool)
+    for cx, cy in ((0.4, 0.4), (1.2, 0.9), (1.6, 1.5)):
+        small |= (fx_ - cx) ** 2 + (fy_ - cy) ** 2 <= 0.09  # crowns 0.3 m in radius
+    ground = 5.0 + 0.5 * fx_  # a slope, so a misplaced cell shows
+    fine_dsm = np.where(small, ground + 2.0, ground).astype("float32")
+    pair("fine_grid_same", fine_dsm, ground.astype("float32"), CROSS, CROSS, cells)
+    # the DTM on the same surface but with its origin 1.5 cells to the right
+    pair("fine_grid_shifted", fine_dsm, (5.0 + 0.5 * (fx_ + 1.5 * cells)).astype("float32"), CROSS, CROSS, cells,
+         dtm_x0=E5 + 1.5 * cells)
+    pair("fine_grid_noise", fine_dsm, ground.astype("float32"), CROSS, CROSS, cells, dtm_x0=E5 + 1e-7, dtm_y0=top - 2e-8)
+    # no coordinate system at all
+    pair("no_crs_pair", np.where(crown, 110.0, 100.0).astype("float32"), np.full((size, size), 100.0, dtype="float32"), None, None)
+    # masks: a 20 by 20 hole as nodata in one file, none in the other
+    hole = np.zeros((size, size), bool)
+    hole[10:30, 10:30] = True
+    dsm_u16 = (500 + 10 * crown).astype("uint16")
+    dsm_u16[hole] = 0
+    pair("mask_pair", dsm_u16, np.full((size, size), 500.0, dtype="float32"), CROSS, CROSS, dtype="uint16", dsm_nodata=0)
+    dtm_hole = np.full((size, size), 500.0, dtype="float32")
+    dtm_hole[hole] = -9999.0
+    pair("mask_pair_dtm", np.where(crown, 510.0, 500.0).astype("float32"), dtm_hole, CROSS, CROSS, dtm_nodata=-9999.0)
+    # one file with a coordinate system and one without; and a pair in degrees
+    pair("one_crs_pair", np.where(crown, 110.0, 100.0).astype("float32"), np.full((size, size), 100.0, dtype="float32"), CROSS, None)
+    pair("degrees_pair", np.where(crown, 110.0, 100.0).astype("float32"), np.full((size, size), 100.0, dtype="float32"),
+         "EPSG:4326", "EPSG:4326")
+    return {"crown_share": crown_share}
+
+
 def approx(a: float, b: float, tol: float) -> bool:
     return abs(a - b) <= tol
 
@@ -1403,6 +2860,8 @@ def selftest(scripts_dir: Path, sample_n: int) -> int:
     build_loose_files(st_root)
     m_facts = build_mapper_project(st_root)
     build_reality_project(st_root)
+    build_units_project(st_root)
+    units_facts = build_units_pairs(st_root)
     expected_above = float(((dsm.astype("float64") - dtm.astype("float64")) > 0.5).mean())
     expected_pits = float(((dsm.astype("float64") - dtm.astype("float64")) < -0.3).mean())
 
@@ -1419,7 +2878,8 @@ def selftest(scripts_dir: Path, sample_n: int) -> int:
     kinds = {p["kind"] for p in doc["projects"]}
     names = {p["name"] for p in doc["projects"]}
     check("project kinds detected", {"pix4dmatic", "opendronemap", "loose"} <= kinds, str(sorted(kinds)))
-    check("two loose groups", sum(1 for n in names if "(loose)" in n) == 2, str(sorted(names)))
+    check("two loose groups", sum(1 for n in names if n in ("loose_photos (loose)", "loose_tiles (loose)")) == 2,
+          str(sorted(names)))
 
     proj = next((p for p in doc["projects"] if p["kind"] == "pix4dmatic" and p["name"] == "matic_demo_project"), None)
     if proj is None:
@@ -1443,8 +2903,14 @@ def selftest(scripts_dir: Path, sample_n: int) -> int:
           str(proj.get("point_count_total")))
     check("LAS flight date 2026-06-15", lasinfo.get("flight_dates_gps") == ["2026-06-15"],
           str(lasinfo.get("flight_dates_gps")))
-    check("LAS points per m2 ~1.5", approx(float(lasinfo.get("points_per_m2", 0)), 1.5, 0.01),
-          str(lasinfo.get("points_per_m2")))
+    if pyproj is not None:
+        check("LAS points per m2 ~1.5", approx(float(lasinfo.get("points_per_m2", 0)), 1.5, 0.01),
+              str(lasinfo.get("points_per_m2")))
+    else:
+        # this synthetic WKT names its CRS by code only and has no unit clause
+        check("LAS points per m2 left empty without pyproj when the WKT has no unit clause",
+              lasinfo.get("points_per_m2") is None and "points_per_square_unit" in lasinfo,
+              str({k: lasinfo.get(k) for k in ("points_per_m2", "points_per_square_unit")}))
     b = lasinfo.get("bounds", {})
     check("LAS bounds ~[250000..250200, 3500000..3500200]",
           approx(float(b.get("min", [0, 0])[0]), E0, 1.0)
@@ -1612,6 +3078,190 @@ def selftest(scripts_dir: Path, sample_n: int) -> int:
     check("RealityCapture project detected by its .rcproj file",
           rc is not None and rc["name"] == "reality_demo_project", str(sorted(kinds)))
 
+    # --- units and grids: the third review ---------------------------------
+    up = next((p for p in doc["projects"] if p["name"] == "units_demo_project (loose)"), None)
+    check("a folder of point clouds in unlike units is one loose group", up is not None, str(sorted(names)))
+
+    def cloud(suffix: str) -> dict[str, Any]:
+        return next((c for c in (up or {}).get("point_clouds", []) if c["path"].endswith(suffix)), {})
+
+    def units_of(pc: dict[str, Any], which: str) -> dict[str, Any]:
+        return dict((pc.get("units") or {}).get(which) or {})
+
+    feet_keys = cloud("feet_keys.las")
+    hu, vu = units_of(feet_keys, "horizontal"), units_of(feet_keys, "vertical")
+    # These keys name the ground by its EPSG code only, so its unit is known
+    # only where pyproj can look the code up.  The height unit is keyed outright.
+    ground_ft = pyproj is not None
+    check("feet by GeoTIFF keys: ground US survey foot looked up, height metre stated" if ground_ft
+          else "without pyproj a ground unit known only by its EPSG code stays unknown, and a unit keyed outright is kept",
+          hu.get("name") == ("US survey foot" if ground_ft else None)
+          and hu.get("kind") == ("looked up" if ground_ft else "unknown")
+          and approx(float(hu.get("to_m") or 0.0), FT_US if ground_ft else 0.0, 1e-12)
+          and vu.get("name") == "metre" and vu.get("kind") == "stated" and vu.get("to_m") == 1.0,
+          str(feet_keys.get("units")))
+    sm = feet_keys.get("scale_m") or []
+    check("a 0.01 scale in feet is 3.048 mm on the ground and, with metres keyed for height, 10 mm up" if ground_ft
+          else "without pyproj no metres are claimed for a scale whose ground unit is unknown",
+          len(sm) == 3 and sm[0] == sm[1] and approx(float(sm[0] or 0.0), 0.01 * FT_US if ground_ft else 0.0, 1e-9)
+          and (sm[0] is None) != ground_ft and sm[2] is not None and approx(float(sm[2]), 0.01, 1e-12)
+          and feet_keys.get("scale") == [0.01, 0.01, 0.01]
+          and approx(float((feet_keys.get("offset_m") or [0.0])[0] or 0.0), E5 * FT_US if ground_ft else 0.0, 1e-6),
+          str({k: feet_keys.get(k) for k in ("scale", "scale_m", "offset_m")}))
+    check("points per m2 in a feet cloud: one square foot is 0.0929 square metres" if ground_ft
+          else "without pyproj a feet cloud's density is per square file unit",
+          approx(float(feet_keys.get("points_per_m2") or 0.0), 1.0 / FT_US ** 2 if ground_ft else 0.0, 0.001)
+          and (("points_per_square_unit" in feet_keys) != ground_ft),
+          str({k: feet_keys.get(k) for k in ("points_per_m2", "points_per_square_unit")}))
+    check("scale, offset and bounds stay in file units and are named",
+          feet_keys.get("offset") == [E5, N5, 0.0] and feet_keys.get("bounds") == {
+              "min": [E5, N5, 100.0], "max": [E5 + 100, N5 + 100, 100.0]}
+          and feet_keys.get("bounds_units") == {"xy": "US survey foot" if ground_ft else "unknown", "z": "metre"},
+          str({k: feet_keys.get(k) for k in ("offset", "bounds", "bounds_units")}))
+
+    feet_wkt = cloud("feet_wkt.las")
+    hu, vu = units_of(feet_wkt, "horizontal"), units_of(feet_wkt, "vertical")
+    check("feet by WKT that states no vertical system: heights are taken in the horizontal unit, and said to be",
+          hu.get("name") == "US survey foot" and hu.get("kind") == "stated" and vu.get("kind") == "assumed"
+          and approx(float(vu.get("to_m") or 0.0), FT_US, 1e-12)
+          and approx(float((feet_wkt.get("scale_m") or [0.0] * 3)[2]), 0.01 * FT_US, 1e-9),
+          str(feet_wkt.get("units")))
+    appended = cloud("feet_wkt_appended_heights.las")
+    hu, vu = units_of(appended, "horizontal"), units_of(appended, "vertical")
+    check("a vertical system appended after the projection: feet stated for height",
+          hu.get("name") == "US survey foot" and vu.get("name") == "US survey foot" and vu.get("kind") == "stated",
+          str(appended.get("units")))
+    compound = cloud("feet_compound_wkt.las")
+    if pyproj is not None:
+        hu, vu = units_of(compound, "horizontal"), units_of(compound, "vertical")
+        check("a compound WKT: feet on the ground and metres in height, both stated",
+              hu.get("name") == "US survey foot" and hu.get("kind") == "stated"
+              and vu.get("name") == "metre" and vu.get("kind") == "stated"
+              and approx(float((compound.get("scale_m") or [0.0] * 3)[2]), 0.01, 1e-12), str(compound.get("units")))
+    else:
+        check("compound WKT case skipped cleanly without pyproj", True)
+    bare = cloud("no_coordinate_record.las")
+    check("a centimetre grid with no coordinate record claims no metres",
+          bare.get("scale") == [0.01, 0.01, 0.01] and bare.get("scale_m") == [None, None, None]
+          and bare.get("offset_m") == [None, None, None] and bare.get("points_per_m2") is None
+          and "points_per_square_unit" in bare and units_of(bare, "horizontal").get("kind") == "unknown"
+          and "unknown" in str(bare.get("note")), str({k: bare.get(k) for k in ("scale_m", "points_per_m2", "points_per_square_unit", "units", "note")}))
+    mixed = cloud("metre_mixed_scales.las")
+    check("different scales and a large offset are reported as written, and in metres where the CRS says metres",
+          mixed.get("scale") == [0.01, 0.02, 0.001] and mixed.get("offset") == [E6, N6, 100.0]
+          and (mixed.get("scale_m") == [0.01, 0.02, 0.001] if pyproj is not None else mixed.get("scale_m") == [None, None, None])
+          and (mixed.get("offset_m") == [E6, N6, 100.0] if pyproj is not None else mixed.get("offset_m") == [None, None, None])
+          and approx(float(mixed.get("points_per_m2") or 0.0), 100.0 if pyproj is not None else 0.0, 0.5),
+          str({k: mixed.get(k) for k in ("scale", "scale_m", "offset", "offset_m", "points_per_m2")}))
+    check("a project of clouds in unlike or unknown units gets no area in hectares",
+          up.get("area_hectares") is None and str(up.get("area_method", "")).startswith("none"),
+          str({k: up.get(k) for k in ("area_hectares", "area_method")}))
+
+    real_pyproj = globals()["pyproj"]
+    try:
+        globals()["pyproj"] = None
+        by_text = units_from_wkt_text(FTUS_WKT_WITH_FEET_HEIGHTS, "test WKT")
+        by_text_plain = units_from_wkt_text(FTUS_WKT, "test WKT")
+    finally:
+        globals()["pyproj"] = real_pyproj
+    check("WKT unit clauses are read without pyproj: the degree clause skipped, the projected foot and the appended foot found",
+          bool(by_text) and approx(float(by_text["horizontal"]["to_m"] or 0.0), FT_US, 1e-12)
+          and approx(float(by_text["vertical"]["to_m"] or 0.0), FT_US, 1e-12)
+          and bool(by_text_plain) and approx(float(by_text_plain["horizontal"]["to_m"] or 0.0), FT_US, 1e-12)
+          and by_text_plain["vertical"]["to_m"] is None, "%s / %s" % (by_text, by_text_plain))
+    check("a degree is never a length", linear_unit("degree", 0.0174532925199433) is None
+          and linear_unit("metre", 1.0) == ("metre", 1.0) and linear_unit("unnamed", 1.0) is None
+          and linear_unit("foot", 0) is None and linear_unit(None, 1.0) is None)
+
+    def grid(x0: float, y0: float, res: float = 0.01) -> Any:
+        from rasterio.transform import from_origin
+
+        return _types.SimpleNamespace(shape=(200, 200), transform=from_origin(x0, y0, res, res))
+
+    g0 = grid(E6, N6)
+    check("same grid: two identical rasters at a large origin", same_grid(g0, grid(E6, N6)) is True)
+    check("same grid: an origin 1.5 cells away is not the same grid", same_grid(g0, grid(E6 + 0.015, N6)) is False)
+    check("same grid: rounding the size of the coordinates is the same grid",
+          same_grid(g0, grid(E6 + 1e-7, N6 - 2e-8)) is True)
+    check("same grid: a pixel a hundred-millionth wider is the same, a hundred-thousandth wider is not",
+          same_grid(g0, grid(E6, N6, 0.0100000001)) is True and same_grid(g0, grid(E6, N6, 0.0100001)) is False)
+    check("same grid: another shape is never the same grid",
+          not same_grid(g0, _types.SimpleNamespace(shape=(199, 200), transform=g0.transform)))
+    old_comparison = np.allclose(np.asarray(g0.transform)[:6], np.asarray(grid(E6 + 0.015, N6).transform)[:6], atol=1e-9)
+    check("the plain relative comparison this replaces did accept that 1.5-cell shift", old_comparison is True)
+
+    def pair_project(name: str) -> dict[str, Any]:
+        return next((p for p in doc["projects"] if p["name"] == name + " (loose)"), {})
+
+    def pair(name: str) -> dict[str, Any]:
+        return (pair_project(name).get("dsm_dtm_pairs") or [{}])[0]
+
+    def raster(name: str, role: str) -> dict[str, Any]:
+        return next((r for r in pair_project(name).get("rasters", []) if r.get("role") == role), {})
+
+    def brief(res: dict[str, Any]) -> str:
+        return str({k: res.get(k) for k in ("same_grid", "resampled_fine_to_coarse", "chm_m", "chm_file_units",
+                                             "covered_area_hectares", "covered_area_square_units", "error", "note")})
+
+    feet_pair = pair("feet_pair")
+    check("a canopy pair in feet: heights and area are changed to metres",
+          approx(float((feet_pair.get("chm_m") or {}).get("max", 0.0)), 10.0 * FT_US, 1e-4)
+          and approx(float(feet_pair.get("covered_area_hectares") or 0.0), 10_000.0 * FT_US ** 2 / 10_000.0, 1e-6)
+          and approx(float(feet_pair.get("share_above_0.5m") or 0.0), units_facts["crown_share"], 1e-6)
+          and feet_pair.get("same_grid") is True, brief(feet_pair))
+    feet_dsm = raster("feet_pair", "dsm")
+    check("ground resolution in feet: one US survey foot is 30.48 cm",
+          approx(float(feet_dsm.get("gsd_cm") or 0.0), 100.0 * FT_US, 1e-4)
+          and approx(float((feet_dsm.get("pixel_size_m") or [0.0])[0]), FT_US, 1e-9)
+          and units_of(feet_dsm, "vertical").get("kind") == "assumed",
+          str({k: feet_dsm.get(k) for k in ("gsd_cm", "pixel_size", "pixel_size_m", "units")}))
+    if pyproj is not None:
+        mixed_heights = pair("mixed_heights_pair")
+        check("heights in feet against heights in metres: each is changed first, so the crowns are 10 ftUS, 3.048 m",
+              approx(float((mixed_heights.get("chm_m") or {}).get("max", 0.0)), 10.0 * FT_US, 1e-3)
+              and approx(float((mixed_heights.get("chm_m") or {}).get("min", 1.0)), 0.0, 1e-3)
+              and "metres" in str(mixed_heights.get("note")), brief(mixed_heights))
+    else:
+        check("mixed heights case skipped cleanly without pyproj", True)
+    same_small = pair("fine_grid_same")
+    check("one-centimetre grid at a large origin: identical grids are subtracted cell by cell",
+          same_small.get("same_grid") is True and same_small.get("resampled_fine_to_coarse") is False
+          and approx(float((same_small.get("chm_m") or {}).get("max", 0.0)), 2.0, 1e-6)
+          and approx(float(same_small.get("covered_area_hectares") or 0.0), 0.0004, 1e-9)
+          and same_small.get("grid_pixel_size_m") == [0.01, 0.01], brief(same_small))
+    shifted = pair("fine_grid_shifted")
+    check("one-centimetre grid: a DTM 1.5 cells over is resampled, not subtracted where it does not lie",
+          shifted.get("same_grid") is False and shifted.get("resampled_fine_to_coarse") is True
+          and approx(float((shifted.get("chm_m") or {}).get("max", 0.0)), 2.0, 1e-3)
+          and approx(float((shifted.get("chm_m") or {}).get("min", 1.0)), 0.0, 1e-3), brief(shifted))
+    noise = pair("fine_grid_noise")
+    check("one-centimetre grid: an origin off by rounding noise is still the same grid",
+          noise.get("same_grid") is True and approx(float((noise.get("chm_m") or {}).get("max", 0.0)), 2.0, 1e-6), brief(noise))
+    no_crs = pair("no_crs_pair")
+    check("a pair with no coordinate system: the model is given in file units and no metres or hectares are claimed",
+          "chm_m" not in no_crs and approx(float((no_crs.get("chm_file_units") or {}).get("max", 0.0)), 10.0, 1e-6)
+          and no_crs.get("covered_area_hectares") is None
+          and approx(float(no_crs.get("covered_area_square_units") or 0.0), 10_000.0, 1e-6)
+          and no_crs.get("share_above_0.5m") is None and "not stated" in str(no_crs.get("note")), brief(no_crs))
+    for name in ("mask_pair", "mask_pair_dtm"):
+        masked = pair(name)
+        check("%s: a nodata hole in one file stays out of the canopy model" % name,
+              approx(float((masked.get("chm_m") or {}).get("max", 0.0)), 10.0, 1e-6)
+              and approx(float((masked.get("chm_m") or {}).get("min", 1.0)), 0.0, 1e-6)
+              and approx(float(masked.get("covered_area_hectares") or 0.0), 0.96, 1e-9), brief(masked))
+    one_crs = pair_project("one_crs_pair")
+    check("a DSM with a coordinate system does not pair with a DTM without one", not one_crs.get("dsm_dtm_pairs"), str(one_crs.get("dsm_dtm_pairs")))
+    direct = analyze_chm_pair(st_root / "one_crs_pair" / "demo_dsm.tif", st_root / "one_crs_pair" / "demo_dtm.tif", "d", "t")
+    check("and asked directly, it says which file has no coordinate system",
+          "DTM has no coordinate system" in str(direct.get("error")) and "chm_m" not in direct, str(direct))
+    degrees = pair("degrees_pair")
+    degrees_dsm = raster("degrees_pair", "dsm")
+    check("a pair in degrees claims no metres, hectares or ground resolution",
+          "chm_m" not in degrees and degrees.get("covered_area_hectares") is None
+          and approx(float((degrees.get("chm_file_units") or {}).get("max", 0.0)), 10.0, 1e-6)
+          and degrees_dsm.get("gsd_cm") is None and degrees_dsm.get("pixel_size_m") is None
+          and units_of(degrees_dsm, "horizontal").get("kind") == "angular"
+          and "degrees" in str(degrees_dsm.get("note")), "%s %s" % (brief(degrees), str({k: degrees_dsm.get(k) for k in ("gsd_cm", "units", "note")})))
     far = {"role": "dsm", "bounds": {"min": [0.0, 0.0], "max": [10.0, 10.0]}}
     near = {"role": "dsm", "bounds": {"min": [100.0, 100.0], "max": [110.0, 110.0]}}
     ground = {"role": "dtm", "bounds": {"min": [100.0, 100.0], "max": [120.0, 120.0]}}

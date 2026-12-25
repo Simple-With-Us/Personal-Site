@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-25: The farm point cloud inventory reads each file's flight date the way the LAS standard says, and gives no date when the times are unclear.  It also checks units, reference systems and copies before it compares anything.  See [the inventory tool](docs/rollouts/2026-12-24-farm-point-cloud-inventory-tool.md).
+
 - 2026-12-25: Short farm map windows keep date menus above the point card.  Retry Photo stays with the open ruler or Layers panel when needed.  See [Date Controls and Photo Warnings](docs/rollouts/2026-12-25-farm-date-clearance.md).
 
 - 2026-12-25: Concurrent farm browser tests use separate builds and local ports.  See [Farm Test Isolation](docs/rollouts/2026-12-25-farm-test-isolation.md).

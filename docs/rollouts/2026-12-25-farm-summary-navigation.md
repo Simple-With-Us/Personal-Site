@@ -2,7 +2,7 @@
 
 In the December 2026 Summary, use **Statistics** beside the date to jump to the full tables and explanations.  Open as many topics as you need and use **Overview** to return to the estimates.  The survey area, estimate ranges, map counts, limitations and the route into Clusters stay in the overview.
 
-Changing photos keeps the topics you opened in December, including the explanation of why the counts differ.  Come back to December to pick up where you left off.  Reloading starts with the topics closed.  On a sideways phone the title and tabs share a row to leave room for Statistics.  The tabs stay in place as you switch panels or change dates.  At larger text sizes the controls can wrap to keep Back to Map usable.
+Changing photos keeps the topics you opened in December, including the explanation of why the counts differ.  Come back to December to pick up where you left off.  Reloading starts with the topics closed.  On a sideways phone the title and tabs share a row to leave room for Statistics.  With a wider font, the title can take two lines so the tabs stay beside it and Statistics stays in view.  The tabs stay in place as you switch panels or change dates.  At larger text sizes the controls can wrap to keep Back to Map usable.
 
 ## How to Read the Counts
 
@@ -18,6 +18,7 @@ The figures and positions are unchanged.  The follow-up note belongs with the v
 
 ## Verification
 
+- At 550, 568 and 620 pixels wide and 320 high, try DejaVu Sans.  Check that Statistics is fully visible on first load and that the title, Share, Back to Map and the first and last tabs fit after opening it.
 - Use the keyboard to reach Statistics and return to Overview.  The tabs must stay clear of both focused controls.
 - Open the density and survival topics together.  Check both tables and the explanation, then switch to an older photo and back.  Check that the open topics return, a closed topic stays closed and a reload clears the selection.
 - Compare the January 2018 photo count with the December follow-up in Summary and Layers.  Test the date pickers with the overlay hidden, pinned and restored.

@@ -6,7 +6,7 @@
 
 - 2026-12-25: Wider farm tables scroll within their reading panel at large text sizes.  On narrow phones, pine estimates and layer labels wrap to keep numbers and controls legible.  See [reading wide tables](docs/rollouts/2026-12-25-farm-readable-tables.md).
 
-- 2026-12-25: The December farm Summary has a Statistics shortcut, a note on the Tract 2 follow-up and clearer photo detail labels.  Open topics survive date changes, and landscape tabs stay in place.  See [farm summary navigation](docs/rollouts/2026-12-25-farm-summary-navigation.md).
+- 2026-12-25: The December farm Summary has a Statistics shortcut, a note on the Tract 2 follow-up and clearer photo detail labels.  Open topics survive date changes, and landscape tabs stay in place even with wider fonts.  See [farm summary navigation](docs/rollouts/2026-12-25-farm-summary-navigation.md).
 
 - 2026-12-25: The farm map now fits both date pickers side by side and explains how much detail the early 2024 photo shows.  See [photo and overlay controls](docs/rollouts/2026-12-25-farm-date-controls.md).
 

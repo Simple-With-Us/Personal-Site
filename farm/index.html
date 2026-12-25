@@ -289,8 +289,9 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
 @media(max-height:500px) and (min-width:550px){
  #side #panelNav{display:flex;flex-wrap:wrap;align-items:center}
  #panelNav::before{display:none}
- #panelNav #top{margin:0;padding:2px 6px 0 12px;min-height:48px;gap:4px;flex:auto;min-width:0}
- #panelNav #top h1{font-size:17px}
+ /* Let the title use two lines before moving the tabs below it. */
+ #panelNav #top{margin:0;padding:2px 6px 0 12px;min-height:48px;gap:4px;flex:1 1 min-content;min-width:min-content}
+ #panelNav #top h1{font-size:17px;line-height:1.15;text-wrap:balance}
  #panelNav #tomap{display:flex;flex:none}
  body:not(.read) #tomap{visibility:hidden}
  #panelNav #tabs{margin:0 0 0 auto;padding:0 12px 0 4px;gap:0 10px;max-width:100%;flex-wrap:wrap}

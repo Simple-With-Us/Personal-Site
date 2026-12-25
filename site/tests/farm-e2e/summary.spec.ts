@@ -68,6 +68,30 @@ test("sideways phones can reach Statistics directly below the map", async ({ pag
   }
 });
 
+test("wider fallback fonts keep Statistics in reach on short screens", async ({ page }) => {
+  await page.setViewportSize({ width: 550, height: 320 });
+  await page.goto("/");
+  await page.addStyleTag({ content: `
+    #side, #side #tomap, #side #tabs button, #side #top h1 {
+      font-family: "DejaVu Sans", sans-serif;
+    }
+  ` });
+  for (const width of [550, 568, 620]) {
+    await page.setViewportSize({ width, height: 320 });
+    const jump = page.locator("#b-statistics");
+    await expectUncovered(jump);
+    await jump.click();
+    for (const id of ["tomap", "share", "t-sum", "t-help", "summary-statistics"]) {
+      await expectUncovered(page.locator("#" + id));
+    }
+    expect(await page.locator("#top h1").evaluate(h =>
+      h.scrollWidth <= h.clientWidth && h.scrollHeight <= h.clientHeight + 1
+    )).toBe(true);
+    await page.locator("#tomap").click();
+    await expectUncovered(jump);
+  }
+});
+
 test("enlarged landscape labels leave Share and Back to Map usable", async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   await page.goto("/");

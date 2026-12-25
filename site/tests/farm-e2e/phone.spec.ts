@@ -1,0 +1,185 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+const sizes = [
+  { width: 320, height: 568, project: "phone-320" },
+  { width: 390, height: 844, project: "phone-390" },
+  { width: 667, height: 375, project: "phone-390" },
+];
+
+async function expectTappableCenter(button: Locator) {
+  await expect(button).toBeVisible();
+  expect(
+    await button.evaluate((element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+      return element.contains(hit);
+    }),
+  ).toBe(true);
+}
+
+async function expectClearTractCenters(page: Page) {
+  await expect.poll(() => page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>("#c")!;
+    const bounds = canvas.getBoundingClientRect();
+    const tracts = globalThis.eval("D.tracts") as { x: number; y: number }[];
+    const sx = globalThis.eval("sx") as (x: number) => number;
+    const sy = globalThis.eval("sy") as (y: number) => number;
+    // The date note and scale can cover the map even though they ignore taps.
+    const overlays = [...document.querySelectorAll("#phn, #sc")].flatMap((element) => {
+      if (getComputedStyle(element).visibility !== "visible") return [];
+      return [{ id: element.id, rect: element.getBoundingClientRect() }];
+    });
+    const failures: string[] = [];
+    if (tracts.length !== 6) failures.push(`expected six tracts, found ${tracts.length}`);
+    tracts.forEach((tract, index) => {
+      const x = bounds.left + sx(tract.x);
+      const y = bounds.top + sy(tract.y);
+      if (x <= bounds.left || x >= bounds.right || y <= bounds.top || y >= bounds.bottom) {
+        failures.push(`Tract ${index + 1} is outside the map`);
+        return;
+      }
+      const hit = document.elementFromPoint(x, y);
+      const overlay = overlays.find(({ rect }) =>
+        x > rect.left && x < rect.right && y > rect.top && y < rect.bottom,
+      );
+      if (hit !== canvas || overlay) {
+        const cover = overlay?.id || hit?.id || hit?.tagName || "the viewport edge";
+        failures.push(`Tract ${index + 1} is covered by ${cover}`);
+      }
+    });
+    return failures;
+  })).toEqual([]);
+}
+
+function visibleLayers(page: Page) {
+  return page.evaluate(
+    () => globalThis.eval("OV.filter(live).map((layer) => layer.k)") as string[],
+  );
+}
+
+for (const { width, height, project } of sizes) {
+  test.describe(`compact farm map at ${width} × ${height}`, () => {
+    test.beforeEach(async ({ page }) => {
+      test.skip(test.info().project.name !== project, `uses the ${project} touch project`);
+      await page.setViewportSize({ width, height });
+    });
+
+    test("the legend starts closed and Fit Farm clears the controls in both map modes", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      const legend = page.locator("#ml");
+      const key = page.locator("#mk");
+      const legendContent = legend.locator(":scope > :not(#mk)").first();
+      const full = page.locator("#full");
+
+      for (const isFull of [false, true]) {
+        if (isFull) await full.tap();
+        await expect(full).toHaveAttribute("aria-pressed", String(isFull));
+        await expect(key).toBeVisible();
+        await expect(key).toHaveAttribute("aria-expanded", "false");
+        await expect(legendContent).toBeHidden();
+
+        await key.tap();
+        await expect(key).toHaveAttribute("aria-expanded", "true");
+        await expect(legendContent).toBeVisible();
+        await key.tap();
+        await expect(key).toHaveAttribute("aria-expanded", "false");
+
+        await key.tap();
+        await expect(key).toHaveAttribute("aria-expanded", "true");
+        await key.press("Escape");
+        await expect(key).toHaveAttribute("aria-expanded", "false");
+        await expect(legendContent).toBeHidden();
+        await expect(full).toHaveAttribute("aria-pressed", String(isFull));
+
+        await page.locator("#zf").tap();
+        await expectClearTractCenters(page);
+      }
+    });
+
+    test("ruler Undo and Done stay tappable while a position message is shown", async ({ page }) => {
+      await page.goto("/");
+      await page.locator('#ph select[data-s="photo"]').selectOption("feb");
+      await page.locator('#ph select[data-s="ov"]').selectOption("dec");
+      await expect(page.locator("#phn")).toHaveText("The dots are from December 2026.");
+      await page.evaluate(() => {
+        globalThis.eval("setMeas(true); meas.push([700,800],[720,885],[790,920]); measText()");
+        globalThis.eval("say")("You are at the blue dot, within ~26 ft.", 5000);
+      });
+      const status = page.locator("#msg");
+      const undo = page.locator("#mu");
+      const done = page.locator("#md");
+      await expect(status).toContainText("You are at the blue dot, within ~26 ft.");
+      await expect(status).toContainText("area if closed");
+      await expectTappableCenter(undo);
+      await expectTappableCenter(done);
+
+      await undo.tap();
+      await expect(status).not.toContainText("area if closed");
+      await expect(status).toContainText("You are at the blue dot, within ~26 ft.");
+      await expectTappableCenter(done);
+      await done.tap();
+      await expect(page.locator("#zm")).toHaveAttribute("aria-pressed", "false");
+      await expect(status).toBeHidden();
+    });
+
+    test("Photo Only restores prior layers and leaves hidden mode when April heights are picked", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await page.locator('#ph select[data-s="photo"]').selectOption("feb");
+      await page.locator('#ph select[data-s="ov"]').selectOption("dec");
+      const photoOnly = page.locator("#ph .po");
+      const overlayDate = page.locator('#ph select[data-s="ov"]');
+      await expect(photoOnly).toHaveText("Photo Only");
+      const layers = await visibleLayers(page);
+      expect(layers.length).toBeGreaterThan(0);
+
+      await photoOnly.tap();
+      await expect(photoOnly).toHaveText("Show Overlays");
+      expect(await visibleLayers(page)).toEqual([]);
+      await photoOnly.tap();
+      await expect(photoOnly).toHaveText("Photo Only");
+      expect(await visibleLayers(page)).toEqual(layers);
+
+      await photoOnly.tap();
+      await expect(photoOnly).toHaveText("Show Overlays");
+      await overlayDate.selectOption("april-2021");
+      await expect(photoOnly).toHaveText("Photo Only");
+      await expect(page.locator("#ph select[data-s=photo]")).toHaveValue("feb");
+      await expect(page.locator("#phn")).toHaveText("The canopy heights are from April 2021.");
+      expect(await visibleLayers(page)).toContain("can");
+    });
+
+    test("a direct details card scrolls inside the map and its close button can be tapped", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await page.evaluate(() => {
+        const details =
+          "<h3>Map Details</h3>" + "<p>Details about the selected point.</p>".repeat(32);
+        globalThis.eval("openCard")(details);
+      });
+
+      const card = page.locator("#card");
+      const close = card.getByRole("button", { name: "close" });
+      await expect(card).toBeVisible();
+      const layout = await card.evaluate((element) => {
+        const cardBounds = element.getBoundingClientRect();
+        const mapBounds = element.closest("#map")!.getBoundingClientRect();
+        element.scrollTop = element.scrollHeight;
+        const scrollTop = element.scrollTop;
+        // Close must stay reachable even after reading the last line.
+        return {
+          bounded: cardBounds.top >= mapBounds.top && cardBounds.bottom <= mapBounds.bottom,
+          scrolls: scrollTop > 0 && /^(auto|scroll)$/.test(getComputedStyle(element).overflowY),
+        };
+      });
+      expect(layout).toEqual({ bounded: true, scrolls: true });
+      await expectTappableCenter(close);
+      await close.tap();
+      await expect(card).toBeHidden();
+    });
+  });
+}

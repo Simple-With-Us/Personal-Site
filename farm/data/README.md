@@ -19,6 +19,7 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 | `dots/<date>.json` | Single trees marked on 16 dates.  `jan` is January 2022, and `p2019` is December 2019, Tract 3 only |
 | `carried/<date>.json` | Pines not seen on that photo but known from another one, on 5 dates.  The page draws them as rings |
 | `survival.json` | Pines followed from an older photo to December 2026 |
+| `canopy.json` | The ranges of canopy height in feet, and one entry per date with tested heights. The pictures are not here |
 | `survival-2019.json` | Tract 3 pines followed from December 2019 to three later dates |
 
 ## Positions
@@ -81,6 +82,29 @@ Carried-back rings cover only trees that lived to be seen later, so they are not
 A live crown can be a neighbor's, so the first list is the most that can have survived.  It does not show that the same tree lived.
 
 `survival-2019.json` follows the Tract 3 pines seen on December 21, 2019.  `at` holds their places as x, y, x, y and so on, in tenths of a meter, and `move` the step from there to the December 2026 position.  `jan` (January 2022), `p2024` (early 2024) and `dec` (December 2026) hold one digit for each pine: 0 live crown, 1 edge of a live crown, 2 no live crown, 3 dead pine.  Dead pines were looked for only in December 2026.  The December 2019 count is not to be set against later counts as a loss.
+
+## Canopy Height
+
+`canopy.json` holds the ranges of canopy height, in feet, and one entry for each date that has heights that passed their test.  A date that fails its test is left out, not filled in from another date.  Nothing is checked on the ground.
+
+| Part | Meaning |
+|---|---|
+| `edges` | The 7 numbers that split the 8 ranges: under the first, between each pair, and over the last.  The page makes every label from them, so a change is made here only |
+| `colors` | The color of each palette number, 0 to 8 |
+| `id` | The date's name.  It is its own overlay date and never a photo date of `order` in `map.json`, so the heights draw over any photo |
+| `when` | When the heights were measured, as the page shows it |
+| `date` | The year and month the heights are of, as `YYYY-MM`, or the year alone when the month is not known.  The packer refuses a list that is not newest first by it, because the page shows the dates in the order of this file |
+| `how` | `photos` for heights read from drone photos, `laser` for heights measured by laser |
+| `about` | One sentence on what the heights were made from.  The page shows it word for word |
+| `note` | Optional.  What the Layers and Tracts tabs say in place of their list of tracts with no tested height, for a date that needs its own words |
+| `tracts` | The tracts with tested heights, keyed `1` to `6`.  Each holds `acres`, `covered` (the share of the tract with a tested height), `median`, `p95` (the height the tallest 5% reach), `ranges` (the acres in each of the 8 ranges), `over15` where a median of the trees over 15 ft means something, and an optional `note` |
+| `unfigured` | Optional. Tracts where the picture has heights but this page gives no figures for that date, as Tract 2 in September 2020.  A tap there still shows a height, the Tracts tab says so, and the checker passes such a tract |
+
+`over15` is left out where the tall trees are too few to read one by one, as in Tract 3 in April 2021.  There the page shows the acres by range instead, with the tract's note.  The page shows `p95` and `over15` in whole feet.
+
+The picture for each date is `heights/<id>.png` on the server, beside the photo tiles and `topo/`.  It is never in this repository.  It is 2016 x 1880 pixels, one per meter of the photo frame, already in true position on that frame.  It is an 8-bit PNG, gray or palette, and the value of range number `n` is 25 x `n`, from 0 to 200, so the page can read the number back.  Palette 0 is no height for that date, which is not the same as open ground.  `farm/tools/canopy_heights.py` checks a picture.
+
+A lower range or an empty cell on a later date is never described as a tree dying.  No growth or change figure is given between dates.
 
 ## Using It
 

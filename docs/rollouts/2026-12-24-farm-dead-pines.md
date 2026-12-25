@@ -29,6 +29,10 @@ The tree files had "green" and "not green" the wrong way round for January 2022,
 - A large, sharp screen no longer fetches the sharper December photo before someone zooms in.
 - Sharper pieces wait until their first photo is ready.
 
+## Tree Heights
+
+April 2021 now has Tract 1 too: 99% covered, with a median of 56 ft where trees stand over 15 ft.  Tracts 5 and 6 did not pass their test on that date and stay blank.  The picture on the server has to be the new one.
+
 ## Checks
 
 Run on December 24, 2026 against a local build with the map's photos.  The test scripts need the photos, so they are not in this repository.

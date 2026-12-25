@@ -1300,6 +1300,10 @@ function installComparison(){
  const pointers=new Map();
  let sides=[],frame=0,w=0,h=0,x=0,y=0,z=1,fit=true,drag=null;
  const request=()=>{if(dialog.open&&!frame)frame=requestAnimationFrame(render)};
+ // The browser keeps the 44 px handle inside the view, so its center stops 22 px from each edge.  The line does too.
+ // The handle stays inside the view, and the photos meet at its middle.  At either end one photo fills the view.
+ const dividerX=()=>22+(w-44)*slide.valueAsNumber/100;
+ const meetX=()=>slide.valueAsNumber<=0?0:slide.valueAsNumber>=100?w:dividerX();
  const shown=(t,left,right)=>z*(t.x-x)+w/2<right&&z*(t.x+t.w-x)+w/2>left&&
   z*(t.y-y)+h/2<h&&z*(t.y+t.h-y)+h/2>0;
  const ready=t=>t.i?.complete&&t.i.naturalWidth;
@@ -1336,9 +1340,14 @@ function installComparison(){
  function updateSlider(){
   const ratio=Number(slide.value)/100;
   view.style.setProperty('--ratio',ratio);
-  view.style.setProperty('--split',slide.value+'%');
-  slide.setAttribute('aria-valuetext',slide.value+'% '+SHORT(sides[0].id)+', '+(100-Number(slide.value))+'% '+SHORT(sides[1].id));
-  request()
+  view.classList.toggle('onePhoto',ratio<=0||ratio>=1);
+  w=view.clientWidth;tellShares();request()
+ }
+ // The spoken shares are those on the screen, so a change of size changes them too.
+ function tellShares(){
+  const left=w?Math.round(100*meetX()/w):slide.valueAsNumber;
+  const text=left+'% '+SHORT(sides[0].id)+', '+(100-left)+'% '+SHORT(sides[1].id);
+  if(slide.getAttribute('aria-valuetext')!==text)slide.setAttribute('aria-valuetext',text)
  }
  function retry(p){
   for(const t of p.pieces)if(t.failed){
@@ -1364,12 +1373,13 @@ function installComparison(){
   const q=Math.min(3,window.devicePixelRatio||1);
   w=view.clientWidth;h=view.clientHeight;
   if(!w||!h)return;
+  tellShares();
   if(fit){x=1008;y=940;z=Math.min((w-16)/2016,(h-16)/1880)}
   if(canvas.width!==Math.round(w*q))canvas.width=Math.round(w*q);
   if(canvas.height!==Math.round(h*q))canvas.height=Math.round(h*q);
   ctx.setTransform(1,0,0,1,0,0);
   ctx.fillStyle=BG;ctx.fillRect(0,0,canvas.width,canvas.height);
-  const mid=Math.round(canvas.width*Number(slide.value)/100);
+  const mid=Math.min(canvas.width,Math.round(meetX()*q));
   const X=u=>Math.round(((u-x)*z+w/2)*q),Y=v=>Math.round(((v-y)*z+h/2)*q);
   for(const [i,p] of sides.entries()){
    const l=i?mid:0,r=i?canvas.width:mid;
@@ -1426,7 +1436,7 @@ function installComparison(){
  // The whole separator can be dragged.  A second finger always takes over for pinch zoom.
  let divider=null;
  function nearDivider(e){
-  const gap=e.clientX-canvas.getBoundingClientRect().left-w*slide.valueAsNumber/100;
+  const gap=e.clientX-canvas.getBoundingClientRect().left-dividerX();
   return Math.abs(gap)<=(e.pointerType==='mouse'?9:22)
  }
  canvas.onpointerdown=e=>{
@@ -1443,7 +1453,7 @@ function installComparison(){
   pointers.set(e.pointerId,[e.clientX,e.clientY]);
   const next=gesture();
   if(divider){
-   slide.valueAsNumber=divider.percent+100*(e.clientX-divider.left)/Math.max(1,w);
+   slide.valueAsNumber=divider.percent+100*(e.clientX-divider.left)/Math.max(1,w-44);
    updateSlider()
   }else move(next[0],next[1],next[2]/drag[2],next[0]-drag[0],next[1]-drag[1]);
   drag=next
@@ -1681,8 +1691,11 @@ let keyMin=true;
 const compactKey=()=>phone()||map.clientWidth<540;
 function dismissKey(){if(!keyMin){keyMin=true;legend()}}
 document.addEventListener('pointerdown',e=>{if(!$('ml').contains(e.target))dismissKey()});
+// Escape closes only a window opened as a modal one.  Older browsers show Share without that, and some do not know the word.
+const modalOpen=()=>[...document.querySelectorAll('dialog[open]')].some(d=>{try{return d.matches(':modal')}catch{return false}});
 document.addEventListener('keydown',e=>{
- if(e.key!=='Escape'||keyMin||!compactKey())return;
+ // An open window closes first.
+ if(e.key!=='Escape'||keyMin||!compactKey()||modalOpen())return;
  e.preventDefault();e.stopPropagation();dismissKey();$('mk').focus({preventScroll:true})
 },true);
 function legend(){const rd=RD[yr],m=$('ml');let h;if(!OV.some(live))h='<b>'+SHORT(photo)+'</b><div class="lg">The overlays are off.</div>';else if(rd&&!readOn)h='<b>'+YEARS[yr].name+'</b>'+dotKey();else if(rd)h='<b>December 2026 Trees, as Read in '+rd.when+'</b>'+rd.cat.filter(w=>rd.on[w]).map(w=>'<div class="lg">'+swR(rd.w[w])+FN(rd.w[w].name,fmt(rc(yr,-1)[w]))+'</div>').join('')+'<div style="margin-top:4px">likely dead pines, solid<br>possible dead pines, open</div>'+dotKey();

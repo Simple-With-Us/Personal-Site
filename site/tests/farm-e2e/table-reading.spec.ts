@@ -106,6 +106,11 @@ test("enlarged cluster columns keep their numbers aligned and filters remove hid
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
   await page.locator("#t-spots").click();
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.evaluate(() => window.addEventListener("error", event => {
+    if (event.message.includes("ResizeObserver")) document.body.dataset.resizeError = event.message;
+  }));
   const active = page.locator("#p-spots .tableScroll[tabindex]");
   await expect(page.locator("#clusterTable")).toBeVisible();
   await expect(active).toHaveCount(0);
@@ -122,6 +127,12 @@ test("enlarged cluster columns keep their numbers aligned and filters remove hid
   await expect(page.locator("#p-spots .tableHint")).toBeHidden();
   await page.locator("#clusterFind").clear();
   await expect(active).toHaveCount(1);
+  await page.setViewportSize({ width: 720, height: 900 });
+  await expect(active).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(active).toHaveCount(1);
+  expect(await page.evaluate(() => document.body.dataset.resizeError)).toBeUndefined();
+  expect(errors).toEqual([]);
   await style.evaluate(el => el.remove());
   await expect(active).toHaveCount(0);
 });

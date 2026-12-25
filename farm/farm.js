@@ -1237,7 +1237,7 @@ function focusSummary(target){
 // Only a table that actually overflows needs a tab stop. Place its hint
 // outside the observed box so showing it cannot resize that same box.
 const tableWatches=new WeakMap();
-function fitTables(root,label){
+function fitTables(root,label,widthGuide){
  tableWatches.get(root)?.disconnect();
  const rows=Array.from(root.querySelectorAll('table'),(table,i)=>{
   const box=document.createElement('div'),hint=document.createElement('span');
@@ -1250,7 +1250,7 @@ function fitTables(root,label){
  if(!rows.length){tableWatches.delete(root);return}
  const observer=new ResizeObserver(()=>{
   for(const {table,box,hint,name} of rows){
-   const scroll=table.offsetWidth>box.clientWidth;
+   const scroll=table.offsetWidth>box.offsetWidth;
    if(scroll===box.hasAttribute('tabindex'))continue;
    hint.hidden=!scroll;
    if(scroll){
@@ -1265,7 +1265,7 @@ function fitTables(root,label){
   }
  });
  tableWatches.set(root,observer);
- for(const {table,box} of rows){observer.observe(table);observer.observe(box)}
+ for(const {table,box} of rows){observer.observe(table);observer.observe(widthGuide||box)}
 }
 function sumPane(){let h='';const rd=RD[yr];
  // Keep the reader’s choices across dates, including topics absent on older photos.
@@ -1375,7 +1375,9 @@ function resetSpots(){
  spotSearch.value='';spotTract.value='';spotOrder.value='count';fillSpots();
 }
 const clusterTable=$('clusterTable');
-fitTables($('p-spots'),'Clusters');
+// The scrolling cluster list changes height when it gains a tab stop.
+// Watch the equal-width filters above it so that change cannot retrigger the observer.
+fitTables($('p-spots'),'Clusters',$('p-spots').querySelector('.clusterTools'));
 const clusterLayout=new ResizeObserver(()=>{
  clusterTable.style.setProperty('--nav-height',$('panelNav').offsetHeight+'px');
  clusterTable.style.setProperty('--head-height',clusterTable.tHead.offsetHeight+'px');

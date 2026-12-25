@@ -38,10 +38,16 @@ test("after a turn to landscape the selected marker and tract controls remain re
   await page.setViewportSize({width:568,height:320});
   await expect.poll(() => page.evaluate(() => globalThis.eval("W===map.clientWidth && Hh===map.clientHeight"))).toBe(true);
   await page.locator("#tp button.x").click();
-  await expect.poll(() => page.evaluate(() => globalThis.eval(`(() => {
+  const markerVisible = () => page.evaluate(() => globalThis.eval(`(() => {
     const p=D.spots[selSpot],m=map.getBoundingClientRect();
-    return document.elementFromPoint(sx(p.x)+m.left, sy(p.y)+m.top)===cv;
-  })()`))).toBe(true);
+    return W===map.clientWidth && Hh===map.clientHeight &&
+      document.elementFromPoint(sx(p.x)+m.left, sy(p.y)+m.top)===cv;
+  })()`));
+  await expect.poll(markerVisible).toBe(true);
+  await page.setViewportSize({width:320,height:568});
+  await expect.poll(markerVisible).toBe(true);
+  await page.setViewportSize({width:568,height:320});
+  await expect.poll(markerVisible).toBe(true);
   await page.locator("#card button.x").click();
   await page.locator("#t-tracts").click();
   await page.locator('#p-tracts tr[data-i="2"]').click();

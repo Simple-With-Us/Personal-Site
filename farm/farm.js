@@ -1093,7 +1093,22 @@ $('skipDetails').onclick=e=>{e.preventDefault();dismissKey();tpSet(false);active
 const wideSet=w=>{const b=$('wide'),t=w?'make this panel narrower':'make this panel wider for reading';document.body.classList.toggle('wide',w);b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',w)};wideSet(false);$('wide').onclick=()=>wideSet(!document.body.classList.contains('wide'));
 // ---- the text slides over the map on phones; full screen is done with CSS because iPhone Safari limits the browser's own
 const EXPAND='<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>Full Screen',SHRINK='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Exit Full Screen';
-function resized(){if(matchMedia('print').matches||map.classList.contains('printing'))return;legend();covers();const w=W,h=Hh;if(map.clientWidth===w&&map.clientHeight===h)return;size();if(home!=null||!moved)fit(ALLB,phone()?10:20);else{ox+=(W-w)/2;oy+=(Hh-h)/2;draw()}}
+function resized(){
+ if(matchMedia('print').matches||map.classList.contains('printing'))return;
+ legend();covers();
+ const w=W,h=Hh;
+ if(map.clientWidth===w&&map.clientHeight===h)return;
+ // Keep an automatically placed cluster visible across successive rotations.
+ // A user who deliberately panned or zoomed keeps their own center instead.
+ const anchored=selSpot>=0&&cardCamera&&cardCamera[0]===ox&&cardCamera[1]===oy&&cardCamera[2]===s;
+ size();
+ if(home!=null||!moved)fit(ALLB,phone()?10:20);
+ else{
+  ox+=(W-w)/2;oy+=(Hh-h)/2;
+  if(anchored)revealCardPoint();
+  draw()
+ }
+}
 let backTo=0;function setFull(v){keyMin=true;if(v)backTo=scrollY;document.body.classList.toggle('full',v);$('full').innerHTML=v?SHRINK:EXPAND;$('full').setAttribute('aria-pressed',v);$('full').setAttribute('aria-label',v?'Exit Full Screen':'Full Screen');resized();if(!v)scrollTo(0,Math.min(backTo,map.offsetHeight))}
 $('full').innerHTML=EXPAND;$('full').setAttribute('aria-label','Full Screen');$('full').onclick=()=>setFull(!document.body.classList.contains('full'));
 $('tp').innerHTML='<div class="th"><h2>Map Layers</h2><div class="nav" role="group" aria-label="go to">'+GROUPS.map(g=>'<button data-go="'+g[0]+'">'+g[1].split(' ')[0]+'</button>').join('')+'</div><button class="x" aria-label="close">&times;</button></div><div class="sheetZoom" role="group" aria-label="Map Zoom"><button data-zoom="in">Zoom In</button><button data-zoom="out">Zoom Out</button></div><div class="ovs" data-h="h3"></div>';navAt('trees');
@@ -1517,9 +1532,9 @@ function restoreView(q){
  else if(Number.isInteger(tract)&&tract>=0&&tract<D.tracts.length)goTract(tract);
  else fit(ALLB,phone()?10:20);
  if(camera){
-  // A camera from a different screen can put the shared selection behind
-  // a card or off the map. Retain the feature fit in that case.
-  const point=selSpot>=0?D.spots[selSpot]:D.tracts[selTract];
+  // A tract can be shared at any zoom, even far from its label. Only a
+  // shared cluster needs its number to stay clear of the card and controls.
+  const point=D.spots[selSpot];
   const cx=W/2-x*z,cy=Hh/2-y*z;
   if(point){
    const px=cx+point.x*z,py=cy+point.y*z,m=map.getBoundingClientRect();

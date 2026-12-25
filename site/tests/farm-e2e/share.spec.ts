@@ -61,18 +61,38 @@ test("a fresh page opens the shared photo, overlay, active layers and map area",
   await other.close();
 });
 
-test("a camera from another screen cannot hide a shared cluster or tract", async ({page}) => {
-  for (const feature of ["spot=12", "tract=3"]) {
-    await page.goto("/#map=1&photo=dec&layers=d1,clus,tract&"+feature+"&view=0,0,10");
-    await expect.poll(() => page.evaluate(() => globalThis.eval(`(() => {
-      const p = D.spots[selSpot] || D.tracts[selTract];
-      if (!p) return false;
-      const x = sx(p.x), y = sy(p.y), m = map.getBoundingClientRect();
-      const c = card.getBoundingClientRect();
-      return x>0 && x<W && y>0 && y<Hh && !(x+m.left>c.left && x+m.left<c.right &&
-        y+m.top>c.top && y+m.top<c.bottom);
-    })()`))).toBe(true);
-  }
+test("a camera from another screen cannot hide a shared cluster under its card", async ({page}) => {
+  await page.goto("/#map=1&photo=dec&layers=d1,clus,tract&spot=12&view=0,0,10");
+  await expect.poll(() => page.evaluate(() => globalThis.eval(`(() => {
+    const p = D.spots[selSpot], m = map.getBoundingClientRect();
+    return !!p && document.elementFromPoint(sx(p.x)+m.left, sy(p.y)+m.top)===cv;
+  })()`))).toBe(true);
+});
+
+test("sharing a close view of part of a tract keeps that view even with its label offscreen", async ({page,context}) => {
+  await page.goto("/");
+  await page.locator("#t-tracts").click();
+  await page.locator('#p-tracts tr[data-i="2"]').click();
+  await page.evaluate(() => globalThis.eval(`(() => {
+    const points = D.tracts[selTract].r.flat();
+    const [x,y] = points.reduce((a,b) => a[0]-a[1]>b[0]-b[1] ? a : b);
+    zoom(20);
+    ox=W/2-x*s; oy=Hh/2-y*s;
+    draw();
+  })()`));
+  const camera = (p:Page) => p.evaluate(() => globalThis.eval(
+    "({x:(W/2-ox)/s,y:(Hh/2-oy)/s,scale:s,tract:selTract})"));
+  const before = await camera(page);
+  const link = await openLink(page);
+  expect(new URL(link).hash).toContain("tract=3");
+  const other = await context.newPage();
+  await other.goto(link);
+  const after = await camera(other);
+  expect(after.tract).toBe(2);
+  expect(Math.abs(after.x-before.x)).toBeLessThan(3);
+  expect(Math.abs(after.y-before.y)).toBeLessThan(3);
+  expect(after.scale).toBeCloseTo(before.scale,3);
+  await other.close();
 });
 
 test("a cluster link retains its card and legacy links still work", async ({ page, context }) => {

@@ -46,7 +46,7 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 .dot.sv,.lg .dot.sv{border:0;border-radius:0;width:18px;height:18px;background-size:18px 18px}
 @media(max-width:359px){.pane .fg>span{white-space:normal}}
 .rg{font-size:12px;font-weight:400;white-space:nowrap}
-.kpis.est{grid-template-columns:1fr 1fr 1.4fr}
+.kpis.est{grid-template-columns:1.4fr 1fr 1fr}
 @media(max-width:360px){.kpis.est{grid-template-columns:1fr 1fr}}
 .leg{display:flex;gap:0;margin:6px 0 2px}
 .leg span{flex:1;height:12px}
@@ -62,7 +62,10 @@ tr.s{cursor:pointer}
 tr.s:hover,tr.s:focus,tr.s.sel{background:#fbe6da;outline:none}
 select,#ph select,.dates select{appearance:none;-webkit-appearance:none;font:inherit;color:var(--ink);width:100%;height:40px;margin:0;padding:0 26px 0 10px;border:1px solid #b9c2b5;border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16' fill='none' stroke='%235a6258' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l3-3 3 3M3 10l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 8px center/12px 16px;cursor:pointer;text-overflow:ellipsis}
 #map{background:var(--bg);flex:1;position:relative;overflow:hidden;min-width:0}
-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:focus{outline:none}
+canvas:focus-visible{outline:3px solid #ffe58a;outline-offset:-3px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 canvas.meas{cursor:crosshair}
 #tip{position:absolute;pointer-events:none;background:#fff;padding:6px 9px;border-radius:6px;box-shadow:0 2px 10px #0006;font-size:13px;display:none;max-width:230px}
 #card{position:absolute;left:var(--il);bottom:64px;width:min(310px,calc(100% - 2*var(--in)));background:#fff;border-radius:12px;padding:13px 15px;box-shadow:0 4px 18px #0007;display:none;font-size:14px}
@@ -170,7 +173,7 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
 @media(max-height:500px){
  #map.measuring #msg{left:calc(var(--il) + var(--pw,240px) + 8px);right:var(--ir);max-width:calc(100% - var(--il) - var(--ir) - var(--pw,240px) - 8px);max-height:calc(100% - var(--it) - var(--ib) - 52px)}
 }
-@media print{#side,#zc,#ph,#msg{display:none!important}#app{display:block}#map{height:100vh}}
+@media print{#side,#zc,#ph,#phn,#msg,#card,#tp,#full,#tomap,#tip,#mk,#ann,#none{display:none!important}#app{display:block;height:auto}#map{position:static!important;height:100vh!important;background:#fff}#ml{display:block!important;position:absolute;left:14px;right:auto;bottom:64px;max-height:none!important;overflow:visible!important;background:#fff!important;color:#1b1f1a!important;border:1px solid #8a9488;box-shadow:none!important}#ml.min #keyContent{display:block!important}#sc{background:#fff!important;color:#1b1f1a!important;border:1px solid #8a9488;left:14px;bottom:14px}#sc i{background:#1b1f1a!important}}
 #none{display:none;background:#fff;min-height:100%;padding:12vh 24px;text-align:center}#none h1{font-size:26px;margin-bottom:8px}body.none #none{display:block}body.none #app,body.none #tomap{display:none}
 </style>
 </head>
@@ -178,7 +181,7 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
 <div id="none"><h1>Tree Farm Analysis</h1><p>There is no map data here yet.</p></div>
 <div id="app">
  <div id="map">
-  <canvas id="c" tabindex="0" aria-label="Map of the farm.  Drag to move, scroll or pinch to zoom, arrow keys to move, plus and minus to zoom."></canvas>
+  <canvas id="c" tabindex="0" aria-label="Map of the farm.  Drag to move, scroll or pinch to zoom, arrow keys to move, plus and minus to zoom, Enter to inspect center."></canvas>
   <div id="tl"><div id="ph" role="group" aria-label="dates"></div><div id="phn"></div></div>
   <div id="zc">
    <button id="zi" aria-label="zoom in" title="zoom in">+</button>
@@ -189,14 +192,15 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
    <button id="zl" aria-label="map layers" aria-expanded="false" aria-controls="tp" title="map layers"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg></button>
   </div>
   <button id="full" aria-pressed="false"></button>
-  <div id="msg" role="status"></div>
+  <div id="msg" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="ann" class="sr" aria-live="polite" aria-atomic="true"></div>
   <div id="tip"></div>
-  <div id="card"></div>
+  <div id="card" role="dialog" aria-modal="false" tabindex="-1"></div>
   <div id="tp" role="group" aria-label="map layers"></div>
   <div id="ml"><button id="mk" hidden aria-controls="keyContent" aria-expanded="false">Key</button><div id="keyContent"></div></div>
   <div id="sc"><div><span id="scl"></span><i id="scb"></i></div><div>N &uarr;</div></div>
  </div>
- <button id="tomap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>map</button>
+ <button id="tomap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>Back to Map</button>
  <div id="side">
   <div id="top"><h1>Tree Farm Analysis</h1><button id="wide" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 5v14M8 12h12M15 7l5 5-5 5"/></svg></button></div>
   <div id="tabs" role="tablist" aria-label="panel sections"></div>

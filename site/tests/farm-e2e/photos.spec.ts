@@ -658,6 +658,7 @@ test("Layers and a three-point measurement stay usable together after a photo fa
 });
 
 test("Retry Photo, Undo and Done stay in view beside an enlarged measurement", async ({ page }, info) => {
+  // The test sets each window size itself, so a run in the phone projects would only repeat it.
   test.skip(info.project.name !== "desktop", "Resizes one page through the short layouts");
   await installLayers(page);
   await page.route("**/photos/base/dec.webp", route => route.abort(), { times: 1 });

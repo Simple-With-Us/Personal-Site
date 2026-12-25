@@ -312,6 +312,20 @@ class UnitReview(unittest.TestCase):
         self.assertEqual(self.names({"dsm_dtm_pairs": pairs}), [("dsm.tif", "dtm_b.tif")], pairs)
         self.assertAlmostEqual(pairs[0]["chm_m"]["mean"], 0.4, places=5, msg=pairs[0])
 
+    def test_a_dtm_covering_slightly_more_wins_and_rounding_noise_does_not(self):
+        def raster(path, role, east):
+            return {"path": path, "role": role, "crs_key": "a", "vertical_key": None,
+                    "bounds": {"min": [E0, N_TOP - 1000.0], "max": [E0 + east, N_TOP]}}
+
+        dsm = raster("dsm.tif", "dsm", 1000.0)
+        # 0.2 mm of 1000 m is a five-millionth of the ground, under the six decimals the report shows
+        for short, winner in ((0.0002, ["dtm_b.tif"]), (1e-7, [])):
+            rasters = [dsm, raster("dtm_a.tif", "dtm", 900.0 - short), raster("dtm_b.tif", "dtm", 900.0)]
+            for order in (rasters, rasters[::-1]):
+                passed_over = []
+                self.assertEqual([t["path"] for _, t in tool.pair_dsm_dtm(order, passed_over)], winner, (short, passed_over))
+                self.assertIn("covers more of the DSM's ground" if winner else "equally well (each covering 90%", passed_over[0]["reason"])
+
     def test_level_dtms_give_no_canopy_and_name_both_in_either_order(self):
         dsm, dtm = crown_tile()
         for name, values in (("demo_dsm", dsm), ("demo_dtm_a", dtm), ("demo_dtm_b", dtm - 2.0)):
@@ -1035,6 +1049,18 @@ class UnitReview(unittest.TestCase):
         self.assertEqual(self.project_in("differ")["point_count_total"], 1500)
         self.assertIn("differ/A.las and differ/a.las share a name but not a point count (1000 against 500), so both are counted",
                       self.project_in("differ")["notes"])
+        # a file that is hidden is never called counted, whichever of the three it is
+        gps = tool.gps_seconds(dt.datetime(2024, 1, 18, 6, 0, 0), 600.0, 2000)
+        for folder, counts, total, said in (
+                ("hidden_laz", {"A.las": 1000, "a.las": 2000, "a.laz": 1000}, 3000, ("A.las", "a.las", 1000, 2000)),
+                ("hidden_las", {"A.las": 1000, "a.las": 1000, "a.laz": 500}, 1500, ("A.las", "a.laz", 1000, 500))):
+            for name, count in counts.items():
+                write_cloud(self.root / folder / name, gps, 1, count=count)
+            result = self.project_in(folder)
+            self.assertEqual(result["point_count_total"], total, result["files_present"])
+            self.assertEqual([n for n in result["notes"] if "share a name" in n], [
+                "%s/%s and %s/%s share a name but not a point count (%d against %d), so both are counted" % (
+                    folder, said[0], folder, said[1], said[2], said[3])], result["notes"])
 
     def test_two_clouds_under_one_name_are_both_counted_and_said_however_their_files_differ(self):
         # point clouds on a line of 0.1 m steps, so their stored bounds are exact: min x is E0 plus the shift
@@ -1079,6 +1105,13 @@ class UnitReview(unittest.TestCase):
         for shift, scale, agree in ((0.01, 0.01, True), (0.0100001, 0.01, False), (0.05, 0.1, True), (0.2, 0.1, False), (5000.0, 0.1, False)):
             second = {"scale": [scale] * 3, "bounds": {"min": [250000.0 + shift, 3500000.0, 100.0], "max": [250009.9 + shift, 3500000.0, 100.0]}}
             self.assertIs(tool.bounds_agree(first, second), agree, (shift, scale))  # one centimetre, or the coarser scale when that is larger
+        # each axis goes by its own scale: heights in whole meters loosen the heights only
+        first["scale"] = [0.01, 0.01, 1.0]
+        for axis, agree in ((0, False), (1, False), (2, True)):
+            low, high = [250000.0, 3500000.0, 100.0], [250009.9, 3500000.0, 100.0]
+            low[axis], high[axis] = low[axis] + 0.5, high[axis] + 0.5
+            second = {"scale": [0.01, 0.01, 1.0], "bounds": {"min": low, "max": high}}
+            self.assertIs(tool.bounds_agree(first, second), agree, axis)
 
     # --- a ground model from another date ------------------------------------------------
     def test_a_dtm_from_another_date_gives_a_canopy_and_one_note_naming_both_files_and_dates(self):

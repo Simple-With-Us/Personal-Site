@@ -1806,9 +1806,11 @@ TWIN_BOUNDS_TOLERANCE = 0.01  # bounds this close in file units, a centimetre in
 def bounds_agree(first: dict[str, Any], second: dict[str, Any]) -> bool:
     """True when two clouds' bounds lie within TWIN_BOUNDS_TOLERANCE of each
     other, or within the coarser of their own scales when that is larger: a
-    .laz copy may round its points to its scale."""
-    scales = [s for pc in (first, second) for s in (pc.get("scale") or [])]
-    tolerance = max([TWIN_BOUNDS_TOLERANCE] + [float(s) for s in scales if isinstance(s, (int, float)) and s > 0])
+    .laz copy may round its points to its scale.  Each axis goes by its own
+    scale, so heights kept in whole units don't loosen the edges on the ground."""
+    def tolerance(axis: int) -> float:
+        steps = [pc["scale"][axis] for pc in (first, second) if len(pc.get("scale") or []) == 3]
+        return max([TWIN_BOUNDS_TOLERANCE] + [float(s) for s in steps if isinstance(s, (int, float)) and s > 0])
 
     def edges(pc: dict[str, Any]) -> list[Any]:
         bounds = pc.get("bounds") or {}
@@ -1819,7 +1821,8 @@ def bounds_agree(first: dict[str, Any], second: dict[str, Any]) -> bool:
         return False
     # Numbers as large as the coordinates carry rounding of their own size, which
     # is allowed for on top of the tolerance: a gap of exactly the tolerance is within it.
-    return all(abs(x - y) <= tolerance * (1 + 1e-9) + 1e-15 * max(abs(x), abs(y)) for x, y in zip(mine, theirs))
+    return all(abs(x - y) <= tolerance(i % 3) * (1 + 1e-9) + 1e-15 * max(abs(x), abs(y))
+               for i, (x, y) in enumerate(zip(mine, theirs)))
 
 
 _NAME_DATE_YEAR_FIRST = re.compile(
@@ -1912,6 +1915,9 @@ def pair_blocker(dsm: dict[str, Any], dtm: dict[str, Any]) -> str | None:
     return "DSM and DTM vertical references differ; CHM not computed"
 
 
+LEVEL_SHARE = 1e-9  # shares of a DSM's ground this close are equal: computing them leaves that much noise
+
+
 def pair_dsm_dtm(
     rasters: list[dict[str, Any]], unpaired: list[dict[str, str]] | None = None
 ) -> list[tuple[dict[str, Any], dict[str, Any]]]:
@@ -1973,21 +1979,21 @@ def pair_dsm_dtm(
             continue
 
         def fit(dtm: dict[str, Any]) -> tuple[bool, bool, float]:
-            # date in the name, name stem, share of the DSM's ground
+            # date in the name, name stem, share of the DSM's ground as computed, not as shown
             name = path_of(dtm)
             return (bool(dsm_dates & name_dates(name)), name_stem(name) == dsm_stem,
-                    rnd(shared_ground(dsm, dtm)[1]))
+                    shared_ground(dsm, dtm)[1])
 
         ranked = sorted(candidates, key=fit, reverse=True)
         best = ranked[0]
-        level = [dtm for dtm in ranked[1:] if fit(dtm) == fit(best)]
         by = fit(best)
-        why = ("the same date in the file name" if by[0] else
-               "the same name apart from dsm and dtm" if by[1] else
-               "each covering %d%% of its ground" % round(by[2] * 100))
+        level = [dtm for dtm in ranked[1:] if fit(dtm)[:2] == by[:2] and by[2] - fit(dtm)[2] <= LEVEL_SHARE]
         if level:
             # No rule tells the level DTMs apart, so none of them is used.
             say_blocked()
+            why = ("the same date in the file name" if by[0] else
+                   "the same name apart from dsm and dtm" if by[1] else
+                   "each covering %d%% of its ground" % round(by[2] * 100))
             names = [path_of(dtm) for dtm in [best] + level]
             reason = "%s: %s fit it equally well (%s); CHM not computed" % (dsm_name, " and ".join(names), why)
             for dtm in ranked:
@@ -1995,6 +2001,11 @@ def pair_dsm_dtm(
             continue
         pairs.append((dsm, best))
         for dtm in ranked[1:]:
+            # the first thing the winner has and this one lacks
+            other = fit(dtm)
+            why = ("the same date in the file name" if by[0] and not other[0] else
+                   "the same name apart from dsm and dtm" if by[1] and not other[1] else
+                   "it covers more of the DSM's ground")
             unpaired.append({"dsm": dsm_name, "dtm": path_of(dtm),
                              "reason": "%s not used with %s: %s pairs with it instead (%s)" % (path_of(dtm), dsm_name, path_of(best), why),
                              "used_instead": path_of(best)})
@@ -2113,7 +2124,7 @@ def analyze_project(project: Project, root: Path, sample_n: int) -> dict[str, An
         return first.get("point_count") == second.get("point_count") and bounds_agree(first, second)
 
     def two_clouds(first: dict[str, Any], second: dict[str, Any]) -> None:
-        # Two files under one name that are not one cloud are both counted; one cloud twice costs no words.
+        # Said of two counted files under one name; one cloud twice costs no words.
         if one_cloud(first, second):
             return
         if first["point_count"] != second["point_count"]:
@@ -2132,14 +2143,10 @@ def analyze_project(project: Project, root: Path, sample_n: int) -> dict[str, An
                 # the .las files under its name: one that is the same cloud hides it
                 twins = [t for t in las_twins if twin_key(t["path"]) == key]
                 hidden = any(one_cloud(t, pc) for t in twins)
-                for t in twins:
-                    two_clouds(t, pc)
             if not hidden:
                 # the files of its own kind under its name, read before it
                 twins = [s for s in kept_clouds if whole(s) and s.get("kind") == kind and twin_key(s["path"]) == key]
                 hidden = any(one_cloud(s, pc) for s in twins)
-                for s in twins:
-                    two_clouds(s, pc)
         if hidden:
             continue
         kept_clouds.append(pc)
@@ -2149,6 +2156,17 @@ def analyze_project(project: Project, root: Path, sample_n: int) -> dict[str, An
         las_dates.extend(pc.get("flight_dates_gps") or [])
         if pc.get("bounds"):
             cloud_bounds.append(pc)
+    # Said only now that every file is counted or hidden, so a hidden file is
+    # never called counted.  The .las of a pair is named first.
+    under_name: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for pc in kept_clouds:
+        if whole(pc) and pc.get("kind") in ("las", "laz"):
+            under_name.setdefault(twin_key(pc["path"]), []).append(pc)
+    for files in under_name.values():
+        files.sort(key=lambda pc: pc["kind"] == "laz")
+        for at, second in enumerate(files):
+            for first in files[:at]:
+                two_clouds(first, second)
     for pf in photo_folders:
         photo_dates.extend(pf.get("dates") or [])
 

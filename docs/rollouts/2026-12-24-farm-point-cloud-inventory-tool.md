@@ -164,6 +164,16 @@ A further change, made on December 25, 2026, fixes findings 1 to 10 of a third r
 
 The selftest still prints 86 checks, 0 failed, and the additional checks went from 68 to 77.  Each new check fails on `round3`, with and without `pyproj`.
 
+## Review on Pull Request 373
+
+Kody's review found three faults, fixed on December 25, 2026.  Each has a check that fails on the code before it.
+
+- With three files under one name, the Notes column could call a hidden copy counted.  The totals were right.  Notes are now written once every file is counted or hidden.
+- A cloud whose heights are kept in whole units loosened the comparison of its ground edges too, so two clouds less than a meter apart could pass as one.  Each axis now goes by its own scale.
+- Two ground models were called level when their coverage differed by less than the six decimals the report shows.  The larger coverage now wins.  Differences under a billionth are rounding noise and still count as level.
+
+The reason given for a ground model that lost on coverage now says the winner covers more, not that each covers the same share.  The additional checks went from 77 to 78.
+
 ## First Real Files
 
 On December 25, 2026 the tool from before this change and the finished one were run on the same 77 real LAZ files, 1,024,523 points.  They are the public overview samples of the government's 2017 laser survey of the region.  The survey's own records give the answer:  adjusted GPS time, flown January 20 to March 1, 2017.

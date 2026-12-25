@@ -528,6 +528,9 @@ function setMeas(v){if(v){dismissKey();tpSet(false)}map.classList.toggle('measur
 
 // ---- pointer, wheel and keys
 const PT=new Map();let mv=0,pd=0;
+// A map tap is handled on pointerup.  A follow-up touch click can land
+// on Close, Copy or a link that appeared under that very same finger.
+cv.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);PT.set(e.pointerId,[e.offsetX,e.offsetY]);mv=0;pd=0};
 cv.onpointermove=e=>{const o=PT.get(e.pointerId);
  if(!o){if(!meas&&e.pointerType==='mouse'&&s>=1.5&&canLive()){const cc=canCell(e.offsetX,e.offsetY);if(cc>=0){tip.innerHTML='<b>'+hLab(CANF[yr].v[cc%HN],1)+'</b><br>'+HDT[yr].w+'<br><span class="mut">click for details</span>';tip.style.display='block';tip.style.left=Math.min(e.offsetX+14,W-tip.offsetWidth-12)+'px';tip.style.top=Math.min(e.offsetY+14,Hh-tip.offsetHeight-12)+'px';return}}if(!meas&&s>1.5&&e.pointerType==='mouse')hover(pickIn(e.offsetX,e.offsetY),e.offsetX,e.offsetY);return}

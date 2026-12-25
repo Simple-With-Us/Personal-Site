@@ -1,6 +1,6 @@
 # Farm Map Controls on Phones
 
-The map key starts closed on a phone.  Open it in either orientation, in the page or in full screen.  Escape closes the key first.  The whole-farm view checks the key, scale, date note and zoom controls when placing tract names.  A long details card scrolls inside the map and keeps its close button in reach.
+The map key starts closed on a phone.  Open it in either orientation, in the page or in full screen.  Escape closes the key first.  The whole-farm view checks the key, scale, date note and zoom controls when placing tract names.  A long details card scrolls inside the map and keeps its close button in reach.  A tap that opens a card cannot also activate a button or link that appears under the finger.
 
 The ruler gets its own space for Undo and Done, including when a location message and an area appear together.  Choosing an overlay date or enabling a layer while in Photo Only restores the previous layers before applying the selection.  Changing the background photo alone keeps Photo Only in effect.
 

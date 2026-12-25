@@ -168,6 +168,39 @@ test("the map paints the picture's ranges in the key's colors, inside the tracts
   expect(faults).toEqual([]);
 });
 
+test("a landscape tap cannot immediately click the close button it just opened", async ({ page }) => {
+  test.skip(test.info().project.name !== "phone-390", "Landscape touch");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/#canopy=winter-2017");
+  await heightsReady(page);
+  // Place a real, tested map cell directly under the spot where Close appears.
+  const target = await page.evaluate(() => {
+    const g = (name: string) => (0, eval)(name);
+    const canvas = document.querySelector("#c")!;
+    const bounds = canvas.getBoundingClientRect();
+    const x = 1024.5, y = 1100.5;
+    const px = g("sx")(x), py = g("sy")(y);
+    const cell = g("canCell")(px, py);
+    if (cell < 0) throw new Error("Missing test cell");
+    g("canCard")(cell, px, py);
+    const close = document.querySelector("#card .x")!.getBoundingClientRect();
+    const spot = { x: close.left + close.width / 2, y: close.top + close.height / 2 };
+    g("closeCard")();
+    if (document.elementFromPoint(spot.x, spot.y) !== canvas) throw new Error("Spot obscured");
+    spot.x -= bounds.left;
+    spot.y -= bounds.top;
+    g("zoom")(4, px, py);
+    g(`ox += ${spot.x - g("sx")(x)}; oy += ${spot.y - g("sy")(y)}; draw()`);
+    return spot;
+  });
+  await page.locator("#c").tap({ position: target });
+  const card = page.locator("#card");
+  await expect(card).toContainText("Canopy Height");
+  await expect(card).toBeVisible({ timeout: 1500 });
+  await card.getByRole("button", { name: "close" }).tap();
+  await expect(card).toBeHidden();
+});
+
 test("a height note arriving after zoom keeps the same ground under a finger", async ({ page }) => {
   const faults = faultsOf(page);
   let release!: () => void;

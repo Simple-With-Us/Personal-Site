@@ -10,7 +10,7 @@ The December summary places the two estimates and their ranges beside their cove
 
 When space is tight the date label moves above the selected value.  The ruler takes that corner while measuring.  Returning to the map from the reading panel respects the device’s reduced motion setting.  Whole-farm views protect labels from the map key and date note.  When a height note arrives after zooming, the same ground stays under your finger even if the note makes the map taller.
 
-Use the arrow keys to change tabs or pan the focused map, Enter to inspect the center, and Escape to dismiss details.  The focused row or map regains focus after closing a card.  A printout keeps the north arrow and distance bar in the same picture as the map, with the photo date and key beside it.  It omits the current location marker.
+Use the arrow keys to change tabs or pan the focused map, Enter to inspect the center, and Escape to dismiss details.  The focused row or map regains focus after closing a card.  A printout keeps the north arrow and distance bar in the same picture as the map, with the photo date and key beside it.  The estimates carry the December 2026 date even when another photo is shown.  The printed December key covers all six tracts.  A printout omits the current location marker.
 
 ## Repeat the Checks
 

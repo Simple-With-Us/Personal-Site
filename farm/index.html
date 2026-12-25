@@ -209,7 +209,7 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #map:has(#phn:not(:empty)) #sc{max-width:var(--pw)}
  body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 24px),calc(var(--tl,142px) + 74px))}
 }
-#paper,#printHeading{display:none}
+#paper,#printHeading,#printScope{display:none}
 @page{size:landscape;margin:0.3in}
 @media print{
  html,body,#app{height:auto;display:block;background:white}
@@ -223,6 +223,7 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #printEstimates h2{margin:12px 0 6px;font-size:13px}
  #printHeading .mut{font-size:11px}
  #map #ml{display:block!important;grid-column:2;grid-row:2;align-self:start;position:static;max-width:100%;width:100%;padding:0;max-height:none;overflow:visible;background:#fff;color:var(--ink);border:0;box-shadow:none}
+ #printScope:not(:empty){display:block;font-weight:700;margin-bottom:4px}
  #ml #keyContent{display:block!important;background:white;padding:10px 0;border-top:1px solid #8a9488;font-size:12px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  #ml .lg span{white-space:normal}
  #sc{background:#fff!important;color:var(--ink)!important}
@@ -253,7 +254,7 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
   <div id="tip"></div>
   <div id="card" role="dialog" aria-label="Map details" aria-modal="false" tabindex="-1"></div>
   <div id="tp" role="group" aria-label="map layers"></div>
-  <div id="ml"><button id="mk" hidden aria-controls="keyContent" aria-expanded="false">Key</button><div id="keyContent"></div></div>
+  <div id="ml"><div id="printScope"></div><button id="mk" hidden aria-controls="keyContent" aria-expanded="false">Key</button><div id="keyContent"></div></div>
   <div id="sc"><div><span id="scl"></span><i id="scb"></i></div><div>N &uarr;</div></div>
  </div>
  <div id="side">

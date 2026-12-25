@@ -16,6 +16,7 @@ test("estimated trees stay distinct from mapped dots and include coverage and un
   await expect(sum.locator(".mark dt")).toHaveText(["live pine dots", "likely dead pines", "possible dead pines"]);
   await expect(sum.locator(".mark dd")).toHaveText(["50,994", "4494", "1328"]);
   await expect(sum).toContainText("5822 dead pine dots include possible ones");
+  await expect(sum).toContainText("hardwoods that lost their leaves");
   const notes = sum.locator(".countNotes");
   await notes.locator("summary").click();
   await expect(notes.locator("p").first()).toBeVisible();
@@ -115,6 +116,9 @@ test("Title Case buttons and plain wording", async ({ page }) => {
 test("print CSS hides panels/cards and shows readable key and scale bar", async ({ page }) => {
   const faults = faultsOf(page);
   await page.goto("/");
+  // Print a historical photo with the December tree estimates on top.
+  await page.locator('#ph select[data-s="photo"]').selectOption("jan");
+  await page.locator('#ph select[data-s="ov"]').selectOption("dec");
   // Open card and layers panel first
   await page.evaluate(() => {
     const g = (name: string) => (0, eval)(name);
@@ -134,7 +138,10 @@ test("print CSS hides panels/cards and shows readable key and scale bar", async 
   expect(snapshot.after[1]).toBeGreaterThan(42);
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("#paper")).toBeVisible();
-  await expect(page.locator("#printDates")).toHaveText("Photo · December 2026");
+  await expect(page.locator("#printDates")).toHaveText("Photo · January 2022");
+  await expect(page.locator("#printEstimates h2")).toHaveText("Estimated Pines · December 2026");
+  await expect(page.locator("#printScope")).toBeVisible();
+  await expect(page.locator("#printScope")).toHaveText("Map Key · All Six Tracts");
   await expect(page.locator("#printEstimates")).toContainText("Standing dead, Tracts 2 to 4");
   for (const sel of ["#side", "#zc", "#ph", "#phn", "#msg", "#card", "#tp", "#full", "#tomap", "#tip", "#mk", "#ann", "#none"]) {
     const disp = await page.locator(sel).evaluate((el) => getComputedStyle(el).display);

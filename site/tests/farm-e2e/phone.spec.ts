@@ -71,7 +71,7 @@ for (const { width, height, project } of sizes) {
       await page.goto("/");
       const legend = page.locator("#ml");
       const key = page.locator("#mk");
-      const legendContent = legend.locator(":scope > :not(#mk)").first();
+      const legendContent = legend.locator("#keyContent");
       const full = page.locator("#full");
 
       for (const isFull of [false, true]) {

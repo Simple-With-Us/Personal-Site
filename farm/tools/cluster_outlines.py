@@ -98,7 +98,10 @@ if __name__ == '__main__':
     ap.add_argument('--selftest', action='store_true', help='check the tool and the build check on made-up dots and exit')
     ap.add_argument('--file', help='another clusters.json to check or rewrite (farm/data/clusters.json)')
     arg = ap.parse_args()
-    if arg.selftest: sys.exit(1 if pack.selftest() or selftest() else 0)
+    if arg.selftest:
+        pack_failures = pack.selftest()
+        outline_failures = selftest()
+        sys.exit(1 if pack_failures + outline_failures else 0)
     if not arg.command: ap.error('give check, rewrite or --selftest')
     if arg.command == 'check':
         faults = check(arg.file)

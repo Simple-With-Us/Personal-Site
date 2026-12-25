@@ -216,6 +216,24 @@ test("off/on callbacks, permission revocation and foreground resumption are isol
   expect(await marker(page)).toEqual({accuracy: 8, last: false});
 });
 
+test("a location warning leaves the selected tract and return button in reach", async ({page}) => {
+  await page.setViewportSize({width:320, height:568});
+  await page.clock.resume();
+  await page.locator("#zg").click();
+  await page.evaluate(() => window.locationTest.error(0, 1));
+  await expect(page.locator("#gpsStatus")).toContainText("blocked");
+  await page.locator("#t-tracts").click();
+  const row = page.locator('#p-tracts tr[data-i="2"]');
+  await row.click();
+  await expect(page.locator("#tractList")).toBeInViewport({ratio:1});
+  await expect(page.locator("#td h2")).toBeInViewport({ratio:1});
+  await expect(page.locator("#gpsStatus")).toBeInViewport({ratio:1});
+  await expect(page.locator("#zf")).toBeInViewport({ratio:1});
+  await page.locator("#tractList").click();
+  await expect(row).toBeFocused();
+  await expect(row).toBeInViewport();
+});
+
 test("location updates preserve measurement vertices, camera and reachable controls", async ({page}) => {
   await page.locator("#zm").click();
   await page.evaluate(() => globalThis.eval("meas.push([1,1],[2,1],[2,2]);measText();"));

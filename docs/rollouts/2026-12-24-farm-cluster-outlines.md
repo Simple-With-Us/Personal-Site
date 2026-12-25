@@ -10,8 +10,10 @@ The layout and sharing tests retry their assertions as the viewport settles and 
 
 ## Checks
 
-- `python3 farm/pack.py --selftest` runs 22 synthetic checks.  The build rejects a damaged outline even if its counts still match.  It rejects missing and invalid cluster memberships, duplicate IDs, missing rows, incorrect member counts and an incorrect number of possible dots inside a ring.  A cluster must also lie in the stated tract.  Compute its area using the unrounded outline and the original 4,046.856 square meters per acre, then round the result to two decimals.  Rounding the corner coordinates first can change the last digit.
+- `python3 farm/pack.py --selftest` runs 23 synthetic checks.  The build rejects a damaged outline even if its counts still match.  It rejects missing and invalid cluster memberships, duplicate IDs, missing rows, incorrect member counts and an incorrect number of possible dots inside a ring.  A cluster must also lie in the stated tract.  Compute its area using the unrounded outline and the original 4,046.856 square meters per acre, then round the result to two decimals.  Rounding the corner coordinates first can change the last digit.
 - `python3 farm/tools/cluster_outlines.py --selftest` runs those checks and nine more for the file helper.
+- One made-up outline sits where a written point tips the rounding:  its acres read before writing pass, and the hundredth of its written points is named.  Two real rows sit there, and only the real file showed it before.
+- The Playwright build runs both selftests before assembling its page.  Changes to these checks run locally and in the browser job in CI.
 - `python3 farm/tools/cluster_outlines.py check` compares the stored outlines with their marked trees.  The shape is a convex hull with a four-meter margin, rounded to two decimal places.  A stored vertex has to equal the calculated value.
 - The packer compares canopy acres with the tract area.  The observed difference is at most 0.1 acre.  A quarter-acre tolerance catches a swapped pair of neighboring tracts whose areas differ by 0.4 acre.
 

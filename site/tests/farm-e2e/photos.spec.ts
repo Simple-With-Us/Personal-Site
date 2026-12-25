@@ -82,9 +82,9 @@ test("Retry keeps the loaded overview and successful detail pieces", async ({ pa
   await page.evaluate(() => globalThis.eval("zoom(14)"));
   const retry = page.getByRole("button", { name: "Retry" });
   await expect(retry).toBeVisible();
-  await page.waitForFunction(() => globalThis.eval(
+  await expect.poll(() => page.evaluate(() => globalThis.eval(
     "imgs.dec.some(t=>t.u&&t.i?.naturalWidth)&&imgs.dec.every(t=>!t.u||!detailVisible(t,s*devicePixelRatio)||t.failed||t.i?.naturalWidth)"
-  ));
+  ))).toBe(true);
   const good = files.slice();
   const retained = await page.evaluateHandle(() => globalThis.eval(
     "imgs.dec.filter(t=>t.i?.naturalWidth).map(t=>t.i)"

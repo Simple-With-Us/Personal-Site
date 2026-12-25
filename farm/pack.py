@@ -137,6 +137,9 @@ def selftest():
     dot = lambda p, mark, cluster, tract, id: {'x': str(p[0]), 'y': str(p[1]), 'mark': mark, 'cluster': cluster, 'tract': tract, 'id': id}
     covers = lambda ring: round(abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(ring, ring[1:]))) / 2 / ACRE, 2)   # the acres of a closed outline at two decimals
     row = {'number': 7, 'tract': '1', 'acres': covers(full), 'likely': 5, 'possible_inside': 2}
+    # a rectangle of likely dots 61.85 m by 40 m, moved 5 mm, whose outline covers 0.825021 acres before it is written and 0.824925 acres read back from its written points
+    edge = [dot(p, 'likely', '7', 0, id=str(20 + i)) for i, p in enumerate(((38.155, 100), (100.005, 100), (100.005, 140), (38.155, 140)))]
+    edge_row = {'number': 7, 'tract': '1', 'likely': 4, 'possible_inside': 0, 'outline': whole(edge, 7)}
     hurt = [p[:] for p in full]
     hurt[5][0] += 30                                   # a closed ring with one point pushed 30 m out, which holds the same possible dots
     cut = [[round(x, 1), round(y, 1)] for x, y in full[:-1][::4]]
@@ -158,6 +161,10 @@ def selftest():
         ('a fractional tract cannot alias its containing tract', bool(cluster_faults(t, [{**row, 'tract': 1.5, **whole7}]))),
         ('a small change to stored acres cannot hide in the display rounding', bool(cluster_faults(t, [{**row, 'acres': row['acres'] + .001, **whole7}]))),
         ('a row with no acres is named', cluster_faults(t, [{**{k: v for k, v in row.items() if k != 'acres'}, **whole7}]) == [f"cluster 7: acres is None, but its outline covers {row['acres']:.2f} acres"]),
+        # the real rows have two where the written points round to another hundredth (8 and 55);  this made-up one keeps the check honest without the real file
+        ('where a written point would tip the rounding, the acres read before writing pass and the hundredth of the written points is named',
+         cluster_geometry(edge, 7)[1] == .83 and covers(edge_row['outline']) == .82
+         and cluster_faults(edge, [{**edge_row, 'acres': .83}]) == [] and cluster_faults(edge, [{**edge_row, 'acres': .82}]) == ['cluster 7: acres is 0.82, but its outline covers 0.83 acres']),
         ('a dot outside the six tracts that carries a cluster number is named', cluster_faults(t + [dot((60, 60), 'likely', '7', 6, '11')], [{**row, **whole7}]) == ['cluster 7: dot 11 in outside carries its number, but clusters hold dots inside Tracts 1 to 6']),
         ('a cut outline is named with its point counts and the possible count it holds', cluster_faults(t, [{**row, 'outline': cut}]) == ['cluster 7: the outline is not the whole outline of its dots at two decimals (10 points against 37)', 'cluster 7: possible_inside is 2, but the outline holds 1 possible dead pines']),
         ('a likely count that is off is named with the dots', cluster_faults(t, [{**row, 'likely': 4, **whole7}]) == ['cluster 7: likely is 4, but 5 dots carry its number']),

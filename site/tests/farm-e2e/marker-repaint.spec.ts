@@ -1,5 +1,22 @@
 import { expect, test } from "@playwright/test";
 
+test("marker caching accepts rounded pixels but rejects stale canvas dimensions", async ({page}) => {
+  await page.goto("/");
+  const result = await page.evaluate(() => globalThis.eval(`(() => {
+    const q = 1 + .75/W;
+    on[1] = true; fit(ALLB,20);
+    cv.width = Math.round(W*q); cv.height = Math.round(Hh*q);
+    captureMarkerBackground(q);
+    const valid = !!markerFrame;
+    cv.width -= 1;
+    captureMarkerBackground(q);
+    const stale = !!markerFrame;
+    size();
+    return {valid, stale};
+  })()`));
+  expect(result).toEqual({valid:true, stale:false});
+});
+
 test("low-zoom marker updates match the full map, including the viewport edge", async ({page}) => {
   await page.goto("/");
   const result = await page.evaluate(async () => {

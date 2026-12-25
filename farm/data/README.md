@@ -8,7 +8,7 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 |---|---|
 | `map.json` | Dates, figures, limits, photo credits and the acres marked on each older photo |
 | `tracts.json` | Outlines of Tracts 1 to 6 |
-| `clusters.json` | Groups of dead pines, one per line, with outline and counts.  `live_within_50ft` counts dots |
+| `clusters.json` | Groups of 5 or more likely dead pines, largest first, one per line, with outline and counts.  Dots within 9 m are linked, and a linked dot needs 4 others within 9 m to link further, and the outline has a 4 m margin.  `live_within_50ft` counts dots |
 | `trees/tract-1.csv` to `tract-6.csv` | Tree dots inside each tract |
 | `trees/outside.csv` | Tree dots just outside the tract lines |
 | `trees/lost-since-2022.csv` | Possible pines seen in January 2022 and not in December 2026 |
@@ -34,10 +34,11 @@ In `pine-squares.csv` `x` and `y` count squares, not meters.
 |---|---|
 | `id` | Drawing order.  The ids run from 0 with none missing |
 | `radius` | Crown radius on the photo, meters |
-| `kind` | What the dot was read as in December 2026.  A pine marked `dead` is likely or possible, see `read` |
+| `kind` | What the dot was read as in December 2026.  `dead red` and `dead bare` are dead pines kept from the older set, and `dead` ones were added on the new photo.  See `mark` |
 | `cluster` | Number of the dead pine cluster it is in |
-| `jan2022`, `feb2026` | How a dead pine's spot read in those photos |
-| `read` | How a dead pine was sorted.  `likely`, `likely, green in feb` and `group` show as likely dead pines.  `not settled` or empty shows as possible.  `moved to hardwood` marks crowns first read as dead pines and now shown as hardwood |
+| `jan2022`, `feb2026` | How a dead pine's spot read in those photos.  Empty for the added ones |
+| `mark` | `likely` or `possible`, for dead pines inside the tracts.  Of the likely ones in Tracts 2 to 4, 82% (74–89) are right, and they find 80% (71–87) of the dead pines.  Possible ones are right about a third of the time |
+| `read` | An earlier reading of a kept dead pine.  It does not set `mark`.  `likely`: green in two or more Winters, by eye.  `likely, green in feb`: also green in February 2026.  `group`: green in February 2026, not read by eye.  `not settled`: read by eye without an answer.  `moved to hardwood` marks crowns first read as dead pines and now shown as hardwood |
 
 ## Pictures
 

@@ -237,19 +237,21 @@ test("April 2021: ground without a tested height is said and striped", async ({ 
   await expect(page.locator("#phn")).toHaveText("The canopy heights are from April 2021.");
   const key = page.locator("#ml");
   await expect(key).toContainText("Canopy Height, April 2021");
-  await expect(key).toContainText("no height: 34.0 acres");
+  await expect(key).toContainText("no height: 34.3 acres");
   await expect(key).toContainText("Striped ground has no tested height.");
   await expect(key).toContainText("read from photos, not checked on the ground");
   const summary = page.locator("#p-sum");
-  await expect(summary).toContainText("ground with no tested height: 34.0 acres");
+  await expect(summary).toContainText("ground with no tested height: 34.3 acres");
+  await expect(summary).toContainText(/Tract 1:\s*56 ft/);
   await expect(summary).toContainText("Tract 3: shown by range below");
   await page.locator("#t-lay").click();
   await expect(page.locator("#p-lay")).toContainText(
-    "Tracts 1, 5, 6 have no tested height for this date.",
+    "Tracts 5, 6 have no tested height for this date.",
   );
   await page.locator("#t-tracts").click();
   const tracts = page.locator("#p-tracts");
   await expect(tracts).toContainText("none tested");
+  await expect(tracts).toContainText("most acres in: under 3 ft (23.1 acres)");
   await expect(tracts).toContainText("most acres in: under 3 ft (41.9 acres)");
   expect(faults).toEqual([]);
 });

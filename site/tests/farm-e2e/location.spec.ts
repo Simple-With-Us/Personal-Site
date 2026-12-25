@@ -279,6 +279,8 @@ test("a missing or unreadable location error clears the marker and permits recov
     await expect(page.locator("#gpsStatus")).toContainText("Location unavailable.");
     expect(await marker(page)).toBeNull();
     await expect(page.locator("#zg")).toHaveAttribute("aria-pressed", "true");
+    // The test clock is paused and the watch rejects duplicate timestamps.
+    await page.clock.runFor(1);
   }
   await fix(page, 0);
   expect(await marker(page)).toEqual({accuracy:8,last:false});

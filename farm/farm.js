@@ -395,12 +395,12 @@ const imgs={},OLD={};D.old.forEach(o=>OLD[o.id]=o);
 function piecesOf(a,o,d,x){const[X0,Y0,BW,BH]=o.b||[0,0,2016,1880];(o.lv||(o.z?[[o.z,1.3,[]]]:[])).forEach(([z,at,none],l)=>{for(let r=0;r*z<BH;r++)for(let c=0;c*z<BW;c++)if(!none.includes(c+'_'+r))a.push({x:X0+c*z,y:Y0+r*z,w:Math.min(z,BW-c*z),h:Math.min(z,BH-r*z),u:d+(o.lv?l+'/':'')+c+'_'+r+x,i:null,at,top:l>0})})}
 // Some dates have a sharper photo laid over the first one.  Its pieces are clear where it has no photo and fade out at the edge, so the first one shows there.  first: a small picture of all of it, for the whole map; without one the first photo shows until you zoom in, and nothing more is fetched.
 const SHARP=D.sharp||{};
-function layOver(id,a){
+function layOver(id,a,start){
  const o=SHARP[id];if(!o)return a;
  const d='photos/'+o.dir+'/';
  if(o.first){
   const [x,y,w,h]=o.b,t={x,y,w,h};
-  a.push(t);loadPhotoPiece(t,d+'o.webp',id);
+  a.push(t);start(t,d+'o.webp',id);
  }
  const k=a.length;piecesOf(a,o,d,'.webp');
  if(!o.first)a.slice(k).forEach(t=>t.zoomed=true);
@@ -479,18 +479,16 @@ $('retryPhoto').onclick=()=>{
   card.style.display==='block'&&cardPoint?card:$('ph').querySelector('[data-s=photo]');
  back.focus({preventScroll:true});
 };
-function overview(p,src,rect,mask){
+function overview(src,rect,mask,id,start){
  const [x,y,w,h]=rect,main={x,y,w,h,main:true,mask};
- if(!meas)say('Loading the '+p.name+' photo&hellip;',0,p.id);
- cv.setAttribute('aria-busy','true');
- loadPhotoPiece(main,src,p.id);
+ start(main,src,id);
  return [main];
 }
-function oldOf(o){
+function oldOf(o,start){
  const folder='photos/'+o.id+'/',ext=o.b?'.webp':'.jpg';
- const a=overview(o,folder+'o'+ext,o.b||[0,0,2016,1880],false);
+ const a=overview(folder+'o'+ext,o.b||[0,0,2016,1880],false,o.id,start);
  piecesOf(a,o,folder,ext);
- return layOver(o.id,a);
+ return layOver(o.id,a,start);
 }
 const inView=t=>sx(t.x)<W&&sy(t.y)<Hh&&sx(t.x+t.w)>0&&sy(t.y+t.h)>0;
 const detailVisible=(t,z)=>z>=t.at&&!(t.zoomed&&home!=null)&&inView(t);
@@ -513,22 +511,32 @@ function sharpen(){
  waiting.sort((a,b)=>distance(a)-distance(b));
  for(const t of waiting.slice(0,detailLimit-pending))loadPhotoPiece(t,t.u,photo);
 }
-function tilesOf(id){
- if(imgs[id])return imgs[id];
- if(OLD[id])return imgs[id]=oldOf(OLD[id]);
+// Both map and comparison use the same extent, overview and detail definitions.
+function photoPieces(id,start){
+ if(OLD[id])return oldOf(OLD[id],start);
  const p=D.photos.find(p=>p.id===id),o=p?.overview;
  if(o){
-  const a=overview(p,o.src,[0,0,o.w,o.h],true);
+  const a=overview(o.src,[0,0,o.w,o.h],true,id,start);
   for(const t of p.tiles)a.push({x:t.x,y:t.y,w:t.w,h:t.h,u:t.src,mask:true,at:.9});
-  return imgs[id]=layOver(id,a);
+  return layOver(id,a,start);
  }
  // Also open earlier single-file editions and the photo-free test map.
  const a=(p?.tiles||[]).map(t=>{
   const piece={x:t.x,y:t.y,w:t.w,h:t.h,mask:true};
-  loadPhotoPiece(piece,'data:image/jpeg;base64,'+t.d,id);
+  start(piece,'data:image/jpeg;base64,'+t.d,id);
   return piece;
  });
- return imgs[id]=layOver(id,a);
+ return layOver(id,a,start);
+}
+function tilesOf(id){
+ if(imgs[id])return imgs[id];
+ return imgs[id]=photoPieces(id,(t,src,key)=>{
+  if(t.main){
+   if(!meas)say('Loading the '+YEARS[key].name+' photo&hellip;',0,key);
+   cv.setAttribute('aria-busy','true');
+  }
+  loadPhotoPiece(t,src,key)
+ })
 }
 // ---- photos come with flat white or gray filler where nothing was flown.  A small mask per piece covers it, so the map has one background.
 const BG='#20261f';
@@ -1284,7 +1292,211 @@ $('tp').querySelectorAll('[data-zoom]').forEach(button=>button.onclick=()=>{
  const spot=D.spots[selSpot];
  zoom(button.dataset.zoom==='in'?1.6:1/1.6,spot?sx(spot.x):(l+W-r)/2,spot?sy(spot.y):(u+Hh-b)/2)
 });
-$('p-lay').innerHTML='<h1>Map Layers</h1><div class="dates">'+dates()+'</div><button class="btn onmap" data-open>Change These on the Map</button><div class="ovs" data-h="h2"></div><div id="ln"></div>';bindDates($('p-lay'));
+$('p-lay').innerHTML='<h1>Map Layers</h1><div class="dates">'+dates()+'</div><button class="btn onmap" data-open>Change These on the Map</button><button type="button" class="btn" id="comparePhotos" aria-haspopup="dialog">Compare Photos</button><div class="ovs" data-h="h2"></div><div id="ln"></div>';bindDates($('p-lay'));
+// Compare two photographs without changing the map's selection, overlays, or GPS state.
+function installComparison(){
+ const dialog=$('compare'),view=$('cmpView'),canvas=$('cmpMap'),ctx=canvas.getContext('2d');
+ const slide=$('cmpSlide'),warnings=$('cmpWarnings'),selectors=[$('cmpLeft'),$('cmpRight')];
+ const pointers=new Map();
+ let sides=[],frame=0,w=0,h=0,x=0,y=0,z=1,fit=true,drag=null;
+ const request=()=>{if(dialog.open&&!frame)frame=requestAnimationFrame(render)};
+ const shown=(t,left,right)=>z*(t.x-x)+w/2<right&&z*(t.x+t.w-x)+w/2>left&&
+  z*(t.y-y)+h/2<h&&z*(t.y+t.h-y)+h/2>0;
+ const ready=t=>t.i?.complete&&t.i.naturalWidth;
+ function fetchPiece(t,src){
+  const image=t.i=new Image();
+  t.src=src;t.failed=false;
+  function finish(ok){
+   if(t.i!==image)return;
+   image.onload=image.onerror=null;clearTimeout(t.timer);
+   if(ok){if(t.mask)t.m=blank(image,t)}
+   else {releasePiece(t);t.failed=true}
+   request()
+  }
+  image.onload=()=>finish(true);image.onerror=()=>finish(false);
+  t.timer=setTimeout(()=>finish(false),PHOTO_TIMEOUT);
+  image.src=src
+ }
+ function side(id){
+  return {id,pieces:photoPieces(id,fetchPiece)}
+ }
+ function setDates(a,b){
+  const old=sides;
+  sides=[a,b].map((id,i)=>{
+   selectors[i].value=id;
+   const label=selectors[i].parentElement;
+   label.querySelector('span').textContent=(i?'Right':'Left')+(OLD[id]?.fc?' · False Color':' Photo');
+   label.querySelector('strong').textContent=YEARS[id].name.replace(/^(January|February|March|April|May|June|July|August|September|October|November|December)(?= )/,m=>m.slice(0,3));
+   return old.find(p=>p.id===id)||side(id)
+  });
+  for(const p of old)if(!sides.includes(p))p.pieces.forEach(releasePiece);
+  $('cmpGap').hidden=!sides.some(p=>OLD[p.id]?.b);
+  warnings.replaceChildren();updateSlider()
+ }
+ function updateSlider(){
+  const ratio=Number(slide.value)/100;
+  view.style.setProperty('--ratio',ratio);
+  view.style.setProperty('--split',slide.value+'%');
+  slide.setAttribute('aria-valuetext',slide.value+'% '+SHORT(sides[0].id)+', '+(100-Number(slide.value))+'% '+SHORT(sides[1].id));
+  request()
+ }
+ function retry(p){
+  for(const t of p.pieces)if(t.failed){
+   t.failed=false;
+   if(!t.u)fetchPiece(t,t.src)
+  }
+  slide.focus({preventScroll:true});request()
+ }
+ function notice(p,i,failed,loading){
+  const before=warnings.querySelector('[data-side="'+i+'"]');
+  const label=i?'Right':'Left';
+  const text=failed?label+(failed.main?' photo missing':' detail missing')+' · Retry':loading?'Loading '+label.toLowerCase()+'…':'';
+  if(before?.textContent===text&&before.photo===p)return;
+  before?.remove();
+  if(!text)return;
+  const item=document.createElement(failed?'button':'span');
+  item.textContent=text;item.dataset.side=i;item.photo=p;
+  if(failed)item.onclick=()=>retry(p);
+  warnings.append(item)
+ }
+ function render(){
+  frame=0;if(!dialog.open)return;
+  const q=Math.min(3,window.devicePixelRatio||1);
+  w=view.clientWidth;h=view.clientHeight;
+  if(!w||!h)return;
+  if(fit){x=1008;y=940;z=Math.min((w-16)/2016,(h-16)/1880)}
+  if(canvas.width!==Math.round(w*q))canvas.width=Math.round(w*q);
+  if(canvas.height!==Math.round(h*q))canvas.height=Math.round(h*q);
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle=BG;ctx.fillRect(0,0,canvas.width,canvas.height);
+  const mid=Math.round(canvas.width*Number(slide.value)/100);
+  const X=u=>Math.round(((u-x)*z+w/2)*q),Y=v=>Math.round(((v-y)*z+h/2)*q);
+  for(const [i,p] of sides.entries()){
+   const l=i?mid:0,r=i?canvas.width:mid;
+   const pending=[],needed=[];
+   const missing=p.pieces.find(t=>t.main&&t.failed);
+   const loading=p.pieces.some(t=>t.main&&!t.failed&&!ready(t));
+   ctx.save();ctx.beginPath();ctx.rect(l,0,r-l,canvas.height);ctx.clip();
+   // A date with partial coverage must never reveal the other photograph.
+   if(OLD[p.id]?.b){
+    ctx.strokeStyle='#4a5749';ctx.lineWidth=q;ctx.beginPath();
+    for(let n=-canvas.height;n<canvas.width;n+=10*q){ctx.moveTo(n,canvas.height);ctx.lineTo(n+canvas.height,0)}
+    ctx.stroke()
+   }
+   for(const t of p.pieces){
+    const visible=r>l&&shown(t,l/q,r/q)&&(!t.u||(z*q>=t.at&&!(t.zoomed&&fit)));
+    if(!visible){if(t.u&&t.i)releasePiece(t);continue}
+    if(t.u)needed.push(t);
+    if(!ready(t)){
+     if(t.u&&!t.failed)pending.push(t);
+     continue
+    }
+    const a=X(t.x),b=Y(t.y),width=X(t.x+t.w)-a,height=Y(t.y+t.h)-b;
+    ctx.drawImage(t.i,a,b,width,height);
+    if(t.m)ctx.drawImage(t.m,a,b,width,height)
+   }
+   ctx.restore();
+   if(!loading&&!missing){
+    const available=3-pending.filter(t=>t.i).length;
+    const distance=t=>(X(t.x+t.w/2)-(l+r)/2)**2+(Y(t.y+t.h/2)-canvas.height/2)**2;
+    for(const t of pending.filter(t=>!t.i).sort((a,b)=>distance(a)-distance(b)).slice(0,Math.max(0,available)))fetchPiece(t,t.u)
+   }
+   const failed=missing||p.pieces.find(t=>!t.u&&t.failed)||needed.find(t=>t.failed);
+   notice(p,i,r>l&&failed,r>l&&loading)
+  }
+ }
+ function move(cx,cy,scale,dx=0,dy=0){
+  if(!w||!h)return;
+  const min=Math.min((w-16)/2016,(h-16)/1880);
+  const next=Math.max(min,Math.min(30,z*scale));
+  const rect=canvas.getBoundingClientRect();
+  const a=cx-rect.left-w/2,b=cy-rect.top-h/2;
+  x=Math.max(0,Math.min(2016,x+(a-dx)/z-a/next));
+  y=Math.max(0,Math.min(1880,y+(b-dy)/z-b/next));
+  z=next;fit=false;request()
+ }
+ function center(scale,dx=0,dy=0){
+  const rect=canvas.getBoundingClientRect();
+  move(rect.left+w/2,rect.top+h/2,scale,dx,dy)
+ }
+ function gesture(){
+  const [a,b]=pointers.values();
+  return b?[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))]:a?[...a,1]:null
+ }
+ // The whole separator can be dragged.  A second finger always takes over for pinch zoom.
+ let divider=null;
+ function nearDivider(e){
+  const gap=e.clientX-canvas.getBoundingClientRect().left-w*slide.valueAsNumber/100;
+  return Math.abs(gap)<=(e.pointerType==='mouse'?9:22)
+ }
+ canvas.onpointerdown=e=>{
+  if(e.button!==0||pointers.size>=2||!w)return;
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,[e.clientX,e.clientY]);drag=gesture();
+  divider=pointers.size===1&&nearDivider(e)?{left:e.clientX,percent:slide.valueAsNumber}:null
+ };
+ canvas.onpointermove=e=>{
+  if(!pointers.has(e.pointerId)){
+   if(!pointers.size&&e.pointerType==='mouse')canvas.classList.toggle('onDivider',nearDivider(e));
+   return
+  }
+  pointers.set(e.pointerId,[e.clientX,e.clientY]);
+  const next=gesture();
+  if(divider){
+   slide.valueAsNumber=divider.percent+100*(e.clientX-divider.left)/Math.max(1,w);
+   updateSlider()
+  }else move(next[0],next[1],next[2]/drag[2],next[0]-drag[0],next[1]-drag[1]);
+  drag=next
+ };
+ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
+  if(!pointers.delete(e.pointerId))return;
+  divider=null;drag=gesture();canvas.classList.remove('onDivider')
+ };
+ canvas.onwheel=e=>{e.preventDefault();move(e.clientX,e.clientY,Math.exp(-e.deltaY*.002))};
+ canvas.onkeydown=e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  const dir={ArrowUp:[0,48],ArrowDown:[0,-48],ArrowLeft:[48,0],ArrowRight:[-48,0]}[e.key];
+  if(dir)center(1,...dir);
+  else if(['+','=','-'].includes(e.key))center(e.key==='-'?1/1.6:1.6);
+  else if(e.key==='0'){$('cmpFit').click()}
+  else return;
+  e.preventDefault()
+ };
+ for(const [i,select] of selectors.entries()){
+  for(const id of D.order)select.add(new Option(SHORT(id),id));
+  select.onchange=()=>{
+   const ids=sides.map(p=>p.id);
+   if(select.value===ids[1-i])ids.reverse();else ids[i]=select.value;
+   setDates(...ids)
+  }
+ }
+ slide.oninput=updateSlider;
+ $('cmpSwap').onclick=()=>setDates(sides[1].id,sides[0].id);
+ $('cmpFit').onclick=()=>{fit=true;request()};
+ $('cmpIn').onclick=()=>center(1.6);
+ $('cmpOut').onclick=()=>center(1/1.6);
+ $('cmpClose').onclick=()=>dialog.close();
+ dialog.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
+ const resize=new ResizeObserver(request);
+ dialog.onclose=()=>{
+  if(dialog.open)return;
+  resize.disconnect();cancelAnimationFrame(frame);frame=0;
+  pointers.clear();drag=divider=null;canvas.classList.remove('onDivider');
+  sides.forEach(p=>p.pieces.forEach(releasePiece));sides=[];
+  canvas.width=canvas.height=0;warnings.replaceChildren();
+  $('comparePhotos').focus({preventScroll:true})
+ };
+ $('comparePhotos').onclick=()=>{
+  fit=home!=null;x=(W/2-ox)/s;y=(Hh/2-oy)/s;z=s;
+  w=h=0;
+  slide.value='50';
+  const other=photo==='dec'?'jan':'dec';
+  dialog.showModal();resize.observe(view);
+  setDates(photo==='dec'?other:photo,photo==='dec'?photo:other);
+  slide.focus({preventScroll:true})
+ }
+}
+installComparison();
 const covers=()=>{const c=ins();map.style.setProperty('--sc',c.b+'px');map.style.setProperty('--sr',c.r+'px');refreshTractBadges();return c};let listAt=0,sheetClusterShift=null;
 // on a phone the panel is a sheet at the bottom, or at the right when held sideways.  The map moves so the same ground stays in the part that shows.
 function tpSet(v){
@@ -1840,6 +2052,7 @@ for(const type of ['change','click','keydown']){
 }
 window.addEventListener('popstate',()=>{
  if(shareDialog.open)closeShare();
+ if($('compare').open)$('compare').close();
  priorView=null;
  if(!location.hash)restoreView(new URLSearchParams(startLink.slice(1)));
  else readMapLink();

@@ -415,7 +415,45 @@ test("a slow photo leaves the map toolbar visible and tappable", async ({ page }
   }
 });
 
+const cue = (page: Page, selector: string) =>
+  page.locator(selector).evaluate(el => getComputedStyle(el, "::after").content);
+
+test("the loading cue lasts until the photo arrives, whatever else the map says", async ({ page }, info) => {
+  const desktop = info.project.name === "desktop";
+  await installLayers(page, false, { dec: "December 2026" });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/photos/base/dec.webp", async route => {
+    await gate;
+    await route.fallback();
+  }, { times: 1 });
+  const place = desktop ? "#tp .th h2" : "#ph";
+  try {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#c")).toHaveAttribute("aria-busy", "true");
+    if (desktop) await page.locator("#zl").click();
+    else {
+      // Opening a point hides the loading message to keep the point in view.
+      await page.evaluate(() => globalThis.eval("goSpot(181)"));
+      await expect(page.locator("#card")).toContainText("Cluster 181");
+      await expect(page.locator("#msg")).toBeHidden();
+    }
+    await expect.poll(() => cue(page, place)).toContain("Loading");
+    await page.evaluate(() => globalThis.eval("say('copied',60000)"));
+    await expect(page.locator("#msgText")).toHaveText("copied");
+    expect(await cue(page, place)).toContain("Loading");
+  } finally {
+    release();
+  }
+  await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
+  await expect.poll(() => cue(page, place)).not.toContain("Loading");
+  // The photo's arrival must not take away someone else's message.
+  await expect(page.locator("#msgText")).toHaveText("copied");
+  await expect(page.locator("#msg")).toBeVisible();
+});
+
 test("a slow photo leaves every desktop Layers tab and Close usable", async ({ page }, info) => {
+  // Phones open Layers as a sheet, which has its own loading and Retry checks.
   test.skip(info.project.name !== "desktop", "The desktop drawer opens beside the map controls");
   await installLayers(page, false, { dec: "December 2026" });
   let release!: () => void;
@@ -433,6 +471,7 @@ test("a slow photo leaves every desktop Layers tab and Close usable", async ({ p
       const drawer = page.locator("#tp");
       await expect(drawer).toBeVisible();
       await expect(page.locator("#msgText")).toContainText("December 2026");
+      await expect.poll(() => cue(page, "#tp .th h2")).toContain("Loading Photo");
       for (const size of [100, 200]) {
         const style = await page.addStyleTag({ content:
           "#tp .th button,#msg{font-size:" + 14 * size / 100 + "px}"
@@ -616,6 +655,28 @@ test("Layers and a three-point measurement stay usable together after a photo fa
   await expect(page.locator("#map > #msg #md")).toBeVisible();
   await page.locator("#md").click();
   await expect(page.locator("#zm")).toBeFocused();
+});
+
+test("Retry Photo, Undo and Done stay in view beside an enlarged measurement", async ({ page }) => {
+  // Runs in every project:  on a touch screen these buttons are at least 44 px tall, which is the tighter fit.
+  await installLayers(page);
+  await page.route("**/photos/base/dec.webp", route => route.abort(), { times: 1 });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/");
+  await expect(page.locator("#retryPhoto")).toBeVisible();
+  await page.locator("#zm").click();
+  await page.locator("#c").focus();
+  for (const key of ["Enter", "ArrowRight", "Enter", "ArrowDown", "Enter"]) await page.keyboard.press(key);
+  await expect(page.locator("#msgText")).toContainText("acres");
+  await page.addStyleTag({ content: "#msg,#msg #retryPhoto{font-size:28px!important;font-family:DejaVu Sans!important}" });
+  for (const [width, height] of [[844, 390], [667, 375], [568, 320], [480, 270]]) {
+    await page.setViewportSize({ width, height });
+    await page.locator("#map").evaluate(el => el.scrollIntoView({ block: "start" }));
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("#mu,#md,#msg #retryPhoto")].filter(el => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    }).length)).toBe(3);
+  }
 });
 
 test("a late failed request cannot replace the next photo or its status", async ({ page }) => {

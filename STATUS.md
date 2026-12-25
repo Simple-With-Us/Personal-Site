@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-25 · [Compare Farm Photos](docs/rollouts/2026-12-25-farm-photo-comparison.md) lets you slide between two dates over the same ground.  Close the comparison to return to the original map.
+
 - 2026-12-25: Short farm map windows keep date menus above the point card.  Retry Photo stays with the open ruler or Layers panel when needed.  See [Date Controls and Photo Warnings](docs/rollouts/2026-12-25-farm-date-clearance.md).
 
 - 2026-12-25: Concurrent farm browser tests use separate builds and local ports.  See [Farm Test Isolation](docs/rollouts/2026-12-25-farm-test-isolation.md).

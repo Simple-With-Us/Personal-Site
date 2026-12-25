@@ -72,6 +72,43 @@ test("a cluster link retains its card and legacy links still work", async ({ pag
   await other.close();
 });
 
+test("inspecting a pine replaces the previous cluster in the map and link", async ({ page, context }) => {
+  await page.goto("/#spot=4");
+  await expect(page.locator("#card")).toContainText("Cluster 4");
+  const canvas = page.locator("#c");
+  // Move a visible pine in a different tract to the middle of the map.
+  await page.evaluate(() => globalThis.eval(`(() => {
+    const tree = K.findIndex((kind, i) => kind === 1 && T[i] !== D.spots[selSpot].t);
+    on[1] = true; home = null; s = 10;
+    ox = W / 2 - X[tree] / 10 * s; oy = Hh / 2 - Y[tree] / 10 * s;
+    draw();
+  })()`));
+  await canvas.press("Enter");
+  await expect(page.locator("#card")).toContainText(/pine/i);
+  await expect(page.locator("#sp tr.sel")).toHaveCount(0);
+  const link = await openLink(page);
+  expect(new URLSearchParams(new URL(link).hash.slice(1)).has("spot")).toBe(false);
+  const other = await context.newPage();
+  await other.goto(link);
+  await expect(other.locator("#card")).toBeHidden();
+  await other.close();
+});
+
+test("a second shared view opens in the same tab and modifier shortcuts preserve it", async ({ page }) => {
+  await page.goto("/#map=1&photo=dec&layers=d1&spot=4");
+  await expect(page.locator("#card")).toContainText("Cluster 4");
+  await page.goto("/#map=1&photo=dec&layers=d1&spot=12");
+  await expect(page.locator("#card")).toContainText("Cluster 12");
+  const canvas = page.locator("#c");
+  for (const key of ["Control+0", "Meta+0"]) {
+    await canvas.press(key);
+    await expect(page.locator("#card")).toContainText("Cluster 12");
+    await expect(page.locator("#card")).toBeVisible();
+  }
+  await canvas.press("0");
+  await expect(page.locator("#card")).toBeHidden();
+});
+
 test("the device location, measurement and page query stay out of shared links", async ({ page }) => {
   await page.goto("/?private=example#photo=dec");
   await page.evaluate(() => globalThis.eval(

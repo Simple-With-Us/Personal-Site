@@ -107,6 +107,9 @@ test("precision, tract labels and full-screen controls remain distinct", async (
 
 test("a growing full-screen location label avoids tracts without moving a manually framed map", async ({page}) => {
   await page.setViewportSize({width: 900, height: 768});
+  // Let the resize observer redraw the canvas under the paused GPS clock.
+  await page.clock.runFor(50);
+  await expect.poll(() => page.evaluate(() => globalThis.eval("W === map.clientWidth && Hh === map.clientHeight"))).toBe(true);
   await page.locator("#full").click();
   await page.locator("#zf").click();
   await page.locator("#zg").click();

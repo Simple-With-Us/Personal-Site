@@ -33,7 +33,7 @@ body.full #skipDetails,body.none #skipNav{display:none}
 #shareDialog .btn{font-size:15px;min-height:44px}
 #copyView{background:var(--acc);color:white}
 #shareResult:not(:empty){margin-top:12px}
-@media(max-width:379px){body.read #top{gap:4px}body.read #tomap{padding:0;justify-content:center;gap:0;font-size:0;width:44px}}
+
 #wide{flex:none;width:36px;height:36px;padding:0;border:1px solid #b9c2b5;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;display:grid;place-items:center}#wide:hover,#wide:focus-visible{background:var(--soft)}
 #wide svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}body.wide #wide svg{transform:scaleX(-1)}
 #tabs{display:flex;justify-content:space-between;padding:0 var(--in);border-bottom:1px solid var(--line);flex:none}
@@ -63,7 +63,7 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 .dot.hw{border-radius:4px;background-size:8px 8px;width:18px;height:18px}.lg .dot.hw{width:16px;height:16px}
 .dot.np{border-radius:4px;background:repeating-linear-gradient(135deg,#20261f 0 3px,#6d7d6b 3px 4.2px)}.lg.np{margin-top:8px}.lg.np .dot{width:16px;height:16px}.kpis.one{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dot.sv,.lg .dot.sv{border:0;border-radius:0;width:18px;height:18px;background-size:18px 18px}
-@media(max-width:359px){.pane .fg>span{white-space:normal}}
+.pane .fg>span{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .rg{font-size:12px;font-weight:400;white-space:nowrap}
 /* Give the estimate and its coverage equal prominence. */
 .survey,.markTitle{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
@@ -230,6 +230,12 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
 /* on the smallest phones the open panel and the date box do not both fit beside the farm */
 @media(max-width:359px),(max-height:500px) and (max-width:759px){body.sheet #tl{display:none}}
 @media(max-height:500px) and (min-width:760px){#card{left:calc(var(--il) + var(--pw,280px) + 12px)}}
+/* Keep the title the same height when Back to Map appears while scrolling. */
+@media(max-width:449px){
+ #top{gap:4px}
+ #top h1{max-width:calc(100% - 96px);font-size:clamp(17px,5.25vw,23px)}
+ #tomap{flex:none;padding:0;justify-content:center;gap:0;font-size:0;width:44px}
+}
 @media(max-width:359px){#ph{padding:4px 8px}#ph label{font-size:12.5px;grid-template-columns:46px minmax(0,1fr)}#tabs button{font-size:14.5px}.pane table,.pane .ar td,.pane .ar th,.pane th{font-size:12px}.pane td,.pane th{padding-left:1px;padding-right:1px}.an{gap:3px}#card{max-height:calc(100% - 28px);overflow:auto}}
 #clusterNotes{margin-bottom:10px}
 @media(max-width:359px){

@@ -738,10 +738,13 @@ function clusterAt(px,py,edge){if(!clus||yr!=='dec'||AL('clus')<=0)return-1;cons
 const nearbyNote='Nearby live dots are inside or within ~50 ft (15 m) of the outline.';
 const spotHtml=p=>'<h3>Cluster '+p.n+' &middot; Tract '+p.t+(yr==='dec'?'':' <span class="mut">From December 2026</span>')+'</h3><p style="margin:0">'+FG(['likely dead pines: '+p.k,'possible dead pines inside: '+(p.d-p.k),'live pine dots nearby: '+p.l,p.j&&'read in January 2022: '+p.j,p.j&&'not green then: '+p.w,'size: ~'+p.a.toFixed(1)+' acres'])+(p.q?'It may hold hardwoods.':'')+'</p><p class="mut">'+nearbyNote+'</p>'+posLine(p.la,p.lo);
 function spotCard(i){const p=D.spots[i];selSpot=i;sel=-1;hwSel=null;openCard(spotHtml(p),[p.x,p.y]);document.querySelectorAll('#sp tr').forEach(e=>e.classList.toggle('sel',+e.dataset.n===p.n));draw()}
+function clearSpot(){
+ selSpot=-1;
+ document.querySelectorAll('#sp tr.sel').forEach(e=>e.classList.remove('sel'));
+}
 function closeCard(returnFocus=false){
  const was=card.style.display==='block',had=card.contains(document.activeElement),back=cardBack;
- card.style.display='none';positionPhotoAlert();sel=-1;selSpot=-1;
- document.querySelectorAll('#sp tr.sel').forEach(e=>e.classList.remove('sel'));
+ card.style.display='none';positionPhotoAlert();sel=-1;clearSpot();
  hwSel=null;selDot=null;canSel=null;wSel=null;cardBack=null;cardPoint=null;cardCamera=null;
  if(was)ann('Details closed.');
  if(was&&(had||returnFocus)){
@@ -794,7 +797,13 @@ cv.onpointermove=e=>{const o=PT.get(e.pointerId);
  if(PT.size===1){home=null;ox+=e.offsetX-o[0];oy+=e.offsetY-o[1];mv+=Math.abs(e.offsetX-o[0])+Math.abs(e.offsetY-o[1]);if(mv>4)tip.style.display='none';draw()}
  PT.set(e.pointerId,[e.offsetX,e.offsetY]);
  if(PT.size===2){const v=[...PT.values()],d=Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1]);if(pd)zoom(d/pd,(v[0][0]+v[1][0])/2,(v[0][1]+v[1][1])/2);pd=d;mv=99}};
-function inspectAt(px,py,tch){const ce=clusterAt(px,py,tch?9:5),i=ce>=0?-1:pickIn(px,py,tch),dt=ce<0&&i<0?dotPick(px,py,tch):null,hc=hwCell(px,py),cc=ce<0&&i<0&&!dt&&hc<0?canCell(px,py):-1,ci=ce>=0?ce:i<0?clusterAt(px,py):-1,wt=ce>=0?null:watPick(px,py,tch,i>=0||!!dt);tip.style.display='none';if(wt){watCard(wt,px,py);return true}if(ci>=0){spotCard(ci);return true}if(i>=0){const sceneChanged=hwSel||selDot||canSel||wSel;sel=i;hwSel=null;treeCard(i);if(sceneChanged)draw();else drawMarkers();return true}if(dt){dotCard(dt);return true}if(hc>=0){hwCard(hc,px,py);return true}if(cc>=0){if(canSel&&canSel.at===cc)closeCard();else canCard(cc,px,py);return true}if(sel>=0||card.style.display==='block')closeCard();return false}
+function inspectAt(px,py,tch){const ce=clusterAt(px,py,tch?9:5),i=ce>=0?-1:pickIn(px,py,tch),dt=ce<0&&i<0?dotPick(px,py,tch):null,hc=hwCell(px,py),cc=ce<0&&i<0&&!dt&&hc<0?canCell(px,py):-1,ci=ce>=0?ce:i<0?clusterAt(px,py):-1,wt=ce>=0?null:watPick(px,py,tch,i>=0||!!dt);tip.style.display='none';
+ if(!wt&&ci>=0){spotCard(ci);return true}
+ // A different feature replaces the cluster in the drawing, table and shared link.
+ const leftSpot=selSpot>=0;
+ if(leftSpot)clearSpot();
+ if(wt){watCard(wt,px,py);return true}
+ if(i>=0){const sceneChanged=leftSpot||hwSel||selDot||canSel||wSel;sel=i;hwSel=null;treeCard(i);if(sceneChanged)draw();else drawMarkers();return true}if(dt){dotCard(dt);return true}if(hc>=0){hwCard(hc,px,py);return true}if(cc>=0){if(canSel&&canSel.at===cc)closeCard();else canCard(cc,px,py);return true}if(sel>=0||card.style.display==='block')closeCard();return false}
 cv.onpointerup=cv.onpointercancel=e=>{const was=PT.size;PT.delete(e.pointerId);if(PT.size<2)pd=0;if(mv<6&&was===1&&e.type==='pointerup'){
  if(meas){meas.push([(e.offsetX-ox)/s,(e.offsetY-oy)/s]);measText();drawMarkers();return}
  if(inspectAt(e.offsetX,e.offsetY,e.pointerType!=='mouse')&&card.style.display==='block')cardBack=cv
@@ -820,7 +829,7 @@ function panZoomKey(e,point){
  home=null;e.preventDefault();draw();return true
 }
 card.addEventListener('keydown',e=>{if(e.target===card)panZoomKey(e,cardPoint)});
-cv.addEventListener('keydown',e=>{const k=e.key;if(panZoomKey(e))return;if(k==='0')return wholeFarm();if(k==='Enter'||k===' '){e.preventDefault();if(meas){meas.push([(W/2-ox)/s,(Hh/2-oy)/s]);measText();drawMarkers();return}if(!inspectAt(W/2,Hh/2,false))ann('No feature at map center.  Zoom in or pan to a tree, cluster, or layer.');return}if(k==='Escape'){if(meas){e.stopPropagation();setMeas(false)}closeCard()}});
+cv.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const k=e.key;if(panZoomKey(e))return;if(k==='0')return wholeFarm();if(k==='Enter'||k===' '){e.preventDefault();if(meas){meas.push([(W/2-ox)/s,(Hh/2-oy)/s]);measText();drawMarkers();return}if(!inspectAt(W/2,Hh/2,false))ann('No feature at map center.  Zoom in or pan to a tree, cluster, or layer.');return}if(k==='Escape'){if(meas){e.stopPropagation();setMeas(false)}closeCard()}});
 $('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(1/1.6);$('zf').onclick=wholeFarm;$('zm').onclick=()=>setMeas(!meas);
 // A watch belongs to one foreground session. A callback already queued by the
 // browser can arrive after clearWatch, including after a new session starts.
@@ -1011,7 +1020,7 @@ function setPhoto(id){
  photo=id;tilesOf(id);refresh(true);
 }
 function refresh(refit=false){const was=yr;yr=ov||photo;svClear();if(svOn)svLoad();if(AREAS[yr]&&areasOn)oldLoad(yr);dotLoad(yr);carLoad(yr);if(was!==yr)canAgain();if(canOn)canLoad(yr);
- if(was!==yr){sel=-1;selDot=null;selSpot=-1;hwSel=null;canSel=null;wSel=null;card.style.display='none';cardPoint=null;cardCamera=null;positionPhotoAlert();tip.style.display='none'}
+ if(was!==yr){sel=-1;selDot=null;clearSpot();hwSel=null;canSel=null;wSel=null;card.style.display='none';cardPoint=null;cardCamera=null;positionPhotoAlert();tip.style.display='none'}
  const alone=OLD[photo]&&OLD[photo].b&&onlyT(photo),nt=HDT[yr]?(canLive()?'The canopy heights are from '+HDT[yr].w+'.':canOn?(canAt(yr)===1?'':'The canopy heights for '+HDT[yr].w+' could not be loaded.'):hid&&hid.has('can')?'':'The canopy height layer is off.  Turn it on under Layers.'):!OV.some(o=>!['topo','water','lines'].includes(o.g)&&live(o))?(hid||HAS(yr)?'':'No overlay for this date.'):svOn&&!isDec()&&BYO.surv.has()?'The dots are pines seen in '+SV2.from+', marked by what was at each spot in '+svWhen()+'.':yr==='dec'?(photo==='dec'?'':'The dots are from December 2026.'):RD[yr]?(yr==='jan'&&dotAny()?'Larger marks are December 2026’s dead pines, as they read in January 2022.  Yellow and violet dots are trees seen then.':'These are December 2026 trees, colored by how they read in '+RD[yr].when+'.  It is not a count from that date.'):AREAS[yr]?(photo===yr?'':'The '+[areasOn&&'areas',dotAny()&&'dots',carLive()&&'rings'].filter(Boolean).join(', ').replace(/, (?=[^,]*$)/,' and ')+' are from '+YEARS[yr].name+'.').replace('The  are','The overlay is'):onlyT(yr)?(photo===yr?'':'The dots are from '+YEARS[yr].name+' and cover Tract 3 only.'):onlyTot(yr)&&carBoth()?(photo===yr?'':'The rings are pines seen before and after '+YEARS[yr].name+'.'):'No overlay for this date.';
  $('phn').textContent=nt+(alone?(nt?'\u00a0 ':'')+'This photo covers Tract 3 only.':'');
  sumPane();layPane();tractPane();legend();syncDates();

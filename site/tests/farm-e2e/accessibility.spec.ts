@@ -9,6 +9,18 @@ async function reachable(control: Locator, minimum = 0) {
   }, minimum)).toBe(true);
 }
 
+test("long summary figures fit the phone without shrinking the map controls", async ({ page }, info) => {
+  // The phone summary and map share the full page width.
+  test.skip(info.project.name === "desktop", "Stacked phone panels");
+  await page.goto("/");
+  await page.addStyleTag({ content: 'html,body{font-family:"DejaVu Sans",system-ui}' });
+  for (const width of [320, 360, 375, 390, 412, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await reachable(page.locator("#full"), 44);
+  }
+});
+
 test("keyboard users can skip to the map and return to the selected tab", async ({ page }) => {
   await page.goto("/");
   for (const id of ["skipMap", "skipDetails"]) {
@@ -62,7 +74,7 @@ test("zoom and all layer sections are reachable with one finger in both map mode
 });
 
 test("a tree tapped near the bottom stays visible above its card and later warnings", async ({ page }, info) => {
-  // A bottom card can cover the tap on phones.  Desktop details have a separate layout.
+  // Only the phone layout places a bottom card over the tapped location.
   test.skip(info.project.name === "desktop", "Compact card layout");
   await page.goto("/");
   const canvas = page.locator("#c");
@@ -105,6 +117,10 @@ test("a tree tapped near the bottom stays visible above its card and later warni
 
 test("a cluster card supports map keys, then Escape returns to the same row", async ({ page }) => {
   await page.goto("/");
+  // A wider system font used to wrap the heading when Back to Map appeared.
+  await page.addStyleTag({ content: 'html,body{font-family:"DejaVu Sans",system-ui}' });
+  const panel = page.locator("#panelNav");
+  const headingHeight = await panel.evaluate(el => el.offsetHeight);
   await page.locator("#t-spots").click();
   const row = page.locator("#sp tr.s").nth(4);
   await row.scrollIntoViewIfNeeded();
@@ -122,6 +138,10 @@ test("a cluster card supports map keys, then Escape returns to the same row", as
   await expect(page.locator("#card .x")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(row).toBeFocused();
+  if (await page.evaluate(() => matchMedia("(max-width:780px)").matches)) {
+    await expect(page.locator("#tomap")).toBeVisible();
+  }
+  expect(await panel.evaluate(el => el.offsetHeight)).toBe(headingHeight);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(scroll, 0);
 });
 

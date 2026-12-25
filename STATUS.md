@@ -1,6 +1,6 @@
 # Status
 
-- 2026-12-24: The farm map adds skip links, one-finger zoom and larger touch controls.  See [keyboard and zoom checks](docs/rollouts/2026-12-24-farm-keyboard-and-zoom.md).
+- 2026-12-24: The farm map adds skip links, one-finger zoom and larger touch controls.  Long phone estimates wrap and selecting a tree clears the previous cluster from shared links.  See [keyboard and zoom checks](docs/rollouts/2026-12-24-farm-keyboard-and-zoom.md).
 
 - 2026-12-24: Find a cluster by number, narrow the list by tract or sort it by area.  See [cluster browsing](docs/rollouts/2026-12-24-farm-cluster-browser.md).
 

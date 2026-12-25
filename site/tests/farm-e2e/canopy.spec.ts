@@ -168,6 +168,65 @@ test("the map paints the picture's ranges in the key's colors, inside the tracts
   expect(faults).toEqual([]);
 });
 
+test("a landscape tap cannot immediately click the close button it just opened", async ({ page }) => {
+  test.skip(test.info().project.name !== "phone-390", "Landscape touch");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/#canopy=winter-2017");
+  await heightsReady(page);
+  // Place a real, tested map cell directly under the spot where Close appears.
+  const target = await page.evaluate(() => {
+    const g = (name: string) => (0, eval)(name);
+    const canvas = document.querySelector("#c")!;
+    const bounds = canvas.getBoundingClientRect();
+    const x = 1024.5, y = 1100.5;
+    const px = g("sx")(x), py = g("sy")(y);
+    const cell = g("canCell")(px, py);
+    if (cell < 0) throw new Error("Missing test cell");
+    g("canCard")(cell, px, py);
+    const close = document.querySelector("#card .x")!.getBoundingClientRect();
+    const spot = { x: close.left + close.width / 2, y: close.top + close.height / 2 };
+    g("closeCard")();
+    if (document.elementFromPoint(spot.x, spot.y) !== canvas) throw new Error("Spot obscured");
+    spot.x -= bounds.left;
+    spot.y -= bounds.top;
+    g("zoom")(4, px, py);
+    g(`ox += ${spot.x - g("sx")(x)}; oy += ${spot.y - g("sy")(y)}; draw()`);
+    return spot;
+  });
+  await page.locator("#c").tap({ position: target });
+  const card = page.locator("#card");
+  await expect(card).toContainText("Canopy Height");
+  await expect(card).toBeVisible({ timeout: 1500 });
+  await card.getByRole("button", { name: "close" }).tap();
+  await expect(card).toBeHidden();
+});
+
+test("a height note arriving after zoom keeps the same ground under a finger", async ({ page }) => {
+  const faults = faultsOf(page);
+  let release!: () => void;
+  const gate = new Promise<void>((done) => { release = done; });
+  await page.route("**/heights/winter-2017.png", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const request = page.waitForRequest("**/heights/winter-2017.png");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await pickDate(page, "winter-2017");
+  await request;
+  const snapshot = () => page.evaluate(async () => {
+    const g = (name: string) => (0, eval)(name);
+    for (let i = 0; i < 5; i++) await new Promise<void>((done) => requestAnimationFrame(() => done()));
+    return [g("ox"), g("oy"), g("s")];
+  });
+  await page.evaluate(() => (0, eval)("goTract(4)"));
+  const before = await snapshot();
+  release();
+  await heightsReady(page);
+  await expect(page.locator("#phn")).toHaveText("The canopy heights are from Winter 2017.");
+  expect(await snapshot()).toEqual(before);
+  expect(faults).toEqual([]);
+});
+
 test("a tap on the map gives the range at that spot", async ({ page }) => {
   const faults = faultsOf(page);
   await page.goto("/#canopy=winter-2017");
@@ -220,6 +279,7 @@ test("a tap on the map gives the range at that spot", async ({ page }) => {
   await expect(card).toContainText("Winter 2017");
   await expect(card).toContainText(`height: ${spot.label}`);
   await expect(card).toContainText("most common within 37 ft:");
+  expect(await card.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
   await expect(card).toContainText("Heights are in ranges, not single feet.");
   if (!touch) {
     // A second tap on the same spot closes the card.  On a phone the card

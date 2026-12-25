@@ -14,6 +14,7 @@
 html,body{margin:0;height:100%;font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
 #app{display:flex;height:100%}
 #side{order:-1;width:370px;flex:none;background:#fff;display:flex;flex-direction:column;min-height:0}
+#panelNav{display:contents}
 #top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px var(--in) 4px;flex:none}#top h1{margin:0}
 #wide{flex:none;width:36px;height:36px;padding:0;border:1px solid #b9c2b5;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;display:grid;place-items:center}#wide:hover,#wide:focus-visible{background:var(--soft)}
 #wide svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}body.wide #wide svg{transform:scaleX(-1)}
@@ -46,8 +47,24 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 .dot.sv,.lg .dot.sv{border:0;border-radius:0;width:18px;height:18px;background-size:18px 18px}
 @media(max-width:359px){.pane .fg>span{white-space:normal}}
 .rg{font-size:12px;font-weight:400;white-space:nowrap}
-.kpis.est{grid-template-columns:1fr 1fr 1.4fr}
-@media(max-width:360px){.kpis.est{grid-template-columns:1fr 1fr}}
+/* Give the estimate and its coverage equal prominence. */
+.survey,.markTitle{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.survey span,.markTitle span{color:var(--mut);font-weight:400;font-size:14px}
+.estimates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0;font-variant-numeric:tabular-nums}
+.estimate{display:flex;flex-direction:column;align-items:start;gap:2px;background:#edf6f1;border-radius:12px;padding:12px;font-size:14px}
+.estimate.dead{background:#fcf1ec}
+.estimate span{color:var(--mut);font-size:13px}
+.estimate b{margin-top:5px;font-size:clamp(23px,6.6vw,27px);line-height:1.2;color:var(--acc);letter-spacing:-.025em}
+.estimate.dead b{color:#a03917}
+@media(max-width:359px){.estimate{padding:10px 8px;font-size:13.5px}.estimate span{font-size:12px}}
+.marks{margin:0 0 10px}
+.mark{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.mark dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+.countNotes{margin:0 0 14px;border-bottom:1px solid var(--line)}
+.countNotes summary{cursor:pointer;color:var(--acc);font-weight:600;line-height:1.4;padding:12px 0;min-height:44px}
+.countNotes summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.countNotes p{font-size:.94em}
+
 .leg{display:flex;gap:0;margin:6px 0 2px}
 .leg span{flex:1;height:12px}
 .legl{display:flex;font-size:12px;color:var(--mut)}
@@ -57,16 +74,23 @@ td,th{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
 th .dot{display:inline-block;margin-bottom:3px}th{font-weight:600;font-size:12.5px;color:var(--mut);vertical-align:bottom}
 td:first-child,th:first-child{text-align:left}
 .ar td:first-child{text-align:left}.an{display:flex;gap:6px;align-items:center;line-height:1.2}.ar .dot{width:15px;height:15px}.pane .ar td,.pane .ar th{padding-left:2px;padding-right:2px;font-size:13px}
-.fg{display:flex;flex-wrap:wrap;gap:2px 22px;margin:4px 0 7px}.fg>span{white-space:nowrap}.fg b,.lg b{font-weight:600}#card .fg{gap:2px 18px}#msg .fg{margin:0 0 6px;justify-content:center}
+.fg{display:flex;flex-wrap:wrap;gap:2px 22px;margin:4px 0 7px}.fg>span{white-space:nowrap}.fg b,.lg b{font-weight:600}#card .fg{gap:2px 18px}#card .fg>span{min-width:0;white-space:normal;overflow-wrap:anywhere}#msg .fg{margin:0 0 6px;justify-content:center}
 tr.s{cursor:pointer}
 tr.s:hover,tr.s:focus,tr.s.sel{background:#fbe6da;outline:none}
 select,#ph select,.dates select{appearance:none;-webkit-appearance:none;font:inherit;color:var(--ink);width:100%;height:40px;margin:0;padding:0 26px 0 10px;border:1px solid #b9c2b5;border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16' fill='none' stroke='%235a6258' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l3-3 3 3M3 10l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 8px center/12px 16px;cursor:pointer;text-overflow:ellipsis}
 #map{background:var(--bg);flex:1;position:relative;overflow:hidden;min-width:0}
-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:focus{outline:none}
+canvas:focus-visible{outline:3px solid #ffe58a;outline-offset:-3px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 canvas.meas{cursor:crosshair}
 #tip{position:absolute;pointer-events:none;background:#fff;padding:6px 9px;border-radius:6px;box-shadow:0 2px 10px #0006;font-size:13px;display:none;max-width:230px}
 #card{position:absolute;left:var(--il);bottom:64px;width:min(310px,calc(100% - 2*var(--in)));background:#fff;border-radius:12px;padding:13px 15px;box-shadow:0 4px 18px #0007;display:none;font-size:14px}
 #card h3{margin:0 32px 4px 0;font-size:15.5px}
+@media(min-width:781px) and (min-height:501px){
+ #map #card{max-height:calc(100% - var(--it) - 64px);overflow:auto;overscroll-behavior:contain}
+ #map #card .x{position:sticky;float:right;top:0;background:white;border-radius:50%;margin:-10px -10px 0 0}
+}
 #card .x{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--mut)}
 #zc{position:absolute;right:var(--ir);top:var(--it);display:grid;gap:7px}
 #zc button{width:44px;height:44px;border:0;border-radius:8px;background:#fff;cursor:pointer;box-shadow:0 1px 5px #0005;font-size:22px;line-height:1;display:grid;place-items:center;color:var(--ink)}
@@ -75,6 +99,10 @@ canvas.meas{cursor:crosshair}
 #tl{position:absolute;left:var(--il);top:var(--it);max-width:calc(100% - var(--il) - var(--ir) - 54px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
 #ph{pointer-events:auto;background:#fff;border-radius:10px;box-shadow:0 1px 5px #0005;padding:4px 14px;max-width:100%}
 #ph label,.dates label{display:grid;grid-template-columns:50px minmax(0,1fr);column-gap:8px;white-space:nowrap;align-items:center;font-size:13.5px;color:var(--ink)}#ph label{height:41px}#ph label+label{border-top:1px solid #d9ddd6}#ph select,.dates select{font-size:14px;font-weight:600;min-width:0}#ph select{border-color:transparent;padding:0 20px 0 6px;background-position:right 0 center;width:var(--sw,100%);max-width:100%}#ph select.off,.dates select.off{color:var(--mut);font-weight:400}#ph select:focus-visible{outline:2px solid #17694e;outline-offset:-2px}.dates label{grid-template-columns:56px minmax(0,1fr)}.dates{margin:4px 0 14px;display:grid;gap:8px}.dates select{height:44px;font-size:16px}#ph select option{background:#fff;color:#222;font-weight:400}
+#ph.stack{width:100%}
+#ph.stack label{display:block;position:relative}
+#ph.stack label span{position:absolute;left:6px;top:2px;color:var(--mut);font-size:11.5px;line-height:1.2;pointer-events:none}
+#ph.stack select{width:100%;padding-top:13px;letter-spacing:-.02em}
 #phn{color:#fff;font-size:12.5px;max-width:300px}#phn:not(:empty){background:#1b1f1ae6;border-radius:8px;padding:5px 10px}
 #sc{position:absolute;left:var(--il);bottom:var(--ib);background:#1b1f1ae6;color:#fff;border-radius:8px;padding:5px 10px 7px;font-size:12.5px;line-height:1.3;display:flex;gap:14px;align-items:flex-end;pointer-events:none}
 #sc i{display:block;height:4px;background:#fff;border-radius:1px;margin-top:3px}
@@ -111,7 +139,7 @@ canvas.meas{cursor:crosshair}
 .lg{display:flex;gap:7px;align-items:center;margin-top:4px}.lg .dot{width:11px;height:11px}.tl{display:block;white-space:nowrap;font-weight:600}.tl small{font-size:12.5px;font-weight:400;color:#4b544e;margin-left:10px}.tl i{display:inline-block;width:1px;height:12px;margin:0 8px;vertical-align:-1px;background:#7c867f;overflow:hidden;text-indent:3px}.hn{margin-top:7px;max-width:235px;font-size:12px;line-height:1.35;text-wrap:pretty;color:#4b544e}.pane .dt td,.pane .dt th{padding-left:3px;padding-right:3px}.dk{margin-top:8px}.dr{display:flex;flex-wrap:wrap;gap:3px 16px;margin-top:4px}.dr>span{display:flex;gap:7px;align-items:center;white-space:nowrap}.dr .dot{width:12px;height:12px}.dk .hn{margin-top:5px}
 #full{position:absolute;right:var(--ir);bottom:var(--ib);height:48px;padding:0 16px 0 12px;border:0;border-radius:24px;background:#17694e;color:#fff;font:600 15px/1 inherit;font-family:inherit;display:flex;align-items:center;gap:9px;cursor:pointer;box-shadow:0 2px 10px #0007;z-index:3}
 #full svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-@media(min-width:781px) and (min-height:501px){#ml{max-height:calc(100% - var(--ph,130px) - 100px);overflow:auto}}
+@media(min-width:781px) and (min-height:501px){#ml{max-height:calc(100% - var(--tl,142px) - 100px);overflow:auto}}
 /* On a wide screen the key sits at the bottom left, clear of the tracts, and moves right while a tree card is open there. */
 @media(min-width:781px) and (min-height:501px){#ml{right:auto;left:var(--il);bottom:64px}#map:has(#card[style*="block"]) #ml{left:auto;right:var(--ir);bottom:calc(var(--ib) + 60px)}}
 #tomap{display:none}
@@ -125,11 +153,14 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  body{overscroll-behavior-y:none}
  #app{display:block;height:auto}
  /* the map stays put while the text slides up over it; svh keeps its size fixed when Safari's bars move */
- #map{position:sticky;top:0;height:56vh;height:56svh;z-index:0}
+ #map{position:sticky;top:0;height:56vh;height:max(378px,56svh);z-index:0}
  #side{width:auto!important;position:relative;z-index:1;display:block;min-height:100vh;min-height:100lvh;border-radius:16px 16px 0 0;box-shadow:0 -3px 14px #0004;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
- #side:before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#c3cabf;margin:0 auto;position:relative;top:7px}
+ #panelNav:before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#c3cabf;margin:0 auto;position:relative;top:7px}
  #wide{display:none}
- #top{padding:20px var(--in) 0}#top h1{font-size:23px}
+ #panelNav{display:block;position:sticky;top:0;background:#fff;border-radius:16px 16px 0 0;z-index:3}
+ #top{padding:10px var(--in) 0;min-height:54px}#top h1{font-size:clamp(18px,5.7vw,23px)}
+ body.read #panelNav{padding-top:env(safe-area-inset-top)}
+ .pane :is(button,input,select,a,summary,tr){scroll-margin-top:calc(120px + env(safe-area-inset-top))}
  #tabs button{font-size:16px;padding:12px 0 9px;min-width:44px;min-height:48px}
  .pane{overflow:visible;padding:18px var(--in) 10px}
  #map>*{--in:14px;--il:max(var(--in),env(safe-area-inset-left));--ir:max(var(--in),env(safe-area-inset-right));--it:max(var(--in),env(safe-area-inset-top))}#map>*{--ib:var(--in)}body.full #map>*{--ib:max(var(--in),env(safe-area-inset-bottom))}
@@ -141,19 +172,63 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #zc button:nth-child(1),#zc button:nth-child(2){display:none}
  /* on phones the panel is a sheet.  Beside the text it covers the text and leaves the map clear; in full screen it takes half. */
  body.sheet{overflow:hidden}body.sheet:not(.full) #map{z-index:2}#tp{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;max-height:none;height:max(min(330px,58dvh),calc(100dvh - 56svh));border-radius:16px 16px 0 0;font-size:16px;padding-bottom:env(safe-area-inset-bottom)}body.full #tp{height:50dvh}#tp h3{font-size:16px}#tp .ovs{padding:2px 18px 14px}
- .th{padding:0 6px 0 18px}.th h2{display:none}.nav{margin-right:48px}.nav button{font-size:15.5px;height:48px}.th .x{top:2px}.nm small{font-size:13px}.nt,.pane .nt{font-size:14.5px}.tv{font-size:14.5px}body.sheet #full{display:none}body.sheet #sc{bottom:calc(var(--ib) + var(--sc,0px))}body.full.sheet #ml{display:none}.onmap{display:inline-block}.pane .kb,.pane .ks label{font-size:15px}
- #ml{display:none}#sc{font-size:13px}#msg{left:var(--il);right:var(--ir);top:min(calc(var(--it) + var(--tl,158px) + 4px),calc(100% - 100px))}#msg button{min-height:44px;font-size:15px}label.l input{width:20px;height:20px}
- #tomap{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));height:52px;padding:0 20px 0 16px;border:0;border-radius:26px;background:#17694e;color:#fff;font:600 17px/1 inherit;font-family:inherit;box-shadow:0 3px 12px #0006;z-index:10;align-items:center;gap:8px;cursor:pointer}
+ .th{padding:0 6px 0 18px}.th h2{display:none}.nav{margin-right:48px}.nav button{font-size:15.5px;height:48px}.th .x{top:2px}.nm small{font-size:13px}.nt,.pane .nt{font-size:14.5px}.tv{font-size:14.5px}body.sheet #full{display:none}body.sheet #sc{bottom:calc(var(--ib) + var(--sc,0px))}body.sheet #ml{display:none}.onmap{display:inline-block}.pane .kb,.pane .ks label{font-size:15px}
+ #sc{font-size:13px}#msg{left:var(--il);right:var(--ir);top:min(calc(var(--it) + var(--tl,158px) + 4px),calc(100% - 100px))}#msg button{min-height:44px;font-size:15px}label.l input{width:20px;height:20px}
+ #tomap{height:44px;padding:0 10px 0 6px;border:0;border-radius:10px;background:#edf6f1;color:var(--acc);font:600 15px/1 system-ui;align-items:center;gap:3px;cursor:pointer}
  body.read:not(.full) #tomap{display:flex}
- body.full #ml{display:block;max-height:calc(100% - var(--ph,150px) - 210px);overflow:auto}#mk{float:right;margin:-10px -14px 0 6px;min-width:44px;height:44px;padding:0 14px;border:0;background:none;font:inherit;font-size:14px;text-decoration:underline;color:#17694e;cursor:pointer}#ml.min>:not(#mk){display:none}#ml.min{padding:0}#ml.min #mk{float:none;margin:0;display:block}#ml .legl{font-size:12px}
+ /* Keep the same key button in the tab order as the contents change. */
+ #full{font-size:0;gap:0;padding:0;width:48px;justify-content:center}
+ #ml{padding:0;bottom:var(--ib);max-width:calc(100% - var(--il) - var(--ir));max-height:calc(100% - var(--it) - var(--ib));overflow:auto;overscroll-behavior:contain;z-index:6}
+ #ml.min{right:calc(var(--ir) + 56px)}
+ #ml.min #keyContent{display:none}
+ #mk{display:block;position:sticky;top:0;width:100%;min-width:52px;min-height:48px;padding:0 14px;background:white;border:0;font:600 15px/1 system-ui;color:#17694e;cursor:pointer}
+ #ml:not(.min) #mk{border-bottom:1px solid #dfe6de;text-align:right}
+ #keyContent{padding:12px 14px;font-size:14px;max-width:310px;overflow-wrap:anywhere}
+ #ml .legl{font-size:13px}
+ #map:has(#card[style*="block"]) :is(#ml,#sc,#full),#map.measuring :is(#ml,#sc,#full){display:none}
+ #card{max-height:calc(100% - var(--it) - var(--ib));overflow:auto;overscroll-behavior:contain}
+ #card .x{position:sticky;float:right;top:0;background:white;border-radius:50%;margin:-10px -10px 0 0}
+ #card h3{margin-right:0}
+ /* Reuse the date box's corner for the ruler so the center remains tappable. */
+ #map.measuring #tl{visibility:hidden}
+ body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 44px),calc(var(--tl,142px) + 239px))}
+ #map.measuring #msg{top:var(--it);bottom:auto;left:var(--il);right:auto;margin:0;max-width:min(255px,calc(100% - var(--il) - var(--ir) - 54px));max-height:calc(100% - var(--it) - var(--ib));overflow:auto}
+ #map.measuring #msg .fg>span{white-space:normal}
 }
-@media(max-height:500px){#map{height:60vh;height:60svh}#zc{grid-auto-flow:column}#side{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}#top,#tabs,.pane{max-width:760px;margin:0 auto}#msg{left:calc(var(--il) + var(--pw,280px) + 12px);right:calc(var(--ir) + 209px);top:var(--it)}#tl{flex-direction:row;max-width:calc(100% - var(--il) - var(--ir) - 209px)}#tp,body.full #tp{left:auto;top:0;width:min(350px,46vw);height:auto;border-radius:16px 0 0 16px;padding-bottom:0;padding-right:env(safe-area-inset-right)}body.sheet #zc{display:none}body.sheet #msg{right:calc(var(--sr,0px) + 14px)}body.sheet #tl{max-width:calc(100% - var(--il) - var(--sr,0px) - 14px)}#ph{flex:none}#map:has(#msg[style*="block"]) #phn{visibility:hidden}body.full #ml{display:none}#card{right:auto;width:290px;max-height:calc(100% - 28px);overflow:auto}}
+@media(max-height:500px){#map{height:60vh;height:max(220px,60svh)}#zc{grid-auto-flow:column}#side{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}#top,#tabs,.pane{max-width:760px;margin:0 auto}#msg{left:calc(var(--il) + var(--pw,280px) + 12px);right:calc(var(--ir) + 209px);top:var(--it)}#tl{flex-direction:row;max-width:calc(100% - var(--il) - var(--ir) - 209px)}#tp,body.full #tp{left:auto;top:0;width:min(350px,46vw);height:auto;border-radius:16px 0 0 16px;padding-bottom:0;padding-right:env(safe-area-inset-right)}body.sheet #zc{display:none}body.sheet #msg{right:calc(var(--sr,0px) + 14px)}body.sheet #tl{max-width:calc(100% - var(--il) - var(--sr,0px) - 14px)}#ph{flex:none}#map:has(#msg[style*="block"]) #phn{visibility:hidden}#card{right:auto;width:290px;max-height:calc(100% - 28px);overflow:auto}}
 /* on the smallest phones the open panel and the date box do not both fit beside the farm */
 @media(max-width:359px),(max-height:500px) and (max-width:759px){body.sheet #tl{display:none}}
 @media(max-height:500px) and (min-width:760px){#card{left:calc(var(--il) + var(--pw,280px) + 12px)}}
 @media(max-width:359px){#ph{padding:4px 8px}#ph label{font-size:12.5px;grid-template-columns:46px minmax(0,1fr)}#tabs button{font-size:14.5px}.pane table,.pane .ar td,.pane .ar th,.pane th{font-size:12px}.pane td,.pane th{padding-left:1px;padding-right:1px}.an{gap:3px}#card{max-height:calc(100% - 28px);overflow:auto}}
 .fl td:first-child{box-shadow:inset 4px 0 #e0b400}
-@media print{#side,#zc,#ph,#msg{display:none!important}#app{display:block}#map{height:100vh}}
+@media(max-height:500px){
+ #map.measuring #msg{max-width:min(255px,calc(50% - var(--il) - 8px))}
+ /* Keep the source note on the same side as the date selectors. */
+ #tl{flex-direction:column;max-width:min(300px,calc(100% - var(--il) - var(--ir) - 209px))}
+ #phn{max-width:var(--pw);font-size:13px;line-height:1.3}
+ #map:has(#phn:not(:empty)) #sc{max-width:var(--pw)}
+ body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 24px),calc(var(--tl,142px) + 74px))}
+}
+#paper,#printHeading,#printScope{display:none}
+@page{size:landscape;margin:0.3in}
+@media print{
+ html,body,#app{height:auto;display:block;background:white}
+ #side,#zc,#tl,#ph,#phn,#msg,#card,#tp,#full,#tomap,#tip,#mk,#ann,#none{display:none!important}
+ #app #map{display:grid;grid-template-columns:minmax(0,1fr) 235px;grid-template-rows:auto 1fr;gap:12px 18px;position:static!important;height:auto!important;min-height:0!important;overflow:visible;background:#fff}
+ #c,#paper{grid-column:1;grid-row:1/3;min-width:0;width:100%;height:auto;max-height:98vh;object-fit:contain;object-position:top center}
+ #map.printing #c,#map.printing #sc{display:none!important}
+ #map.printing #paper,#printHeading{display:block}
+ #printHeading{grid-column:2;grid-row:1;font-size:12px}
+ #printHeading h1{margin-bottom:8px}
+ #printEstimates h2{margin:12px 0 6px;font-size:13px}
+ #printHeading .mut{font-size:11px}
+ #map #ml{display:block!important;grid-column:2;grid-row:2;align-self:start;position:static;max-width:100%;width:100%;padding:0;max-height:none;overflow:visible;background:#fff;color:var(--ink);border:0;box-shadow:none}
+ #printScope:not(:empty){display:block;font-weight:700;margin-bottom:4px}
+ #ml #keyContent{display:block!important;background:white;padding:10px 0;border-top:1px solid #8a9488;font-size:12px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #ml .lg span{white-space:normal}
+ #sc{background:#fff!important;color:var(--ink)!important}
+ #sc i{background:var(--ink)!important}
+}
 #none{display:none;background:#fff;min-height:100%;padding:12vh 24px;text-align:center}#none h1{font-size:26px;margin-bottom:8px}body.none #none{display:block}body.none #app,body.none #tomap{display:none}
 </style>
 </head>
@@ -161,7 +236,9 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
 <div id="none"><h1>Tree Farm Analysis</h1><p>There is no map data here yet.</p></div>
 <div id="app">
  <div id="map">
-  <canvas id="c" tabindex="0" aria-label="Map of the farm.  Drag to move, scroll or pinch to zoom, arrow keys to move, plus and minus to zoom."></canvas>
+  <canvas id="paper" aria-hidden="true"></canvas>
+  <div id="printHeading"><h1>Tree Farm Analysis</h1><p id="printDates"></p><div id="printEstimates"></div><span class="mut">Tract lines are approximate.&#160; The trees were identified from imagery without a ground check.</span></div>
+  <canvas id="c" tabindex="0" aria-label="Map of the farm.  Drag to move, scroll or pinch to zoom, arrow keys to move, plus and minus to zoom, Enter to inspect center."></canvas>
   <div id="tl"><div id="ph" role="group" aria-label="dates"></div><div id="phn"></div></div>
   <div id="zc">
    <button id="zi" aria-label="zoom in" title="zoom in">+</button>
@@ -172,17 +249,21 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
    <button id="zl" aria-label="map layers" aria-expanded="false" aria-controls="tp" title="map layers"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg></button>
   </div>
   <button id="full" aria-pressed="false"></button>
-  <div id="msg" role="status"></div>
+  <div id="msg" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="ann" class="sr" aria-live="polite" aria-atomic="true"></div>
   <div id="tip"></div>
-  <div id="card"></div>
+  <div id="card" role="dialog" aria-label="Map details" aria-modal="false" tabindex="-1"></div>
   <div id="tp" role="group" aria-label="map layers"></div>
-  <div id="ml"></div>
+  <div id="ml"><div id="printScope"></div><button id="mk" hidden aria-controls="keyContent" aria-expanded="false">Key</button><div id="keyContent"></div></div>
   <div id="sc"><div><span id="scl"></span><i id="scb"></i></div><div>N &uarr;</div></div>
  </div>
- <button id="tomap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>map</button>
  <div id="side">
-  <div id="top"><h1>Tree Farm Analysis</h1><button id="wide" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 5v14M8 12h12M15 7l5 5-5 5"/></svg></button></div>
+  <div id="panelNav">
+  <div id="top"><h1>Tree Farm Analysis</h1><button id="wide" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 5v14M8 12h12M15 7l5 5-5 5"/></svg></button>
+    <button id="tomap" aria-label="Back to Map"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>Map</button>
+  </div>
   <div id="tabs" role="tablist" aria-label="panel sections"></div>
+  </div>
   <div class="pane" id="p-sum" role="tabpanel"></div>
   <div class="pane" id="p-lay" role="tabpanel"></div>
   <div class="pane" id="p-spots" role="tabpanel"></div>

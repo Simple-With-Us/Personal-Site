@@ -56,7 +56,24 @@ test("zoom and all layer sections are reachable with one finger in both map mode
       await expect(page.locator("#zi")).toBeHidden();
       await expect(page.locator("#zo")).toBeHidden();
       await page.getByRole("button", { name: "Map Layers and Zoom" }).tap();
-      for (const control of await page.locator("#tp [data-go]").all()) await reachable(control);
+      const picker = page.getByRole("combobox", { name: "Layer Section" });
+      if (height <= 610) {
+        await reachable(picker, 44);
+        await expect(picker.locator("option")).toHaveCount(5);
+        for (const group of ["lines", "water", "topo", "areas", "trees"]) {
+          await picker.selectOption(group);
+          const section = page.locator('#tp [data-g="' + group + '"]');
+          await expect.poll(() => section.evaluate(el => {
+            const list = el.closest(".ovs")!.getBoundingClientRect();
+            const r = el.getBoundingClientRect();
+            return Math.min(r.bottom, list.bottom) - Math.max(r.top, list.top) >= 44;
+          })).toBe(true);
+        }
+      } else {
+        await expect(picker).toBeHidden();
+        await expect(page.locator("#tp [data-go]")).toHaveCount(5);
+        for (const control of await page.locator("#tp [data-go]").all()) await reachable(control);
+      }
       const scale = () => page.evaluate(() => globalThis.eval("s") as number);
       const start = await scale();
       const zoomIn = page.locator('[data-zoom="in"]');

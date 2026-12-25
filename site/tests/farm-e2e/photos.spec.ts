@@ -170,6 +170,10 @@ test("enlarged photo errors and Retry Photo have separate lines within a single 
           return range.getBoundingClientRect();
         };
         const notice = bounds("photoIssue"), action = bounds("retryLabel");
+        if (window.innerWidth === 473) {
+          const lineHeight = parseFloat(getComputedStyle(document.getElementById("photoIssue")!).lineHeight);
+          if (notice.height > lineHeight + 1) return false;
+        }
         const inside = (r: DOMRect) => r.width > 0 && r.height > 0 &&
           r.left >= rect.left && r.right <= rect.right && r.top >= rect.top && r.bottom <= rect.bottom &&
           button.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
@@ -409,6 +413,207 @@ test("a slow photo leaves the map toolbar visible and tappable", async ({ page }
     // Start the next example without the previous measurement or open sheet.
     await page.goto("about:blank");
   }
+});
+
+test("a slow photo leaves every desktop Layers tab and Close usable", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "The desktop drawer opens beside the map controls");
+  await installLayers(page, false, { dec: "December 2026" });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/photos/base/dec.webp", async route => {
+    await gate;
+    await route.fallback();
+  }, { times: 1 });
+  try {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#c")).toHaveAttribute("aria-busy", "true");
+    for (const width of [800, 900, 1000, 1100]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.locator("#zl").click();
+      const drawer = page.locator("#tp");
+      await expect(drawer).toBeVisible();
+      await expect(page.locator("#msgText")).toContainText("December 2026");
+      for (const size of [100, 200]) {
+        const style = await page.addStyleTag({ content:
+          "#tp .th button,#msg{font-size:" + 14 * size / 100 + "px}"
+        });
+        await expect.poll(() => drawer.locator(".th button").evaluateAll(buttons =>
+          buttons.length === 6 && buttons.every(button => {
+            const b = button.getBoundingClientRect();
+            return [0.2, 0.5, 0.8].every(y =>
+              button.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height * y)));
+          }),
+        )).toBe(true);
+        await drawer.locator(".nav button").last().click();
+        await expect(drawer.locator(".nav button").last()).toHaveAttribute("aria-current", "true");
+        await style.evaluate(el => el.remove());
+      }
+      await drawer.getByRole("button", { name: "close", exact: true }).click();
+      await expect(drawer).toBeHidden();
+    }
+  } finally {
+    release();
+  }
+  await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator("#msg")).toBeHidden();
+});
+
+test("a failed overview can be retried inside the active map controls", async ({ page }, info) => {
+  const size = {
+    desktop: { width: 900, height: 700 },
+    "phone-390": { width: 390, height: 844 },
+    "phone-320": { width: 320, height: 568 },
+  }[info.project.name];
+  if (!size) throw new Error("Missing viewport for this project");
+  const ruler = info.project.name === "phone-390";
+  await page.setViewportSize(size);
+  const files = await installLayers(page);
+  let fail!: () => void;
+  const gate = new Promise<void>(resolve => { fail = resolve; });
+  await page.route("**/photos/base/dec.webp", async route => {
+    await gate;
+    await route.abort();
+  }, { times: 1 });
+  const control = page.locator(ruler ? "#zm" : "#zl");
+  const panel = page.locator(ruler ? "#msg" : "#tp");
+  const camera = () => page.evaluate(() => globalThis.eval("[W,Hh,ox,oy,s]") as number[]);
+  try {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#c")).toHaveAttribute("aria-busy","true");
+    await control.click();
+    await expect(panel).toBeVisible();
+    if (ruler) {
+      await page.locator("#c").focus();
+      await page.keyboard.press("Enter");
+      await expect(panel.locator("#mu")).toBeVisible();
+    }
+  } finally {
+    fail();
+  }
+  const retry = panel.getByRole("button", { name: "Retry Photo" });
+  await expect(retry).toHaveAccessibleDescription("Photo unavailable.");
+  const before = await camera();
+  if (info.project.name === "desktop") await retry.click();
+  else await retry.tap();
+  await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator("#photoState")).toBeHidden();
+  await expect(panel.locator(ruler ? "#md" : "button.x")).toBeFocused();
+  await expect(control).toHaveAttribute(ruler ? "aria-pressed" : "aria-expanded", "true");
+  if (ruler) await expect(panel.locator("#mu")).toBeVisible();
+  expect(await camera()).toEqual(before);
+  expect(files).toEqual(["dec.webp"]);
+});
+
+test("landscape Retry returns focus to Layers when the drawer opened after failure", async ({ page }, info) => {
+  // Exercise an anchored date bar and a hidden one with real touch.
+  test.skip(info.project.name !== "phone-390", "One landscape pass per width");
+  await installLayers(page);
+  for (const width of [480, 740, 844]) {
+    await page.setViewportSize({ width, height: 320 });
+    await page.route("**/photos/base/dec.webp", route => route.abort(), { times: 1 });
+    await page.goto("/");
+    const retry = page.getByRole("button", { name: "Retry Photo" });
+    await expect(retry).toBeVisible();
+    await page.locator("#zl").tap();
+    await expect(page.locator("#tp")).toBeVisible();
+    await retry.tap();
+    await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
+    await expect(page.locator("#tp button.x")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#zl")).toBeFocused();
+  }
+});
+
+test("landscape loading keeps Home and the open cluster's Close button clear", async ({ page }, info) => {
+  // Use one touch project to check both sides of the short-screen card breakpoint.
+  test.skip(info.project.name !== "phone-320", "Same landscape layout on either phone");
+  await installLayers(page, false, { feb: "February 2026" });
+  for (const [width, height] of [[740, 360], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.locator('#ph [data-s="ov"]').selectOption("dec");
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/photos/base/feb.webp", async route => {
+      await gate;
+      await route.fallback();
+    }, { times: 1 });
+    try {
+      await page.getByRole("tab", { name: "Clusters" }).tap();
+      const search = page.getByRole("searchbox", { name: "Cluster Number" });
+      await search.fill("181");
+      await search.press("Enter");
+      const close = page.locator("#card button.x");
+      await expect(close).toBeVisible();
+      await photoPicker(page).selectOption("feb");
+      await expect(page.locator("#msgText")).toContainText("February 2026");
+      for (const control of [page.locator("#zf"), close]) {
+        await expect.poll(() => control.evaluate(button => {
+          const b = button.getBoundingClientRect();
+          return [0.2, 0.5, 0.8].every(y =>
+            button.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height * y)));
+        })).toBe(true);
+      }
+      await close.tap();
+      await expect(page.locator("#card")).toBeHidden();
+      await page.locator("#zf").tap();
+    } finally {
+      release();
+    }
+    await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
+  }
+});
+
+test("Layers and a three-point measurement stay usable together after a photo fails", async ({ page }, info) => {
+  // Resize a single open drawer through both desktop and phone layouts.
+  test.skip(info.project.name !== "desktop", "Checks one continuous keyboard session across breakpoints");
+  await installLayers(page);
+  await page.route("**/photos/base/dec.webp", route => route.abort(), { times: 1 });
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.goto("/");
+  await expect(page.locator("#retryPhoto")).toBeVisible();
+  await page.locator("#zm").click();
+  await page.locator("#c").focus();
+  for (const key of ["Enter", "ArrowRight", "Enter", "ArrowDown", "Enter"]) await page.keyboard.press(key);
+  const readout = page.locator("#msgText");
+  await expect(readout).toContainText("acres");
+  const original = await readout.textContent();
+  await page.locator("#zl").press("Enter");
+  await expect(page.locator("#tp .nav button").first()).toBeFocused();
+  for (const [width, height] of [[1000, 700], [781, 510], [480, 256], [320, 568], [1375, 800], [900, 700]]) {
+    await page.setViewportSize({ width, height });
+    const picker = page.locator("#layerSection");
+    if (height <= 610) await expect(picker).toBeVisible();
+    else await expect(page.locator("#tp .nav")).toBeVisible();
+    for (const size of [100, 200]) {
+      const style = await page.addStyleTag({ content:
+        "#msg,#tp .th button,#tp #retryPhoto,#tp #photoState{font-size:" + size * .14 + "px}"
+      });
+      await expect.poll(() => page.evaluate(() => {
+        const list = document.querySelector("#tp .ovs")!.getBoundingClientRect();
+        const drawer = document.querySelector("#tp")!.getBoundingClientRect();
+        const controls = document.querySelectorAll(
+          "#mu,#md,#tp .th button,#layerSection,#tp .sheetZoom button,#tp #retryPhoto",
+        );
+        return Math.min(list.bottom, drawer.bottom) - list.top >= 44 && [...controls].every(el => {
+          const r = el.getBoundingClientRect();
+          return !r.width || el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        });
+      })).toBe(true);
+      await expect(readout).toHaveText(original!);
+      await style.evaluate(el => el.remove());
+    }
+  }
+  await page.locator("#tp #retryPhoto").click();
+  await expect(page.locator("#tp button.x")).toBeFocused();
+  await expect(page.locator("#photoState")).toBeHidden();
+  await page.locator("#mu").click();
+  await expect(readout).not.toContainText("acres");
+  await expect(readout).toContainText("distance");
+  await page.locator("#tp button.x").click();
+  await expect(page.locator("#map > #msg #md")).toBeVisible();
+  await page.locator("#md").click();
+  await expect(page.locator("#zm")).toBeFocused();
 });
 
 test("a late failed request cannot replace the next photo or its status", async ({ page }) => {

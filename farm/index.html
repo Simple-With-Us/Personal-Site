@@ -363,22 +363,16 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #map:has(#phn:not(:empty)) #sc{max-width:var(--pw)}
  body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 24px),calc(var(--date-height,142px) + 74px))}
 }
-@media(max-height:500px) and (max-width:580px){
- #tp .nav{display:grid;grid-template-columns:repeat(2,minmax(44px,1fr))}
-}
 @media(max-width:780px) and (min-height:501px){
  /* Keep late photo errors inside the date bar, clear of the tract names. */
- #ph:has(>#photoState:not([hidden])) .po{grid-column:1;align-self:stretch;height:auto;min-height:48px;font-size:13px;gap:4px;padding:0 6px;border-radius:0 0 0 10px}
- #ph:has(>#photoState:not([hidden])) .po svg{display:none}
+ #ph:is(:has(>#photoState:not([hidden])),#map:has(#msg.loadingPhoto):has(#card.hasPoint[style*="block"]) #ph) .po{grid-column:1;align-self:stretch;height:auto;min-height:48px;font-size:13px;gap:4px;padding:0 6px;border-radius:0 0 0 10px}
+ #ph:is(:has(>#photoState:not([hidden])),#map:has(#msg.loadingPhoto):has(#card.hasPoint[style*="block"]) #ph) .po svg{display:none}
  #ph>#photoState{grid-column:2;grid-row:2;padding:0;background:#fff3dc;border-radius:0 0 10px 0}
  #ph #photoMessage{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  #ph #retryPhoto{width:100%;min-height:48px;padding:3px 4px;color:#764000;font-size:13px;line-height:1.2;overflow-wrap:anywhere}
  #ph #photoIssue{display:block;color:var(--ink);font-size:12px;line-height:1.2;font-weight:400;margin-bottom:.25em;pointer-events:none}
  #ph #retryLabel{pointer-events:none}
  #card.hasPoint{max-height:max(110px,calc(100% - var(--tl,142px) - 100px))}
-}
-@media(max-height:500px) and (min-width:581px) and (max-width:700px){
- #tp .nav{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr))}
 }
 @media(any-pointer:coarse){
  #wide,#tabs button,.btn,.kb,#ph select,.pane select,.pane label.l{min-width:44px;min-height:44px}
@@ -481,15 +475,92 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 }
 
 @media(max-height:359px) and (max-width:472px){
- #tl:not(.largeRetry):has(>#photoState:not([hidden])){grid-template-columns:fit-content(73%) minmax(0,1fr);gap:5px}
+ #tl:not(.largeRetry):has(>#photoState:not([hidden])){grid-template-columns:fit-content(calc(100% - 50px)) minmax(44px,1fr);gap:5px}
  #tl:not(.largeRetry)>#photoState{grid-column:1;grid-row:3}
  #map #tl:not(.largeRetry):has(>#photoState:not([hidden])) #phn:not(:empty){grid-column:1/-1;max-height:clamp(34px,calc(100svh - var(--it) - var(--ib) - 178px),58px)}
  body.full #map #tl:not(.largeRetry):has(>#photoState:not([hidden])) #gpsFull:not(:empty){grid-column:2;grid-row:3;max-height:44px}
 }
+/* Leave room for the date controls above the point card on short screens. */
+@media(max-height:500px) and (max-width:759px){
+ #card{max-height:calc(100% - var(--it) - var(--ib) - var(--date-height,48px) - var(--point-card-gap,4px))}
+}
+@media(max-height:500px) and (max-width:472px){
+ #card{--point-card-gap:48px}
+}
+/* A short visible hint leaves the full loading message available to assistive technology. */
+@media(max-width:780px) and (min-height:501px){
+ #map:has(#card.hasPoint[style*="block"]) #msg.loadingPhoto{clip-path:inset(50%);width:1px;height:1px;padding:0;pointer-events:none}
+ #map:has(#msg.loadingPhoto):has(#card.hasPoint[style*="block"]) #ph::after{content:"Loading…";align-self:center;text-align:center;font-size:13px;font-weight:600}
+}
+@media(min-width:781px) and (min-height:501px){
+ body.sheet #map #msg.loadingPhoto{clip-path:inset(50%);inset:0 auto auto 0;width:1px;height:1px;padding:0;pointer-events:none}
+ #tp .th h2{flex:1 0 calc(100% - 44px)}
+ #tp .nav{flex-wrap:wrap}
+ #tp .nav button{flex:none}
+ #map:has(#msg.loadingPhoto) #tp .th h2::after{content:" · Loading Photo…";font-size:13px;color:var(--mut)}
+}
+/* Keep an active measurement and Layers usable together, including after a resize. */
+#layerSection{display:none;min-width:0;width:calc(100% - 46px);margin:2px 0;min-height:44px;font:inherit;font-weight:600;color:#17694e}
+@media(min-width:781px) and (min-height:501px){
+ #map.measuring #tp>#msg{position:static;flex:none;width:auto;margin:4px;padding:6px;max-height:calc(100dvh - 301px);overflow:auto}
+ #map.measuring #tp.drag>#msg{visibility:hidden}
+ #map.measuring:has(#tp.on) #msg .fg>span{white-space:normal;overflow-wrap:anywhere}
+ #map.measuring.room:has(#tp.on) #msg{width:auto;overflow-wrap:anywhere}
+ #map.measuring #tp:has(>#msg) .th h2{display:none}
+ #map.measuring #tp:has(>#msg) .nav{gap:0 8px}
+ #map.measuring #tp:has(>#msg) .ovs{min-height:62px}
+ body.sheet #map.slim #ml{display:none}
+ body.sheet #map.slim #tl{visibility:hidden}
+}
+@media(min-width:781px) and (min-height:501px) and (max-height:640px){
+ #tp:has(>#msg) .nav{display:none}
+ #tp:has(>#msg) #layerSection{display:block}
+ #tp:has(>#msg) .th{padding-block:0}
+}
+@media(max-width:780px),(max-height:500px){
+ #tp .nav{display:flex;flex-wrap:wrap;min-width:0;gap:0 6px;max-height:144px;overflow:auto}
+ #tp .nav button{flex:none}
+ :is(#tp,#msg)>#photoState{text-align:center;overflow-wrap:anywhere}
+ :is(#tp,#msg)>#photoState #retryPhoto{max-width:100%;overflow-wrap:anywhere}
+}
+@media(max-height:500px),(max-width:780px) and (max-height:610px){
+ #tp .nav{display:none}
+ #layerSection{display:block}
+ #tp .th{padding-left:10px}
+}
+@media(max-height:500px){
+ #tp .sheetZoom{padding:4px 8px 0}
+ #tp .sheetZoom button{padding-inline:2px}
+ #tp>#photoState #photoMessage{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #tp>#photoState #retryPhoto{width:100%;margin:0;text-decoration:none}
+ #tp>#photoState #photoIssue{display:block;font-size:13px;font-weight:400;color:#653500}
+ #tp>#photoState #retryLabel{display:block;text-decoration:underline}
+ #map.measuring:has(#tp.on) #msg{max-width:calc(100% - var(--sr,0px) - var(--il) - 8px);padding:4px 6px}
+}
+@media(max-height:500px) and (max-width:359px){
+ #tp:has(>#photoState:not([hidden])) .sheetZoom{display:none}
+ #map.measuring:has(#tp.on) #msg .fg{max-height:calc(100svh - 126px);overflow:auto}
+}
+/* Put progress under the dates so it cannot cover Home or the selected point's Close button. */
+@media(max-height:500px) and (min-width:581px){
+ #map:not(.measuring) #msg.loadingPhoto{left:var(--il);right:auto;top:calc(var(--it) + var(--ph,48px) + 3px);margin:0;max-width:var(--pw,272px);padding:5px 9px;font-size:13px}
+}
+/* Compress the ruler when it shares its corner with a failed photo. */
+@media(max-width:780px),(max-height:500px){
+ #map.measuring #msg:has(>#photoState:not([hidden])){padding:4px 6px;font-size:12px}
+ #msg:has(>#photoState:not([hidden])) .rulerReadout{display:flex;align-items:center;text-align:left}
+ #msg:has(>#photoState:not([hidden])) .fg{display:grid;grid-template-columns:1fr;margin:0;line-height:1.2}
+ #msg:has(>#photoState:not([hidden])) button{flex:none;padding-inline:5px;margin-left:4px}
+}
+/* Keep the failure reason and its action together in the active panel. */
+:is(#tp,#msg)>#photoState{flex:none;flex-wrap:wrap;justify-content:center;max-width:100%;margin-top:4px;padding:0 6px;gap:4px;background:#fff3dc;color:#653500;font-size:13px}
+:is(#tp,#msg)>#photoState #retryPhoto{flex:none;min-height:44px;margin:0;padding:4px 6px;color:inherit;font-size:13px;font-weight:600;text-decoration:underline}
+#tp.drag>#photoState{visibility:hidden}
 /* Very large type can wrap both halves of Retry into the bottom toolbar.
    Reserve a touch-sized note column and give the rest to the warning. */
 @media(max-height:359px) and (max-width:639px){
- #tl.largeRetry:has(>#photoState:not([hidden])){grid-template-columns:minmax(44px,1fr) fit-content(calc(100% - 50px))}
+ /* Both column orders give Retry the same width so it cannot change its own threshold. */
+ #tl:has(>#photoState:not([hidden])){grid-template-columns:minmax(44px,1fr) fit-content(calc(100% - 50px))}
 }
 #paper,#printHeading,#printScope{display:none}
 @page{size:landscape;margin:0.3in}
@@ -551,7 +622,7 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
    <button id="zl" aria-label="map layers" aria-expanded="false" aria-controls="tp" title="map layers"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg></button>
   </div>
   <button id="full" aria-pressed="false"></button>
-  <div id="msg" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="msg"><div id="msgText" role="status" aria-live="polite" aria-atomic="true"></div></div>
   <div id="hiddenOverlays" hidden>Overlays are hidden.&#160; Choose Show Overlays to restore the selected date and layers.</div>
   <div id="ann" class="sr" aria-live="polite" aria-atomic="true"></div>
   <div id="tip"></div>

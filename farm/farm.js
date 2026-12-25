@@ -981,8 +981,8 @@ function treeHeightsLoad(){
  }).catch(()=>{TREEH=null;line()?.remove()}).finally(()=>clearTimeout(timer));
 }
 function treeCard(i){const rd=RD[yr],x=X[i]/10,y=Y[i]/10,ll=toLL(x,y);if(rd){const c=rd.g[i];openCard('<h3>'+rd.when+': '+title(rd.w[c].name)+'</h3><p style="margin:0">This spot is mapped as a '+BYK[K[i]].one+' in December 2026'+(T[i]<6?', in '+D.tn[T[i]]:'')+'.  '+(yr==='feb'&&FB.has(i)?'The sharp February 2026 photos do not show it well enough to read.':rd.w[c].name==='no usable photo'?'The '+rd.when+' photos do not show it well enough to read.':'The color shows how it read in the '+rd.when+' photo.  Software made this reading, and it can be wrong for a single tree.')+'</p>'+(yr==='feb'?blurLine(i):'')+posLine(ll[0],ll[1]),[x,y]);return}
- const k=K[i],t=T[i]<7?D.tn[T[i]]:'';let h='<h3>'+title(BYK[k].one+(yr==='dec'?crown(i):''))+'</h3><p style="margin:0">'+t+(yr==='dec'&&SP[i]?' &middot; <a href="#" data-spot="'+SP[i]+'">cluster '+SP[i]+'</a>':'')+(yr==='dec'&&k!==6?'<span id="canopyHere" data-i="'+i+'">'+treeHeight(i)+'</span>':'')+'</p>';
- if(yr==='dec'&&k!==6)treeHeightsLoad();
+ const k=K[i],t=T[i]<7?D.tn[T[i]]:'';let h='<h3>'+title(BYK[k].one+(yr==='dec'?crown(i):''))+'</h3><p style="margin:0">'+t+(yr==='dec'&&SP[i]?' &middot; <a href="#" data-spot="'+SP[i]+'">cluster '+SP[i]+'</a>':'')+(D.tall&&yr==='dec'&&k!==6?'<span id="canopyHere" data-i="'+i+'">'+treeHeight(i)+'</span>':'')+'</p>';
+ if(D.tall&&yr==='dec'&&k!==6)treeHeightsLoad();
  const d=K[i]===0||K[i]===5||K[i]===8;
  if(k===6)h+='<p style="margin:0">A pine crown seems to have stood at this spot in January 2022.  This has not been checked tree by tree.</p>';
  else if(MV.has(i))h+='<p style="margin:0">It was bare in two or more Winters and still held leaves in December, so it was moved from possible dead pine to hardwood.  This is from photos, not a ground check.</p>';

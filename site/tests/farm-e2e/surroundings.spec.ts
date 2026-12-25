@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 const photo: Record<string, string> = { dec: "#297645", p2022: "#b06032", p2024: "#c8c8c8", p1960: "#9090a0" };
 const wide: Record<string, string> = { p2022: "#e02020", p2024: "#2020e0" };
 
-async function prepare(page: Page, held: Promise<void> = Promise.resolve()) {
+async function prepare(page: Page, held: Promise<void> = Promise.resolve(), first?: (asked: string[]) => Promise<void>) {
   const asked: string[] = [];
   await page.route("**/farm-data.js", async route => {
     const response = await route.fetch();
@@ -29,6 +29,8 @@ async function prepare(page: Page, held: Promise<void> = Promise.resolve()) {
     if (id === "dec") await held;
     await route.fulfill({ contentType: "image/png", body: Buffer.from(image, "base64") });
   });
+  // The page can ask for a wider photo as soon as it opens, so its answers are set up before that.
+  await first?.(asked);
   // A photo held back on purpose would hold back the load event too.
   await page.goto("/", { waitUntil: "commit" });
   await page.waitForFunction(() => document.querySelector("#ph select"));
@@ -103,12 +105,11 @@ test("a date without one keeps the plain background", async ({ page }) => {
 for (const how of ["fails", "never answers"]) test(`a wider photo that ${how} is asked for again later, not on every frame`, async ({ page }) => {
   await page.clock.install();
   let good = false;
-  const asked = await prepare(page);
-  await page.route("**/photos/wide/**", route => {
+  const asked = await prepare(page, undefined, asked => page.route("**/photos/wide/**", route => {
     if (good) return route.fallback();
     asked.push("tried");
     return how === "fails" ? route.abort() : undefined;
-  });
+  }));
   const tried = () => asked.filter(a => a === "tried").length;
   await lookAt(page, -120, 900);
   await expect.poll(tried).toBe(1);
@@ -181,6 +182,23 @@ test("heights that never arrive are given up, and the next card asks again", asy
   await openTree(page, "K.indexOf(1)");
   await expect(page.locator("#canopyHere")).toContainText(/~\d+ ft/);
   expect(asked).toBe(2);
+});
+
+test("page data that names no heights file shows a card without them", async ({ page }) => {
+  const faults: string[] = [];
+  let asked = 0;
+  page.on("pageerror", error => faults.push(error.message));
+  page.on("request", request => { if (request.url().includes("tree-heights")) asked += 1; });
+  await page.route("**/farm-data.js", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: await response.text() + "\ndelete window.FARM_DATA.tall;" });
+  });
+  await page.goto("/");
+  await openTree(page, "K.indexOf(1)");
+  await expect(page.locator("#card h3")).toBeVisible();
+  await expect(page.locator("#canopyHere")).toHaveCount(0);
+  expect(asked).toBe(0);
+  expect(faults).toEqual([]);
 });
 
 test("heights from another release are refused, even with one for every dot", async ({ page }) => {

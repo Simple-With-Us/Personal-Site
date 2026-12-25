@@ -14,8 +14,26 @@
 html,body{margin:0;height:100%;font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
 #app{display:flex;height:100%}
 #side{order:-1;width:370px;flex:none;background:#fff;display:flex;flex-direction:column;min-height:0}
+#skipNav a{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));z-index:30;padding:11px 14px;background:#fff;color:var(--acc);border-radius:8px;font-weight:600;clip-path:inset(50%)}
+#skipNav a:focus{clip-path:none}
+body.full #skipDetails,body.none #skipNav{display:none}
+:where(button,a[href],input,select,summary,[tabindex]):focus-visible{outline:2px solid #0b573b;outline-offset:2px;box-shadow:0 0 0 5px #fff}
 #panelNav{display:contents}
-#top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px var(--in) 4px;flex:none}#top h1{margin:0}
+#top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px var(--in) 4px;flex:none}#top h1{margin:0;margin-right:auto}
+#share{flex:none;width:44px;height:44px;display:grid;place-items:center;background:transparent;color:var(--acc);border:0;border-radius:10px;cursor:pointer}
+#share:hover,#share:focus-visible{background:var(--soft)}
+#share svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#shareDialog{width:min(380px,calc(100% - 24px));margin:auto;position:fixed;inset:0;max-height:calc(100% - 24px);z-index:60;border:0;border-radius:16px;box-shadow:0 12px 64px #0004;color:var(--ink);padding:20px;overflow:auto;background:white}
+#shareDialog:not([open]){display:none}
+#shareDialog::backdrop{background:#10261980}
+#shareDialog h2{margin:0 36px 0 0;font-size:20px}
+#closeShare{position:absolute;right:8px;top:8px;background:transparent;font:24px/1 system-ui;border:none;width:44px;height:44px;color:var(--mut);cursor:pointer}
+#shareLink{display:block;width:100%;margin:12px 0;padding:10px;border:1px solid #aeb8b3;border-radius:8px;font-size:16px;height:44px;color:var(--ink)}
+#shareDialog .acts{display:flex;flex-wrap:wrap;gap:8px}
+#shareDialog .btn{font-size:15px;min-height:44px}
+#copyView{background:var(--acc);color:white}
+#shareResult:not(:empty){margin-top:12px}
+
 #wide{flex:none;width:36px;height:36px;padding:0;border:1px solid #b9c2b5;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;display:grid;place-items:center}#wide:hover,#wide:focus-visible{background:var(--soft)}
 #wide svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}body.wide #wide svg{transform:scaleX(-1)}
 #tabs{display:flex;justify-content:space-between;padding:0 var(--in);border-bottom:1px solid var(--line);flex:none}
@@ -45,7 +63,7 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 .dot.hw{border-radius:4px;background-size:8px 8px;width:18px;height:18px}.lg .dot.hw{width:16px;height:16px}
 .dot.np{border-radius:4px;background:repeating-linear-gradient(135deg,#20261f 0 3px,#6d7d6b 3px 4.2px)}.lg.np{margin-top:8px}.lg.np .dot{width:16px;height:16px}.kpis.one{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dot.sv,.lg .dot.sv{border:0;border-radius:0;width:18px;height:18px;background-size:18px 18px}
-@media(max-width:359px){.pane .fg>span{white-space:normal}}
+.pane .fg>span{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .rg{font-size:12px;font-weight:400;white-space:nowrap}
 /* Give the estimate and its coverage equal prominence. */
 .survey,.markTitle{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
@@ -95,6 +113,14 @@ canvas.meas{cursor:crosshair}
 #zc{position:absolute;right:var(--ir);top:var(--it);display:grid;gap:7px}
 #zc button{width:44px;height:44px;border:0;border-radius:8px;background:#fff;cursor:pointer;box-shadow:0 1px 5px #0005;font-size:22px;line-height:1;display:grid;place-items:center;color:var(--ink)}
 #zc button[aria-pressed=true],#zc button[aria-expanded=true]{background:#17694e;color:#fff}
+#zg small:empty,#gpsStatus:empty,#gpsFull{display:none}
+#zg:has(small:not(:empty)){align-content:center;gap:2px}
+#zg:has(small:not(:empty)) svg{width:16px;height:16px}
+#zg small{font:600 10px/1.1 system-ui;white-space:nowrap;letter-spacing:-.02em}
+#zg:has(small:not(:empty)){padding:0}
+#gpsFull{overflow-wrap:anywhere}
+#gpsStatus{margin:2px var(--in) 6px;padding:8px 10px;background:var(--soft);border-radius:8px;font-size:14px;color:var(--ink)}
+body.full #gpsFull:not(:empty){display:block;max-width:260px;padding:4px 8px;border-radius:6px;background:#1b1f1ae6;color:white;font-size:13px}
 #zc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tl{position:absolute;left:var(--il);top:var(--it);max-width:calc(100% - var(--il) - var(--ir) - 54px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
 #ph{pointer-events:auto;background:#fff;border-radius:10px;box-shadow:0 1px 5px #0005;padding:4px 14px;max-width:100%}
@@ -131,7 +157,9 @@ canvas.meas{cursor:crosshair}
 #tp .ovs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 16px 14px;position:relative}#tp section+section{border-top:1px solid #cfd6ca;margin-top:8px}#tp h3{margin:10px 0 2px;font-size:15px}#tp .btn{min-height:44px;margin-top:10px}#tp .mut{margin:4px 0 6px}
 .th{flex:none;position:relative;display:flex;flex-wrap:wrap;padding:10px 6px 0 16px;border-bottom:1px solid var(--line)}.th h2{flex:1 0 100%;margin:0 44px 0 0;font-size:15.5px}.nav{flex:1;display:flex;justify-content:space-between;margin-right:44px}.nav button{position:relative;min-width:44px;height:44px;padding:0;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;font:inherit;color:var(--mut);cursor:pointer}.nav button[aria-current=true]{color:var(--ink);font-weight:600;border-bottom-color:#17694e}.nav .has:after{content:"";position:absolute;top:10px;right:-1px;width:6px;height:6px;border-radius:50%;background:#17694e}.th .x{position:absolute;right:2px;top:0;width:44px;height:44px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--mut)}
 /* while a slider moves, only its own row stays over the map */
-#tp.drag{background:#fff0;box-shadow:none}#tp.drag .th,#tp.drag .ov:not(.live),#tp.drag h3,#tp.drag .mut,#tp.drag .mo,#tp.drag .btn{visibility:hidden}#tp.drag section,#tp.drag .ov{border-color:#fff0}#tp .ov.live{background:#fff;border-radius:10px;box-shadow:0 0 0 8px #fff,0 2px 14px 8px #0005}
+#tp.drag{background:#fff0;box-shadow:none}#tp.drag .th,#tp.drag .ov:not(.live),#tp.drag h3,#tp.drag .mut,#tp.drag .mo,#tp.drag .btn,#tp.drag .sheetZoom{visibility:hidden}#tp.drag section,#tp.drag .ov{border-color:#fff0}#tp .ov.live{background:#fff;border-radius:10px;box-shadow:0 0 0 8px #fff,0 2px 14px 8px #0005}
+.sheetZoom{display:none}
+.sheetZoom button{flex:1;min-width:44px;min-height:44px;border:1px solid #b9c2b5;border-radius:8px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}
 /* a message sits beside the open panel when the map itself is wide enough, and over it when not */
 #msg{z-index:5}@media(min-height:501px){#map.room:has(#tp.on) #msg{right:calc(var(--ir) + 396px)}}@media(min-width:781px) and (min-height:501px){#map.slim #msg{left:var(--il);right:calc(var(--ir) + 56px);top:calc(var(--it) + var(--tl,158px) + 4px)}}
 /* messages sit in the space between the date box and the buttons */
@@ -162,7 +190,7 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #panelNav{display:block;position:sticky;top:0;background:#fff;border-radius:16px 16px 0 0;z-index:3}
  #top{padding:10px var(--in) 0;min-height:54px}#top h1{font-size:clamp(18px,5.7vw,23px)}
  body.read #panelNav{padding-top:env(safe-area-inset-top)}
- .pane :is(button,input,select,a,summary,tr){scroll-margin-top:calc(120px + env(safe-area-inset-top))}
+ .pane :is(button,input,select,a,summary,tr){scroll-margin-top:calc(var(--panel-nav-height,120px) + 10px)}
  #tabs button{font-size:16px;padding:12px 0 9px;min-width:44px;min-height:48px}
  .pane{overflow:visible;padding:18px var(--in) 10px}
  #map>*{--in:14px;--il:max(var(--in),env(safe-area-inset-left));--ir:max(var(--in),env(safe-area-inset-right));--it:max(var(--in),env(safe-area-inset-top))}#map>*{--ib:var(--in)}body.full #map>*{--ib:max(var(--in),env(safe-area-inset-bottom))}
@@ -171,7 +199,8 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  .kpis .lab{font-size:14.5px}.kpi .big{font-size:clamp(20px,6.6vw,28px)}
  #ph label{font-size:14px;height:45px}#ph{padding:4px 12px}#ph label{font-size:13.5px;grid-template-columns:50px minmax(0,1fr);column-gap:4px}#ph select{font-size:16px;height:44px;padding:0 17px 0 6px}#phn{font-size:14px}
  #card{bottom:var(--ib);left:var(--il);right:var(--ir);width:auto;max-width:none;font-size:16px;z-index:4;padding:12px 14px}#card .fg{font-size:15px}#card .btn{font-size:15px;padding:0 11px;min-height:44px;margin-top:4px;display:inline-flex;align-items:center;vertical-align:top}
- #zc button:nth-child(1),#zc button:nth-child(2){display:none}
+ #zc :is(#zi,#zo){display:none}
+ .sheetZoom{display:flex;gap:8px;padding:8px 16px 4px}
  /* on phones the panel is a sheet.  Beside the text it covers the text and leaves the map clear; in full screen it takes half. */
  body.sheet{overflow:hidden}body.sheet:not(.full) #map{z-index:2}#tp{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;max-height:none;height:max(min(330px,58dvh),calc(100dvh - 56svh));border-radius:16px 16px 0 0;font-size:16px;padding-bottom:env(safe-area-inset-bottom)}body.full #tp{height:50dvh}#tp h3{font-size:16px}#tp .ovs{padding:2px 18px 14px}
  .th{padding:0 6px 0 18px}.th h2{display:none}.nav{margin-right:48px}.nav button{font-size:15.5px;height:48px}.th .x{top:2px}.nm small{font-size:13px}.nt,.pane .nt{font-size:14.5px}.tv{font-size:14.5px}body.sheet #full{display:none}body.sheet #sc{bottom:calc(var(--ib) + var(--sc,0px))}body.sheet #ml{display:none}.onmap{display:inline-block}.pane .kb,.pane .ks label{font-size:15px}
@@ -201,8 +230,42 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
 /* on the smallest phones the open panel and the date box do not both fit beside the farm */
 @media(max-width:359px),(max-height:500px) and (max-width:759px){body.sheet #tl{display:none}}
 @media(max-height:500px) and (min-width:760px){#card{left:calc(var(--il) + var(--pw,280px) + 12px)}}
+/* Keep the title the same height when Back to Map appears while scrolling. */
+@media(max-width:449px){
+ #top{gap:4px}
+ #top h1{max-width:calc(100% - 96px);font-size:clamp(17px,5.25vw,23px)}
+ #tomap{flex:none;padding:0;justify-content:center;gap:0;font-size:0;width:44px}
+}
 @media(max-width:359px){#ph{padding:4px 8px}#ph label{font-size:12.5px;grid-template-columns:46px minmax(0,1fr)}#tabs button{font-size:14.5px}.pane table,.pane .ar td,.pane .ar th,.pane th{font-size:12px}.pane td,.pane th{padding-left:1px;padding-right:1px}.an{gap:3px}#card{max-height:calc(100% - 28px);overflow:auto}}
-.fl td:first-child{box-shadow:inset 4px 0 #e0b400}
+#clusterNotes{margin-bottom:10px}
+@media(max-width:359px){
+ #p-spots h1{font-size:clamp(16px,5.25vw,18px)}
+ #p-spots .clusterResults{min-height:44px}
+ #clusterFind::placeholder{font-size:14px}
+}
+.clusterTools{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.clusterTools label{min-width:0;color:var(--mut);font-size:14px;font-weight:600;line-height:1.35}
+.clusterTools input,.clusterTools select{display:block;width:100%;min-width:0;color:var(--ink);height:44px;line-height:1.25;margin-top:4px;font-family:inherit;font-weight:400;font-size:16px}
+.clusterTools input{appearance:none;padding:0 10px;border:1px solid #b9c2b5;border-radius:8px}
+.clusterSort{grid-column:1/-1}
+.clusterResults{display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:50px;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+#clusterReset{flex:none;padding:0;background:none;color:var(--acc);border:none;min-height:44px;cursor:pointer;font:inherit;font-weight:600}
+#clusterReset:is(:focus-visible,:hover){text-decoration:underline}
+#clusterTable{table-layout:fixed}
+#clusterTable th:nth-child(1){width:14%}
+#clusterTable th:nth-child(2){width:18%}
+#clusterTable th:nth-child(3){width:21%}
+#clusterTable th:nth-child(4){width:19%}
+#clusterTable th:nth-child(5){width:15%}
+#clusterTable th{line-height:1.22;position:sticky;top:var(--nav-height,0);background:white;z-index:1;box-shadow:0 1px var(--line)}
+#clusterTable tr.s{scroll-margin-top:calc(var(--nav-height,0px) + var(--head-height,0px) + 24px);scroll-margin-bottom:8px}
+#clusterTable td{height:44px}
+#clusterTable td:first-child{padding-left:8px;color:var(--acc);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#clusterTable td:nth-child(2){font-weight:600}
+#clusterTable .fl td:first-child{box-shadow:inset 4px 0 #b88a00}
+tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+@media(min-width:520px){body.wide .clusterTools{gap:12px}}
+@media(min-width:520px) and (max-width:759px){.clusterTools{grid-template-columns:1fr 1fr 1.65fr}.clusterSort{grid-column:auto}}
 @media(max-height:500px){
  #map.measuring #msg{max-width:min(255px,calc(50% - var(--il) - 8px))}
  /* Keep the source note on the same side as the date selectors. */
@@ -211,11 +274,33 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #map:has(#phn:not(:empty)) #sc{max-width:var(--pw)}
  body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 24px),calc(var(--date-height,142px) + 74px))}
 }
+@media(max-height:500px) and (max-width:580px){
+ #tp .nav{display:grid;grid-template-columns:repeat(2,minmax(44px,1fr))}
+}
+@media(max-width:780px) and (min-height:501px){
+ /* The warning shares the photo row without changing the map or card height. */
+ #ph{position:relative}
+ #ph:has(#photoState:not([hidden])) .po{width:calc(100% - 88px);font-size:13px;gap:4px;padding:0}
+ #ph:has(#photoState:not([hidden])) .po svg{display:none}
+ #ph #photoState{position:absolute;bottom:4px;right:6px;padding:0;background:#fff3dc}
+ #ph #photoMessage{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #ph #retryPhoto{padding:0 4px;width:86px;color:#764000;font-size:13px}
+ #card.hasPoint{max-height:max(110px,calc(100% - var(--tl,142px) - 100px))}
+}
+@media(max-height:500px) and (min-width:581px) and (max-width:700px){
+ #tp .nav{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr))}
+}
+@media(any-pointer:coarse){
+ #wide,#tabs button,.btn,.kb,#ph select,.pane select,.pane label.l{min-width:44px;min-height:44px}
+ #ph label{min-height:44px}
+ #msg button{min-width:44px;min-height:44px}
+ #p-tracts tr.s td{height:44px}
+}
 #paper,#printHeading,#printScope{display:none}
 @page{size:landscape;margin:0.3in}
 @media print{
  html,body,#app{height:auto;display:block;background:white}
- #side,#zc,#tl,#ph,#phn,#msg,#card,#tp,#full,#tomap,#tip,#mk,#ann,#none{display:none!important}
+ #side,#zc,#tl,#ph,#phn,#msg,#card,#tp,#full,#tomap,#tip,#mk,#ann,#none,#shareDialog,#skipNav{display:none!important}
  #app #map{display:grid;grid-template-columns:minmax(0,1fr) 235px;grid-template-rows:auto 1fr;gap:12px 18px;position:static!important;height:auto!important;min-height:0!important;overflow:visible;background:#fff}
  #c,#paper{grid-column:1;grid-row:1/3;min-width:0;width:100%;height:auto;max-height:98vh;object-fit:contain;object-position:top center}
  #map.printing #c,#map.printing #sc{display:none!important}
@@ -236,19 +321,32 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
 </head>
 <body>
 <div id="none"><h1>Tree Farm Analysis</h1><p>There is no map data here yet.</p></div>
+<nav id="skipNav" aria-label="Skip Navigation">
+ <a id="skipMap" href="#c">Skip to Map</a>
+ <a id="skipDetails" href="#tabs">Skip to Farm Details</a>
+</nav>
+<dialog id="shareDialog" aria-labelledby="shareTitle" aria-describedby="shareNote">
+ <button id="closeShare" aria-label="Close Share Options">&times;</button>
+ <h2 id="shareTitle">Share Map View</h2>
+ <p id="shareNote"></p>
+ <input id="shareLink" readonly aria-label="Map link">
+ <div class="acts"><button class="btn" id="copyView">Copy Link</button><button class="btn" id="shareNative">Share…</button></div>
+ <div id="shareResult" role="status"></div>
+</dialog>
 <div id="app">
  <div id="map">
   <canvas id="paper" aria-hidden="true"></canvas>
   <div id="printHeading"><h1>Tree Farm Analysis</h1><p id="printDates"></p><div id="printEstimates"></div><span class="mut">Tract lines are approximate.&#160; The trees were identified from imagery without a ground check.</span></div>
   <canvas id="c" tabindex="0" aria-label="Map of the farm.  Drag to move, scroll or pinch to zoom, arrow keys to move, plus and minus to zoom, Enter to inspect center."></canvas>
   <div id="tl"><div id="ph" role="group" aria-label="dates"></div><div id="phn"></div>
-   <div id="photoState" hidden><span id="photoMessage" role="status"></span><button id="retryPhoto">Retry</button></div>
+   <span id="gpsFull" aria-hidden="true"></span>
+   <div id="photoState" hidden><span id="photoMessage" role="status"></span><button id="retryPhoto" aria-describedby="photoMessage">Retry</button></div>
   </div>
   <div id="zc">
    <button id="zi" aria-label="zoom in" title="zoom in">+</button>
    <button id="zo" aria-label="zoom out" title="zoom out">&minus;</button>
    <button id="zf" aria-label="show the whole farm" title="show the whole farm"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6.5 9.5V20h11V9.5"/></svg></button>
-   <button id="zg" aria-label="show where I am" aria-pressed="false" title="show where I am"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+   <button id="zg" aria-label="My Location" aria-pressed="false" aria-describedby="gpsStatus" title="My Location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><small aria-hidden="true"></small></button>
    <button id="zm" aria-label="measure a distance" aria-pressed="false" title="measure a distance or an area"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
    <button id="zl" aria-label="map layers" aria-expanded="false" aria-controls="tp" title="map layers"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg></button>
   </div>
@@ -256,16 +354,18 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
   <div id="msg" role="status" aria-live="polite" aria-atomic="true"></div>
   <div id="ann" class="sr" aria-live="polite" aria-atomic="true"></div>
   <div id="tip"></div>
-  <div id="card" role="dialog" aria-label="Map details" aria-modal="false" tabindex="-1"></div>
+  <div id="cardKeys" class="sr">Use arrow keys to pan and + or − to zoom.&#160; Tab to use the details, or press Escape to return.</div>
+  <div id="card" role="dialog" aria-label="Map details" aria-describedby="cardKeys" aria-modal="false" tabindex="0"></div>
   <div id="tp" role="group" aria-label="map layers"></div>
   <div id="ml"><div id="printScope"></div><button id="mk" hidden aria-controls="keyContent" aria-expanded="false">Key</button><div id="keyContent"></div></div>
   <div id="sc"><div><span id="scl"></span><i id="scb"></i></div><div>N &uarr;</div></div>
  </div>
  <div id="side">
   <div id="panelNav">
-  <div id="top"><h1>Tree Farm Analysis</h1><button id="wide" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 5v14M8 12h12M15 7l5 5-5 5"/></svg></button>
+  <div id="top"><h1>Tree Farm Analysis</h1><button id="share" aria-label="Share Map View" title="Share Map View" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3"/></svg></button><button id="wide" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 5v14M8 12h12M15 7l5 5-5 5"/></svg></button>
     <button id="tomap" aria-label="Back to Map"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>Map</button>
   </div>
+  <p id="gpsStatus"></p>
   <div id="tabs" role="tablist" aria-label="panel sections"></div>
   </div>
   <div class="pane" id="p-sum" role="tabpanel"></div>

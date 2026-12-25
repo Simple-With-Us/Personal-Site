@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 // files in farm/data/carried/, so a date with other photos before and after it,
 // or with no rings at all, must still read right.
 
-const DATES = 'select[data-s="ov"]';
+const DATES = '#ph select[data-s="ov"]';
 
 function faultsOf(page: Page) {
   const faults: string[] = [];
@@ -21,7 +21,7 @@ async function openApril(page: Page, change?: string) {
     });
   }
   await page.goto("/");
-  await page.locator(DATES).first().selectOption("p2021");
+  await page.locator(DATES).selectOption("p2021");
 }
 
 // The page puts a no-break space in each sentence gap, which toContainText reads as a space.

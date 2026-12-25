@@ -1,5 +1,15 @@
 # Status
 
+- 2026-12-24: The farm map adds skip links, one-finger zoom and larger touch controls.  Long phone estimates wrap and selecting a tree clears the previous cluster from shared links.  See [keyboard and zoom checks](docs/rollouts/2026-12-24-farm-keyboard-and-zoom.md).
+
+- 2026-12-24: Find a cluster by number, narrow the list by tract or sort it by area.  See [cluster browsing](docs/rollouts/2026-12-24-farm-cluster-browser.md).
+
+- 2026-12-24: Location and selection changes can reuse the pixels under a marker on a stationary map.  See [marker rendering checks](docs/rollouts/2026-12-24-farm-markers.md).
+
+- 2026-12-24: The farm map can share a view and step back through date, layer, tract and cluster choices.  See [sharing and navigation](docs/rollouts/2026-12-24-farm-share.md).
+
+- 2026-12-24: My Location shows the age and estimated accuracy of the current fix and clears old markers.  See [location checks](docs/rollouts/2026-12-24-farm-location.md).
+
 - 2026-12-24: The farm map can open one overview at a time and fetch original photo detail as you zoom.  See [photo loading](docs/rollouts/2026-12-24-farm-photo-loading.md).
 
 - 2026-12-24: The farm map makes the key and ruler easier to use on phones, separates tree estimates from map dots, and keeps the distance bar to scale in print.  See [the phone checks](docs/rollouts/2026-12-24-farm-phone-controls.md).

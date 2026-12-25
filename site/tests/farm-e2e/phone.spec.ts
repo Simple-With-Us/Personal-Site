@@ -61,6 +61,7 @@ function visibleLayers(page: Page) {
 for (const { width, height, project } of sizes) {
   test.describe(`compact farm map at ${width} × ${height}`, () => {
     test.beforeEach(async ({ page }) => {
+      // Use the touch profile assigned to this size so each combination runs once.
       test.skip(test.info().project.name !== project, `uses the ${project} touch project`);
       await page.setViewportSize({ width, height });
     });
@@ -99,19 +100,19 @@ for (const { width, height, project } of sizes) {
       }
     });
 
-    test("ruler Undo and Done stay tappable while a position message is shown", async ({ page }) => {
+    test("ruler Undo and Done stay tappable while a map message is shown", async ({ page }) => {
       await page.goto("/");
       await page.locator('#ph select[data-s="photo"]').selectOption("feb");
       await page.locator('#ph select[data-s="ov"]').selectOption("dec");
       await expect(page.locator("#phn")).toHaveText("The dots are from December 2026.");
       await page.evaluate(() => {
         globalThis.eval("setMeas(true); meas.push([700,800],[720,885],[790,920]); measText()");
-        globalThis.eval("say")("You are at the blue dot, within ~26 ft.", 5000);
+        globalThis.eval("say")("Checking photo coverage…", 5000);
       });
       const status = page.locator("#msg");
       const undo = page.locator("#mu");
       const done = page.locator("#md");
-      await expect(status).toContainText("You are at the blue dot, within ~26 ft.");
+      await expect(status).toContainText("Checking photo coverage…");
       await expect(status).toContainText("area if closed");
       await expect(page.locator("#ph")).toBeHidden();
       await expectTappableCenter(page.locator("#c"));
@@ -120,7 +121,7 @@ for (const { width, height, project } of sizes) {
 
       await undo.tap();
       await expect(status).not.toContainText("area if closed");
-      await expect(status).toContainText("You are at the blue dot, within ~26 ft.");
+      await expect(status).toContainText("Checking photo coverage…");
       await expectTappableCenter(done);
       await done.tap();
       await expect(page.locator("#zm")).toHaveAttribute("aria-pressed", "false");

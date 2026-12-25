@@ -56,6 +56,7 @@ test("a photo warning cannot move a canopy reading under a finger", async ({ pag
 });
 
 test("a high-density fitted view requests full detail without a manual zoom", async ({ browser }, info) => {
+  // The test creates its own high-density desktop context independent of the phone profiles.
   test.skip(info.project.name !== "desktop", "Dedicated high-density desktop context.");
   const page = await browser.newPage({ viewport: { width: 2560, height: 1440 }, deviceScaleFactor: 2 });
   try {
@@ -152,6 +153,33 @@ test("a whole-farm view needs only the selected overview and releases the previo
   await photoPicker(page).selectOption("feb");
   await expect(canvas).toHaveAttribute("aria-busy", "false");
   await expect(page.locator("#photoState")).toBeHidden();
+});
+
+test("an incoming photo link fetches its own date without a December detour", async ({page}) => {
+  const files = await installLayers(page);
+  await page.goto("/#photo=jan");
+  await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
+  await expect(photoPicker(page)).toHaveValue("jan");
+  expect(files).toEqual(["jan.webp"]);
+});
+
+test("an invalid shared layer only starts the fallback overview", async ({page}) => {
+  const files = await installLayers(page);
+  // A canceled request can disappear before Playwright's network routing sees it.
+  await page.addInitScript(() => {
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src")!;
+    Object.defineProperty(HTMLImageElement.prototype, "src", {
+      ...descriptor, set(value: string) {
+        if (value.includes("jan.webp")) document.documentElement.dataset.januaryStarted = "true";
+        descriptor.set!.call(this, value);
+      },
+    });
+  });
+  await page.goto("/#map=1&photo=jan&layers=unknown");
+  await expect(page.locator("html")).not.toHaveAttribute("data-january-started", "true");
+  await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
+  await expect(photoPicker(page)).toHaveValue("dec");
+  expect(files).toEqual(["dec.webp"]);
 });
 
 test("a failed overview never substitutes another date and can be retried", async ({ page }) => {

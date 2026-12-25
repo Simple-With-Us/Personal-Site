@@ -574,9 +574,13 @@ function boxFit(){
  if(box.offsetWidth&&box.querySelector('select').offsetWidth<Math.floor(w))box.classList.add('stack');
  map.style.setProperty('--pw',boxW()+'px');
  map.style.setProperty('--ph',boxH()+'px');
+ map.style.setProperty('--tl',$('tl').offsetHeight+'px');
 }
-// the date box and the note under it, so a message can sit below both; 0 while they are hidden
-new ResizeObserver(()=>map.style.setProperty('--tl',$('tl').offsetHeight+'px')).observe($('tl'));
+// Defer changes to the parent map until the next frame after a font or layout change.
+new ResizeObserver(()=>requestAnimationFrame(()=>{
+ const height=$('tl').offsetHeight+'px';
+ if(map.style.getPropertyValue('--tl')!==height)map.style.setProperty('--tl',height);
+})).observe($('tl'));
 function setPhoto(id){prevPhoto=photo===id?'':photo;if(prevPhoto&&imgs[prevPhoto])for(const t of imgs[prevPhoto])if(t.top)t.i=null;photo=id;if(say.w&&say.w!==id){say.w='';hush()}tilesOf(id);refresh(true)}
 function refresh(refit=false){const was=yr;yr=ov||photo;svClear();if(svOn)svLoad();if(AREAS[yr]&&areasOn)oldLoad(yr);dotLoad(yr);carLoad(yr);if(was!==yr)canAgain();if(canOn)canLoad(yr);
  if(was!==yr){sel=-1;selDot=null;selSpot=-1;hwSel=null;canSel=null;wSel=null;card.style.display='none';tip.style.display='none'}
@@ -637,7 +641,7 @@ function pineOverview(){
 function sumPane(){let h='';const rd=RD[yr];
  if(yr==='dec'){const gr=febGreen(0);
   h+=pineOverview()
-  +'<p><b>More dots reflect better marking.</b>\u00a0 The sharper December photos helped separate crowns.\u00a0 The estimated number of standing dead pines stayed the same.</p><p>'+fmt(gr)+' of the likely dead pines read as green in February 2026.  Those that are dead pines died or browned between then and December 2026.  The photos do not show when the others did.</p><button class="btn" id="b-spots">See the Largest Clusters</button>'
+  +'<p><b>More dead pine dots than before means better marking, not more deaths.</b>\u00a0 The sharper December photos helped separate crowns.\u00a0 The estimated number of standing dead pines stayed the same.</p><p>'+fmt(gr)+' of the likely dead pines read as green in February 2026.  Those that are dead pines died or browned between then and December 2026.  The photos do not show when the others did.</p><button class="btn" id="b-spots">See the Largest Clusters</button>'
   +'<h2>Dead Pines in Tracts 2 to 4</h2><p>These add the dead pines the map missed and take out dots that were not one:'+FG(['all three: '+est(al.est_dead)].concat(F.tracts.filter(t=>t.est_dead).map(t=>t.n+': '+est(t.est_dead))))+'Missed ones were not counted in Tracts 1, 5 and 6.</p>'
   +'<h2>Live Pines per Acre</h2><div class="row"><b>~'+al.est_acre[0]+'</b><span>'+rng(al.est_acre)+' per acre of pine stand<br><span class="mut">Pine stands are ground that is mostly pine, with likely hardwood left out.'+FG(['pine stands: '+al.pine_ac.toFixed(0)+' acres','live pines in them: '+est(al.est_stand),'per acre over all the land: '+est(al.est_land)])+'This takes the gap between dots and trees to be the same inside the stands as in the whole tract.'+'</span></span></div>'
   +'<h2>Planting and Survival</h2><p>Satellite pictures show open grass on the pine ground of Tracts 2, 3 and 4 until early 2002, and pines green in Winter by late 2004.  Tract 3 was cut in July 2016 and planted again in 2017.  '+THIN+'  Fewer pines there on a later date doesn’t mean trees died.</p><p>Spacing was measured in Tract 3 on the January 2022 photo:'+FG(['rows apart: 10.1 ft','trees apart in the row: ~6.5 ft'])+'</p>'+svTable()+svWords()+svTable2()+'<p class="mut" style="margin-top:10px">Nothing was checked on the ground.  Before the dead pines were marked again, two AI readers looked at 240 of these spots without knowing the result:'+FG(['live crown, agreed: 82 and 80 of 90','dead pine, agreed: 40 of 47'])+'The ~9700 Tract 3 pines added later and the pines followed from December 2019 were not part of that check.</p><button class="btn" id="b-sv">Show This on the Map</button><h2>How the Dead Pines Were Sorted</h2>'+ps(D.txt.sorted)+'<h2>How Far to Trust It</h2>'+ps(D.txt.trust)+(SHARP.dec&&photo==='dec'?'<h2>The Photo</h2><p class="mut">'+SHARP.dec.note+'</p>':'')}
@@ -731,7 +735,7 @@ $('p-help').innerHTML='<h1>How to Use This Map</h1>'
 
 for(const e of['pointerdown','wheel','keydown'])map.addEventListener(e,()=>moved=1,true);
 $('side').addEventListener('click',()=>moved=1,true);
-new ResizeObserver(resized).observe(map);
+new ResizeObserver(()=>requestAnimationFrame(resized)).observe(map);
 tab('sum');setPhoto('dec');size();fit(ALLB,20);
 // Freeze the current view before the print layout resizes it.  The scale
 // and image share a single bitmap so they always scale together on paper.

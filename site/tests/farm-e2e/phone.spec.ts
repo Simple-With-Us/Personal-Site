@@ -53,6 +53,7 @@ async function expectClearTractCenters(page: Page) {
 }
 
 test("portrait photo warnings and Done keep names clear without moving the farm", async ({ page }, info) => {
+  // Only the two phone projects emulate the touch input used by tap().
   test.skip(info.project.name === "desktop", "Portrait touch layouts");
   const width = info.project.name === "phone-320" ? 320 : 390;
   await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });

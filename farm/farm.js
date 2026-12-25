@@ -541,20 +541,29 @@ const badgeScale=D.tracts.reduce((limit,a,i)=>D.tracts.slice(i+1).reduce((z,b)=>
  Math.max(z,Math.min(56/Math.abs(a.x-b.x),19/Math.abs(a.y-b.y))),limit),0);
 const tractBadgeRadius=8,tractBadgeStroke=1.5;
 const compactTractBadges=()=>s<badgeScale&&phone();
-let concealedTractBadges=0;
+let concealedTractBadges=0,badgeControls=null;
+// Store map-relative boxes so page scrolling and camera movement need no layout reads.
+function measureBadgeControls(){
+ const box=map.getBoundingClientRect();
+ return [$('msg'),$('gpsFull'),$('photoState')].filter(e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility==='visible')
+  .map(e=>{
+   const r=e.getBoundingClientRect();
+   return {left:r.left-box.left,right:r.right-box.left,top:r.top-box.top,bottom:r.bottom-box.top}
+  })
+}
 function badgeObstructions(){
  if(!compactTractBadges()||!lineOn.names||AL('names')<=0||map.classList.contains('printing'))return 0;
- const controls=[$('msg'),$('gpsFull'),$('photoState')].filter(e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility==='visible')
-  .map(e=>e.getBoundingClientRect());
+ const controls=badgeControls??=measureBadgeControls();
  if(!controls.length)return 0;
- const {left,top}=map.getBoundingClientRect(),radius=tractBadgeRadius+tractBadgeStroke/2;
+ const radius=tractBadgeRadius+tractBadgeStroke/2;
  return D.tracts.reduce((mask,p,i)=>{
-  const x=left+sx(p.x),y=top+sy(p.y);
+  const x=sx(p.x),y=sy(p.y);
   const obscured=controls.some(r=>Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom))<radius);
   return obscured?mask|(1<<i):mask
  },0);
 }
 function refreshTractBadges(){
+ badgeControls=null;
  // Rebuild the cached map only when a transient panel changes which badges are visible.
  if(compactTractBadges()&&badgeObstructions()!==concealedTractBadges)draw()
 }
@@ -672,6 +681,7 @@ function paint(keepMarkers=false){
   g.font=CLUSTER_FONT;const used=(lineOn.names?D.tracts:[]).map(p=>[sx(p.x)-26,sy(p.y)-14,sx(p.x)+30,sy(p.y)+5]);
   for(const i of L.reverse().sort((a,b)=>(b===selSpot)-(a===selSpot)||a-b)){const p=D.spots[i],w=clusterHalfWidth(p.n),x=sx(p.x),y=sy(p.y),b=[x-w,y-10,x+w,y+10,i];
    if(b[2]<0||b[0]>W||b[3]<0||b[1]>Hh||i!==selSpot&&used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))continue;used.push(b);CLB.push(b);label(String(p.n),x-w+4,y+5,CLUSTER_FONT)}});
+ concealedTractBadges=0;
  if(lineOn.names)layer('names',tractLabels);
  // A moving camera should never copy pixels on each pan. Capture a patch
  // only for a marker repaint, or record that the map has no markers to erase.
@@ -1152,18 +1162,18 @@ function syncControlHeights(){
  // A 94 px button fits below the date note.  Leave 10 px for font differences,
  // then use the side-by-side layout when larger text needs more room.
  stack.classList.toggle('largeRetry',photoAlert.parentNode===stack&&photoAlert.offsetWidth>104);
- refreshTractBadges();
  // A late warning can move the key, but it must never move the ground under a tap.
  const stable=Math.max(dates.offsetTop+dates.offsetHeight,note.offsetTop+note.offsetHeight);
  map.style.setProperty('--date-height',stable+'px');
  map.style.setProperty('--tl',stack.offsetHeight+'px');
+ refreshTractBadges();
  // A late Retry or location notice can obscure an already open selection.
  // Never adjust the camera under an active finger or after a manual move.
  if(cardCamera&&!PT.size&&cardCamera[0]===ox&&cardCamera[1]===oy&&cardCamera[2]===s)revealCardPoint();
 }
 // Defer changes to the parent map until the next frame after a font or layout change.
 const controlResize=new ResizeObserver(()=>requestAnimationFrame(syncControlHeights));
-for(const id of ['tl','ph','phn','photoState'])controlResize.observe($(id));
+for(const id of ['tl','ph','phn','photoState','msg','gpsFull'])controlResize.observe($(id));
 function setPhoto(id){
  if(photo!==id){
   forgetPhoto(photo);photoStatus();
@@ -1248,7 +1258,7 @@ $('tp').querySelectorAll('[data-zoom]').forEach(button=>button.onclick=()=>{
  zoom(button.dataset.zoom==='in'?1.6:1/1.6,spot?sx(spot.x):(l+W-r)/2,spot?sy(spot.y):(u+Hh-b)/2)
 });
 $('p-lay').innerHTML='<h1>Map Layers</h1><div class="dates">'+dates()+'</div><button class="btn onmap" data-open>Change These on the Map</button><div class="ovs" data-h="h2"></div><div id="ln"></div>';bindDates($('p-lay'));
-const covers=()=>{const c=ins();map.style.setProperty('--sc',c.b+'px');map.style.setProperty('--sr',c.r+'px');return c};let listAt=0,sheetClusterShift=null;
+const covers=()=>{const c=ins();map.style.setProperty('--sc',c.b+'px');map.style.setProperty('--sr',c.r+'px');refreshTractBadges();return c};let listAt=0,sheetClusterShift=null;
 // on a phone the panel is a sheet at the bottom, or at the right when held sideways.  The map moves so the same ground stays in the part that shows.
 function tpSet(v){
  if(v)dismissKey();

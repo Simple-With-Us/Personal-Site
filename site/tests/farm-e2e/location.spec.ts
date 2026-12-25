@@ -452,6 +452,44 @@ test("a first in-bounds fix clears the date picker without following later fixes
   expect(await camera()).toEqual(waiting);
 });
 
+test("panning reuses notice geometry and hidden tract names stop requesting redraws", async ({page}) => {
+  await page.setViewportSize({width:360,height:240});
+  await page.clock.runFor(64);
+  await page.locator("#full").click();
+  await page.locator("#zf").click();
+  await page.locator("#zm").click();
+  await page.clock.runFor(64);
+  // Center the first tract behind the ruler, then pan away and back.
+  const pan = await page.evaluate(() => globalThis.eval(`(() => {
+    const msg = $('msg'), measure = msg.getBoundingClientRect, r = measure.call(msg);
+    const box = map.getBoundingClientRect(), t = D.tracts[0];
+    ox += r.left+r.width/2-box.left-sx(t.x);
+    oy += r.top+r.height/2-box.top-sy(t.y);
+    let reads = 0;
+    msg.getBoundingClientRect = function () { reads++; return measure.call(this) };
+    try {
+      refreshTractBadges();
+      const initial = reads;
+      const masks = [0,140,-140].map(dy => {
+        oy += dy;
+        tractLabels();
+        return concealedTractBadges & 1;
+      });
+      return { initial, extra:reads-initial, masks };
+    } finally { delete msg.getBoundingClientRect }
+  })()`));
+  expect(pan).toEqual({initial:1,extra:0,masks:[1,0,1]});
+  await page.evaluate(() => globalThis.eval("lineOn.names=false;draw()"));
+  await page.clock.runFor(64);
+  expect(await page.evaluate(() => globalThis.eval(`(() => {
+    const saved = draw;
+    let draws = 0;
+    draw = () => { draws++ };
+    try { refreshTractBadges(); return [concealedTractBadges,draws] }
+    finally { draw = saved }
+  })()`))).toEqual([0,0]);
+});
+
 test("a compact ruler leaves room for the map and restores the tract numbers after denial", async ({page}) => {
   await page.setViewportSize({width:360,height:240});
   await page.clock.runFor(64);

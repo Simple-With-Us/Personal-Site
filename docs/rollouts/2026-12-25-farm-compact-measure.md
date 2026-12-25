@@ -3,7 +3,7 @@
 Small windows should keep the map usable while a ruler, location warning or photo retry is open.
 
 - Put the ruler readings beside Undo and Done when the window is both short and narrow.  Preserve a 44-pixel touch target and show the permission guidance with the controls.
-- Avoid recentering a compact numbered view because a location notice appeared or a measurement ended.  Keep all visible tract numbers and skip painting a number through a control that actually overlaps it.  Refresh the map behind markers whenever that set changes.
+- Keep the camera steady when a measurement ends on any screen.  In a compact numbered view, keep it steady when a location notice appears too.  Keep all visible tract numbers and skip painting a number through a control that actually overlaps it.  Reuse the notice positions while panning and refresh the map behind markers when the visible numbers change.  With tract labels off, notices no longer trigger a redraw for hidden numbers.
 - In portrait, share the second row of the date bar between Photo Only and Retry Photo when an image fails.  Keep Retry Photo inside that bar with or without a tree card, and keep the view steady on Done.  In very short windows, a simultaneous location notice and Retry Photo can share a row.  The ordinary status panel and screen-reader announcement keep the full denial explanation.
 
 ## Checks

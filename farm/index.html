@@ -19,8 +19,8 @@ html,body{margin:0;height:100%;font:15px/1.45 "Segoe UI",system-ui,-apple-system
 body.full #skipDetails,body.none #skipNav{display:none}
 :where(button,a[href],input,select,summary,[tabindex]):focus-visible{outline:2px solid #0b573b;outline-offset:2px;box-shadow:0 0 0 5px #fff}
 #panelNav{display:contents}
-#top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px var(--in) 4px;flex:none}#top h1{margin:0;margin-right:auto}
-#share{flex:none;width:44px;height:44px;display:grid;place-items:center;background:transparent;color:var(--acc);border:0;border-radius:10px;cursor:pointer}
+#top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px var(--in) 4px;flex:none}#top h1{margin:0}
+#share{flex:none;margin-right:auto;width:44px;height:44px;display:grid;place-items:center;background:transparent;color:var(--acc);border:0;border-radius:10px;cursor:pointer}
 #share:hover,#share:focus-visible{background:var(--soft)}
 #share svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #shareDialog{width:min(380px,calc(100% - 24px));margin:auto;position:fixed;inset:0;max-height:calc(100% - 24px);z-index:60;border:0;border-radius:16px;box-shadow:0 12px 64px #0004;color:var(--ink);padding:20px;overflow:auto;background:white}
@@ -245,6 +245,8 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #card{max-height:calc(100% - var(--it) - var(--ib));overflow:auto;overscroll-behavior:contain}
  #card .x{position:sticky;float:right;top:-10px;background:white;border-radius:50%;margin:-10px -10px 0 0}
  #card h3{margin-right:0}
+ #p-tracts:has(#td:not(:empty)){padding-top:6px}
+ #td .kpi{padding-top:2px}
  #card .more{display:block;float:right;position:relative;min-width:44px;min-height:44px;margin:-10px 12px -10px 0;padding:0 3px;border:0;border-radius:8px;background:white;color:var(--acc);font:600 14px system-ui;cursor:pointer}
  #card .more:hover,#card .more:focus-visible{background:var(--soft)}
  /* Reuse the date box's corner for the ruler so the center remains tappable. */
@@ -257,6 +259,22 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
 /* on the smallest phones the open panel and the date box do not both fit beside the farm */
 @media(max-width:359px),(max-height:500px) and (max-width:759px){body.sheet #tl{display:none}}
 @media(max-height:500px) and (min-width:760px){#card{left:calc(var(--il) + var(--pw,280px) + 12px)}}
+/* Leave room for the selected tract below a short landscape map. */
+@media(max-height:500px) and (min-width:550px){
+ #side:has(#p-tracts.on #td:not(:empty)) #panelNav{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  &::before{display:none}
+  & #top{margin:0;padding:2px 6px 0 12px;min-height:48px;gap:4px}
+  & #top h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  & #tabs{margin:0;padding:0 12px 0 4px;gap:10px}
+  & #tabs button{font-size:14px}
+  & #gpsStatus{grid-column:1/-1;grid-row:2}
+ }
+}
+@media(max-height:350px) and (min-width:550px){
+ #p-tracts:has(#td:not(:empty)){padding-top:0}
+ #td .kpi{padding-top:0}
+}
 /* Keep the title the same height when Back to Map appears while scrolling. */
 @media(max-width:449px){
  #top{gap:4px}

@@ -31,6 +31,25 @@ test("opening Layers preserves the selected cluster and zooming keeps its marker
   expect(last[3]).toBe(first[3]);
 });
 
+test("after a turn to landscape the selected marker and tract controls remain reachable", async ({page}) => {
+  await page.setViewportSize({width:320,height:568});
+  await page.goto("/#spot=4");
+  await page.locator("#zl").click();
+  await page.setViewportSize({width:568,height:320});
+  await expect.poll(() => page.evaluate(() => globalThis.eval("W===map.clientWidth && Hh===map.clientHeight"))).toBe(true);
+  await page.locator("#tp button.x").click();
+  await expect.poll(() => page.evaluate(() => globalThis.eval(`(() => {
+    const p=D.spots[selSpot],m=map.getBoundingClientRect();
+    return document.elementFromPoint(sx(p.x)+m.left, sy(p.y)+m.top)===cv;
+  })()`))).toBe(true);
+  await page.locator("#card button.x").click();
+  await page.locator("#t-tracts").click();
+  await page.locator('#p-tracts tr[data-i="2"]').click();
+  await expect(page.locator("#tractList")).toBeInViewport({ratio:.95});
+  await expect(page.locator("#zf")).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
 test("choosing a tract puts its dated details first with a return to the selected row", async ({page}) => {
   await page.goto("/");
   await page.getByRole("tab", {name: "Tracts", exact:true}).click();
@@ -41,12 +60,13 @@ test("choosing a tract puts its dated details first with a return to the selecte
   await expect(details).toContainText("December 2026");
   await expect(details).toContainText("estimated standing dead pines");
   await expect(details).toContainText("Mapped Dots");
-  await expect(details).toContainText("15,459 of 16,599");
+  await expect(details).toContainText("15,459 of the 16,599");
   await expect(details.getByRole("heading")).toBeInViewport();
   await expect.poll(() => details.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await details.getByRole("button", {name:/All Tracts/}).click();
   await expect(chosen).toBeFocused();
   await expect(chosen).toBeInViewport();
+  if (await page.locator("#tomap").isVisible()) await page.locator("#tomap").click();
   await page.locator("#zf").click();
   await expect(details).toBeHidden();
   await expect(page.locator("#p-tracts tr.sel")).toHaveCount(0);

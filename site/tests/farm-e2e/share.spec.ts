@@ -61,6 +61,20 @@ test("a fresh page opens the shared photo, overlay, active layers and map area",
   await other.close();
 });
 
+test("a camera from another screen cannot hide a shared cluster or tract", async ({page}) => {
+  for (const feature of ["spot=12", "tract=3"]) {
+    await page.goto("/#map=1&photo=dec&layers=d1,clus,tract&"+feature+"&view=0,0,10");
+    await expect.poll(() => page.evaluate(() => globalThis.eval(`(() => {
+      const p = D.spots[selSpot] || D.tracts[selTract];
+      if (!p) return false;
+      const x = sx(p.x), y = sy(p.y), m = map.getBoundingClientRect();
+      const c = card.getBoundingClientRect();
+      return x>0 && x<W && y>0 && y<Hh && !(x+m.left>c.left && x+m.left<c.right &&
+        y+m.top>c.top && y+m.top<c.bottom);
+    })()`))).toBe(true);
+  }
+});
+
 test("a cluster link retains its card and legacy links still work", async ({ page, context }) => {
   await page.goto("/#spot=12");
   await expect(page.locator("#card")).toContainText("Cluster 12");

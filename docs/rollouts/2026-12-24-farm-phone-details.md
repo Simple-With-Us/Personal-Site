@@ -10,8 +10,11 @@ At 320 × 568, a card can show only a few lines.  More opens a full record with
 
 Selecting a tract now puts its dated figures above the tables.  All Tracts returns to the selected row.  Fit Farm clears the selection.  The December view separates estimates from dots and explains why stand density uses only part of the tract estimate.  The underlying data stays the same.
 
+On short screens the selected tract and All Tracts stay visible together.  Turning the phone with Layers open keeps the cluster in view when the sheet closes.  A shared link keeps its camera when the selection is visible and falls back to the feature’s own view when another screen size would hide it.
+
 ## Checks
 
+- Compare cached marker updates with full redraws at fractional screen scales.  A full redraw must cover every physical pixel, even at the bottom and right edges.
 - Test on a laptop and at both phone widths.  Check the map position, marker, focus, selected row, link and scroll after opening and closing Layers.
 - Open More, copy the position, dismiss it with Back to Map or Escape and check that the camera stayed still.  Verify that route changes dismiss obsolete details.
 - Check every tract on photo, height and older overlay dates, including dates without tree counts.  The selected card must fit at 320 pixels and the heading must be within reach.

@@ -544,7 +544,7 @@ function markerExtent(q){
 }
 function captureMarkerBackground(q){
  markerFrame=null;
- if(s>2||yr!=='dec'||!vis(1)||W*q<cv.width||Hh*q<cv.height||map.classList.contains('printing')){markerPatch=null;return}
+ if(s>2||yr!=='dec'||!vis(1)||Math.round(W*q)!==cv.width||Math.round(Hh*q)!==cv.height||map.classList.contains('printing')){markerPatch=null;return}
  const box=markerExtent(q),pixels=box.w*box.h;
  if(!Number.isFinite(pixels)||pixels>markerPixelBudget){markerPatch=null;return}
  if(pixels){
@@ -582,7 +582,10 @@ function paintMarkers(){
 }
 
 function paint(keepMarkers=false){
- raf=0;const q=window.devicePixelRatio||1;g.setTransform(q,0,0,q,0,0);g.fillStyle=BG;g.fillRect(0,0,W,Hh);g.imageSmoothingEnabled=true;
+ raf=0;const q=window.devicePixelRatio||1;
+ // Clear every backing pixel, including fractional CSS edges rounded up by size().
+ g.setTransform(1,0,0,1,0,0);g.fillStyle=BG;g.fillRect(0,0,cv.width,cv.height);
+ g.setTransform(q,0,0,q,0,0);g.imageSmoothingEnabled=true;
  if(OLD[photo]&&OLD[photo].b)noPhoto(q);
  sharpen();
  for(const t of imgs[photo]||[]){
@@ -1136,11 +1139,14 @@ function tpSet(v){
   const shift=(point,low,high)=>low<=high?Math.max(low,Math.min(point,high))-point:0;
   const dx=shift(sx(spot.x),after.l+pad,W-after.r-pad);
   const dy=shift(sy(spot.y),after.u+pad,Hh-after.b-pad);
-  sheetClusterShift=[dx,dy];
+  sheetClusterShift=[dx,dy,W,Hh];
   ox+=dx;oy+=dy;
  }else if(!v&&sheetClusterShift){
   // Undo the temporary pan and preserve any zoom or drag applied in the sheet.
-  ox-=sheetClusterShift[0];oy-=sheetClusterShift[1];sheetClusterShift=null;
+  const [dx,dy,width,height]=sheetClusterShift;
+  sheetClusterShift=null;
+  ox-=dx;oy-=dy;
+  if(selSpot>=0&&phone()&&(width!==W||height!==Hh))revealCardPoint();
  }
  draw()
 }
@@ -1349,10 +1355,10 @@ function tractPane(){const T=F.tracts,row=(cells,i)=>'<tr'+(i==null?' style="fon
  $('p-tracts').querySelectorAll('tr.s').forEach(e=>{const f=()=>goTract(+e.dataset.i);e.onclick=f;e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}}});tractCard()}
 function tractCard(){if(selTract<0){$('td').innerHTML='';return}const p=F.tracts[selTract];let h='<div class="kpi"><div class="tractTitle"><h2>'+p.n+'</h2><button class="btn" id="tractList">All Tracts ↓</button></div><div class="mut">'+YEARS[yr].name+'</div><p style="margin:6px 0 0">';const size='size: '+p.ac.toFixed(1)+' acres';
  if(yr==='dec')h+=FG([size,'estimated live pines: '+est(p.est),p.est_dead&&'estimated standing dead pines: '+est(p.est_dead),p.est_acre&&'pine stands: '+p.pine_ac.toFixed(1)+' acres',p.est_acre&&'live pines per acre of pine stand: '+est(p.est_acre)])
-  +(p.est_acre?'<span class="mut">Stand density counts only pines inside stands.\u00a0 We use the share of live dots inside them ('+fmt(p.live_stand)+' of '+fmt(p.live)+') to estimate that share of the tract’s live pines.</span>':'')
+  +(p.est_acre?'<span class="mut">Stand density counts only pines inside stands.\u00a0 '+fmt(p.live_stand)+' of the '+fmt(p.live)+' live dots are inside, so it uses that share of the live pine estimate.</span>':'')
   +'<strong class="tractMarks">Mapped Dots</strong>'
   +FG(['live pines: '+fmt(p.live),'likely dead pines: '+fmt(p.likely),'possible dead pines: '+fmt(p.dead-p.likely),p.spots&&'clusters: '+p.spots])
-  +'<span class="mut">'+(p.est_dead?'The standing dead estimate accounts for missed trees and mistaken dots.':'Too few dots were checked here to estimate standing dead pines.')+'</span>'
+  +(p.est_dead?'<span class="mut">The standing dead estimate accounts for missed trees and mistaken dots.</span>':D.txt.tract[selTract+1]?'':'<span class="mut">Too few dots were checked here to estimate standing dead pines.</span>')
   +(p.w?'<strong class="tractMarks">January 2022 Photo</strong>'+fmt(rcN('jan',selTract))+' likely and possible dead pine marks could be checked on that photo:'+FG(['green: '+fmt(p.w[1]),'not green: '+fmt(p.w[0]),'unclear: '+fmt(p.w[2])]):'')+(D.txt.tract[selTract+1]?rich(D.txt.tract[selTract+1]):'');
  else h+=RD[yr]?'Likely and possible dead pines here, as read on the '+RD[yr].when+' photo:'+FG(['read: '+fmt(rcN(yr,selTract))].concat(RD[yr].cat.filter(w=>w!==RD[yr].no).map(w=>RD[yr].w[w].name+': '+fmt(rc(yr,selTract)[w]))))+(RD[yr].no?'Not read:'+FG(RD[yr].cat.filter(w=>w===RD[yr].no).map(w=>RD[yr].w[w].name+': '+fmt(rc(yr,selTract)[w]))):''):HDT[yr]?(HDT[yr].t[selTract+1]?FG(['canopy height: '+HDT[yr].w,'median where trees stand over 15 ft: '+canMid(HDT[yr],String(selTract+1)),'tallest 5% reach: '+hFt(HDT[yr].t[selTract+1][3]),'measured: '+Math.round(HDT[yr].t[selTract+1][1]*100)+'%','most acres in: '+hTop(HDT[yr].t[selTract+1])])+(HDT[yr].t[selTract+1][6]?'<br>'+HDT[yr].t[selTract+1][6]:''):(HDT[yr].n||'No tested height for this tract on this date.')):AREAS[yr]?FG([size].concat(DOTS[yr]?DOTS[yr].pine.filter(q=>q[0]===selTract+1).map(q=>'pine dots: '+fmt(q[1])).concat(totOf(yr,selTract+1)?['live pines: '+est(totOf(yr,selTract+1).slice(1))]:[],CAR[yr]?CAR[yr].n.filter(q=>q[0]===selTract+1).map(q=>carName()+': '+fmt(q[1])):[],'hardwood '+(DOTS[yr].seen?'dots':'rings')+': '+DOTS[yr].hardwood[selTract]):[],AREAS[yr].c.map((c,j)=>[aName(yr,c),AREAS[yr].a[selTract][j]]).filter(v=>v[1]>=.05).sort((a,b)=>b[1]-a[1]).map(v=>v[0]+': '+v[1].toFixed(1)+' acres'))):onlyT(yr)?(A=>selTract+1===A.pine[0][0]?FG([size,'live pines: '+est(A.est),'live pine dots on the map: '+fmt(dotSum(yr)),'pine stand: '+A.pine[0][2].toFixed(1)+' acres','live pines per acre of pine stand: ~'+A.acre]):FG([size])+' This tract is not on this date.')(onlyT(yr)):onlyTot(yr)?FG([size].concat(totOf(yr,selTract+1)?['live pines: '+est(totOf(yr,selTract+1).slice(1))]:[],CAR[yr]?CAR[yr].n.filter(q=>q[0]===selTract+1).map(q=>carName()+': '+fmt(q[1])):[]))+(totOf(yr,selTract+1)?'':' It was not counted on this date.'):'There is no tree data for this date.';
  $('td').innerHTML=h+'</p></div>';
@@ -1365,7 +1371,12 @@ function goTract(i){
  selTract=i;selSpot=-1;closeCard();fit(bb(D.tracts[i].r.flat()),30);tractPane();
  const panel=$('p-tracts');
  if(panel.classList.contains('on')){
-  panel.scrollTop=0;$('td').focus({preventScroll:true})
+  panel.scrollTop=0;$('td').focus({preventScroll:true});
+  if(phone()){
+   // Cancel any previous smooth scroll before returning to the map.
+   scrollTo({top:0,behavior:'instant'});
+   return
+  }
  }
  toMap()
 }
@@ -1503,7 +1514,21 @@ function restoreView(q){
  else if(Number.isInteger(tract)&&tract>=0&&tract<D.tracts.length)goTract(tract);
  else fit(ALLB,phone()?10:20);
  if(camera){
-  home=null;s=z;ox=W/2-x*s;oy=Hh/2-y*s;draw();
+  // A camera from a different screen can put the shared selection behind
+  // a card or off the map. Retain the feature fit in that case.
+  const point=selSpot>=0?D.spots[selSpot]:D.tracts[selTract];
+  const cx=W/2-x*z,cy=Hh/2-y*z;
+  if(point){
+   const px=cx+point.x*z,py=cy+point.y*z,m=map.getBoundingClientRect();
+   const obscured=[card,$('tl'),$('zc'),$('ml'),$('full')].some(el=>{
+    if(!el.offsetWidth||getComputedStyle(el).visibility!=='visible')return false;
+    const rect=el.getBoundingClientRect(),a=px+m.left,b=py+m.top;
+    return a>=rect.left-12&&a<=rect.right+12&&b>=rect.top-12&&b<=rect.bottom+12
+   });
+   if(obscured||px<12||px>W-12||py<12||py>Hh-12)return true
+  }
+  home=null;s=z;ox=cx;oy=cy;draw();
+  if(selSpot>=0)revealCardPoint();
  }
  return true;
 }

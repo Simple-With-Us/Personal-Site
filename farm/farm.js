@@ -662,7 +662,7 @@ function clearLabels(b,m,L,U,Q,B){
   }
  }
 }
-function fit(b,m){gpsRecentered=false;m=m==null?40:m;home=b===ALLB?m:null;const{l:L,u:U,r:Q,b:B}=ins();s=Math.max(.05,Math.min(30,(W-L-Q-m*2)/(b[2]-b[0]),(Hh-U-B-m*2)/(b[3]-b[1])));ox=L+(W-L-Q)/2-(b[0]+b[2])/2*s;oy=U+(Hh-U-B)/2-(b[1]+b[3])/2*s;if(b===ALLB)clearLabels(b,m,L,U,Q,B);tip.style.display='none';draw()}
+function fit(b,m){m=m==null?40:m;home=b===ALLB?m:null;const{l:L,u:U,r:Q,b:B}=ins();s=Math.max(.05,Math.min(30,(W-L-Q-m*2)/(b[2]-b[0]),(Hh-U-B-m*2)/(b[3]-b[1])));ox=L+(W-L-Q)/2-(b[0]+b[2])/2*s;oy=U+(Hh-U-B)/2-(b[1]+b[3])/2*s;if(b===ALLB)clearLabels(b,m,L,U,Q,B);tip.style.display='none';draw()}
 function zoom(f,x,y){home=null;x=x==null?W/2:x;y=y==null?Hh/2:y;const z=Math.max(.05,Math.min(24,s*f));ox=x-(x-ox)*z/s;oy=y-(y-oy)*z/s;s=z;tip.style.display='none';draw()}
 const bb=r=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const v of r){if(v[0]<a)a=v[0];if(v[1]<b)b=v[1];if(v[0]>c)c=v[0];if(v[1]>d)d=v[1]}return[a,b,c,d]};
 const ALLB=bb(D.tracts.flatMap(p=>p.r.flat()));
@@ -820,11 +820,17 @@ function panZoomKey(e,point){
  home=null;e.preventDefault();draw();return true
 }
 card.addEventListener('keydown',e=>{if(e.target===card)panZoomKey(e,cardPoint)});
-cv.addEventListener('keydown',e=>{const k=e.key;if(panZoomKey(e))return;if(k==='0')return fit(ALLB,20);if(k==='Enter'||k===' '){e.preventDefault();if(meas){meas.push([(W/2-ox)/s,(Hh/2-oy)/s]);measText();drawMarkers();return}if(!inspectAt(W/2,Hh/2,false))ann('No feature at map center.  Zoom in or pan to a tree, cluster, or layer.');return}if(k==='Escape'){if(meas){e.stopPropagation();setMeas(false)}closeCard()}});
-$('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(1/1.6);$('zf').onclick=()=>{dismissKey();selTract=-1;closeCard();fit(ALLB,phone()?10:20)};$('zm').onclick=()=>setMeas(!meas);
+cv.addEventListener('keydown',e=>{const k=e.key;if(panZoomKey(e))return;if(k==='0')return wholeFarm();if(k==='Enter'||k===' '){e.preventDefault();if(meas){meas.push([(W/2-ox)/s,(Hh/2-oy)/s]);measText();drawMarkers();return}if(!inspectAt(W/2,Hh/2,false))ann('No feature at map center.  Zoom in or pan to a tree, cluster, or layer.');return}if(k==='Escape'){if(meas){e.stopPropagation();setMeas(false)}closeCard()}});
+$('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(1/1.6);$('zf').onclick=wholeFarm;$('zm').onclick=()=>setMeas(!meas);
 // A watch belongs to one foreground session. A callback already queued by the
 // browser can arrive after clearWatch, including after a new session starts.
-let gpsSession=null,gpsWanted=false,gpsRecentered=false;
+let gpsSession=null,gpsWanted=false,privateView=false;
+// A user can zoom in on an already visible fix without an automatic pan.
+// Only an explicit return to the whole farm after stopping location clears it.
+function wholeFarm(){
+ dismissKey();selTract=-1;closeCard();fit(ALLB,phone()?10:20);
+ if(!gpsWanted)privateView=false;
+}
 function gpsStatus(short,text){
  const button=$('zg');
  const badge=button.querySelector('small');
@@ -906,7 +912,7 @@ function receiveGps(session,p){
  if(session.center&&now-time<=5000){
   const c=session.center;
   if(!meas&&inside&&c[0]===s&&c[1]===ox&&c[2]===oy&&
-   (sx(x)<0||sx(x)>W||sy(y)<0||sy(y)>Hh)){gpsRecentered=true;home=null;ox=W/2-x*s;oy=Hh/2-y*s}
+   (sx(x)<0||sx(x)>W||sy(y)<0||sy(y)>Hh)){home=null;ox=W/2-x*s;oy=Hh/2-y*s}
   session.center=null;
  }
  ageGps(session);
@@ -945,7 +951,7 @@ function startGps(center){
 }
 $('zg').onclick=()=>{
  if(gpsWanted){gpsWanted=false;endGps();gpsStatus('','');return}
- gpsWanted=true;startGps(true);
+ privateView=true;gpsWanted=true;startGps(true);
 };
 function pauseGps(){
  if(!gpsWanted)return;
@@ -1217,9 +1223,36 @@ spotList.onkeydown=e=>{
  }
 };
 fillSpots();
-function goSpot(nm){showOn();if(yr!=='dec'){ov=photo==='dec'?'':'dec';refresh()}const i=D.spots.findIndex(p=>p.n===nm);if(i<0)return;const p=D.spots[i];selSpot=i;sel=-1;if(!clus)on[0]=true;layPane();legend();fit(bb(p.r),Math.min(W,Hh)*.28);
+// Fit the outline to the space that remains after the details have opened.
+// A margin based on the full screen can consume nearly all of a short map.
+function fitCluster(p){
+ const m=map.getBoundingClientRect(),c=card.getBoundingClientRect();
+ const dates=$('tl').getBoundingClientRect(),buttons=$('zc').getBoundingClientRect();
+ const landscape=side(),pad=14;
+ const left=landscape?Math.max(c.right,dates.right)-m.left+pad:pad;
+ const top=landscape?buttons.bottom-m.top+pad:dates.bottom-m.top+pad;
+ const right=landscape?W-pad:Math.min(W-pad,buttons.left-m.left-pad);
+ const bottom=landscape?Hh-pad:c.top-m.top-pad;
+ const [x0,y0,x1,y1]=bb(p.r);
+ const width=Math.max(40,right-left),height=Math.max(40,bottom-top);
+ home=null;
+ s=Math.min(24,width/(x1-x0),height/(y1-y0));
+ ox=left+width/2-(x0+x1)/2*s;
+ oy=top+height/2-(y0+y1)/2*s;
+ tip.style.display='none';draw();revealCardPoint()
+}
+function goSpot(nm){showOn();if(yr!=='dec'){ov=photo==='dec'?'':'dec';refresh()}const i=D.spots.findIndex(p=>p.n===nm);if(i<0)return;const p=D.spots[i];selSpot=i;sel=-1;if(!clus)on[0]=true;layPane();legend();if(!phone())fit(bb(p.r),Math.min(W,Hh)*.28);
  document.querySelectorAll('#sp tr').forEach(e=>e.classList.toggle('sel',+e.dataset.n===nm));
- openCard(spotHtml(p),[p.x,p.y]);if(phone()&&!side()){const room=Math.max(110,Hh-boxH()-14-110);if(card.offsetHeight>room){card.style.maxHeight=room+'px';card.style.overflow='auto'}}if(phone()&&!document.body.classList.contains('full')){const x=side()?(card.offsetLeft+card.offsetWidth+W)/2:W/2,f=side()?Hh:Hh-card.offsetHeight-12,u=boxH()+14,y=side()?Hh/2+20:(f+u)/2,B=bb(p.r),z=Math.min(s,(side()?Hh-90:Math.max(50,f-u-14))/(B[3]-B[1]));home=null;s=z;ox=x-(B[0]+B[2])/2*z;oy=y-(B[1]+B[3])/2*z;draw()}revealCardPoint();
+ openCard(spotHtml(p),[p.x,p.y]);
+ if(phone()){
+  if(!side()){
+   const room=Math.max(110,Hh-boxH()-124);
+   // A notice can move into the date row before its observer reports the new
+   // height. Pin this limit now so the card cannot grow over the outline.
+   card.style.maxHeight=room+'px';card.style.overflow='auto';
+  }
+  fitCluster(p);
+ }
  // Move focus and the viewport together. A smooth scroll can keep moving
  // a few pixels after a quick Escape has returned to the original row.
  if(phone())scrollTo({top:0,behavior:'instant'})
@@ -1330,7 +1363,7 @@ function mapLink(){
  if(off.length)q.set('off',off.join(','));
  if(selSpot>=0&&yr==='dec'&&!hid)q.set('spot',String(D.spots[selSpot].n));
  else if(selTract>=0)q.set('tract',String(selTract+1));
- if(home==null&&!gpsRecentered){
+ if(home==null&&!gpsWanted&&!privateView){
   const round=v=>Math.round(v/5)*5;
   const x=round((W/2-ox)/s),y=round((Hh/2-oy)/s);
   if(x>=-2016&&x<=4032&&y>=-1880&&y<=3760)q.set('view',[x,y,Number(s.toFixed(4))].join(','));
@@ -1437,7 +1470,8 @@ $('share').onclick=()=>{
  $('shareResult').textContent='';
  $('shareNative').hidden=typeof navigator.share!=='function';
  $('shareNote').textContent=(new URLSearchParams(link.slice(1)).has('view')?
-  'Includes this map area, photo and layers.':'Includes the selected photo and layers.')+
+  'Includes this map area, photo and layers.':privateView?
+  'Includes the selected photo and layers, without your map center or zoom.':'Includes the selected photo and layers.')+
   '\u00a0 Your location and measurements stay private.';
  if(shareDialog.showModal)shareDialog.showModal();else shareDialog.setAttribute('open','');
  $('copyView').focus({preventScroll:true});

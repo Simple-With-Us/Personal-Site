@@ -29,6 +29,29 @@ test("the first cluster is visible below the filters even on the short phone", a
   })).toBe(true);
 });
 
+test("the selected group fills the visible map even with phone browser bars", async ({page},info) => {
+  test.skip(info.project.name !== "phone-390", "Explicit compact sizes");
+  for (const [width,height] of [[390,664],[375,553],[375,667],[390,720],[412,732],[320,568],[667,375],[844,390]]) {
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(() => globalThis.eval("Hh === map.clientHeight && W === map.clientWidth"));
+    await page.locator("#sp tr").first().click();
+    await expect(page.locator("#card")).toBeVisible();
+    const box = await page.evaluate(() => globalThis.eval(`(() => {
+      const extents = bb(D.spots[selSpot].r), m = map.getBoundingClientRect();
+      const left = sx(extents[0])+m.left, top = sy(extents[1])+m.top;
+      const right = sx(extents[2])+m.left, bottom = sy(extents[3])+m.top;
+      return {width:right-left, inside:left>=m.left&&right<=m.right&&top>=m.top&&bottom<=m.bottom,
+        hits:['ph','card','zc'].filter(id=>{
+          const r=$(id).getBoundingClientRect();
+          return left<r.right&&right>r.left&&top<r.bottom&&bottom>r.top;
+        })};
+    })()`));
+    expect(box, width+" × "+height).toMatchObject({inside:true,hits:[]});
+    expect(box.width, width+" × "+height).toBeGreaterThan(100);
+    await page.locator("#card .x").click();
+  }
+});
+
 test("a tract with no groups has a clear way back and never implies zero dead trees", async ({page}) => {
   const select = page.locator("#sf");
   const count = await page.locator("#sp tr").count();

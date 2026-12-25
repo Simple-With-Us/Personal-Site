@@ -48,6 +48,43 @@ async function marker(page: Page) {
   return page.evaluate(() => globalThis.eval("gps && ({accuracy:gps.acc,last:gps.last})"));
 }
 
+test("an already visible fix stays out of Share and navigation after a manual zoom", async ({page}) => {
+  const button = page.locator("#zg");
+  const home = page.locator("#zf");
+  const zoomToDot = () => page.evaluate(() => globalThis.eval("zoom(12,sx(gps.x),sy(gps.y))"));
+  async function checkPrivate() {
+    await page.locator("#share").click();
+    const url = new URL(await page.locator("#shareLink").inputValue());
+    expect(new URLSearchParams(url.hash.slice(1)).has("view")).toBe(false);
+    await expect(page.locator("#shareNote")).toContainText("without your map center or zoom");
+    await page.locator("#closeShare").click();
+  }
+  await home.click();
+  await button.click();
+  await fix(page, 0);
+  expect(await page.evaluate(() => globalThis.eval("home!==null&&gps!==null"))).toBe(true);
+  await zoomToDot();
+  await checkPrivate();
+  await home.click();
+  await zoomToDot();
+  await checkPrivate();
+  await button.click();
+  await page.locator("#ph [data-s=photo]").selectOption("feb");
+  await checkPrivate();
+  for (const step of [0,-1,1]) {
+    if (step === -1) await page.goBack();
+    if (step === 1) await page.goForward();
+    await expect(page.locator("#ph [data-s=photo]")).toHaveValue(step === -1 ? "dec" : "feb");
+    expect(await page.evaluate(() => [location.hash,history.state?.farmView].some(value =>
+      new URLSearchParams((value || "").slice(1)).has("view")))).toBe(false);
+  }
+  await checkPrivate();
+  await home.click();
+  await page.evaluate(() => globalThis.eval("zoom(2)"));
+  await page.locator("#share").click();
+  expect(await page.locator("#shareLink").inputValue()).toContain("view=");
+});
+
 test("precision, tract labels and full-screen controls remain distinct", async ({page}) => {
   const button = page.getByRole("button", { name: "My Location" });
   await button.click();

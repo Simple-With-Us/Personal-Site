@@ -75,7 +75,7 @@ test("a cluster link retains its card and legacy links still work", async ({ pag
 test("the device location, measurement and page query stay out of shared links", async ({ page }) => {
   await page.goto("/?private=example#photo=dec");
   await page.evaluate(() => globalThis.eval(
-    "setMeas(true);meas.push([999,777]);gpsRecentered=true;home=null;gps={x:999,y:777,acc:8};ox=W/2-gps.x*s;oy=Hh/2-gps.y*s;draw()"));
+    "setMeas(true);meas.push([999,777]);privateView=true;home=null;gps={x:999,y:777,acc:8};ox=W/2-gps.x*s;oy=Hh/2-gps.y*s;draw()"));
   const link = new URL(await openLink(page));
   expect(link.search).toBe("");
   expect(link.hash).not.toMatch(/gps|private|meas|view=|777|999/i);

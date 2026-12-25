@@ -8,6 +8,6 @@ An unrecognized layer in a shared view opens the default map with a short explan
 
 ## Privacy and Compatibility
 
-The link contains map choices in the fragment, with custom map centers rounded to five meters.  A view automatically centered by My Location omits the camera position.  Device readings, measurement drafts, exact feature-card coordinates, page query parameters and personal styling stay out of links.  Opening a link never asks for location permission.
+The link contains map choices in the fragment, with custom map centers rounded to five meters.  After using My Location, both the link and new browser history entries omit the center and zoom, even if the dot was already on screen.  Turn off location and choose Fit Farm to share a map area again.  Device readings, measurement drafts, exact feature-card coordinates, page query parameters and personal styling stay out of links.  Opening a link never asks for location permission.
 
 The farm browser suite checks the history sequence, opening a second page, Photo Only, a shared cluster, a blocked clipboard, an invalid view, and device and measurement privacy at desktop and phone sizes.

@@ -26,6 +26,21 @@ body.full #skipDetails,body.none #skipNav{display:none}
 #shareDialog{width:min(380px,calc(100% - 24px));margin:auto;position:fixed;inset:0;max-height:calc(100% - 24px);z-index:60;border:0;border-radius:16px;box-shadow:0 12px 64px #0004;color:var(--ink);padding:20px;overflow:auto;background:white}
 #shareDialog:not([open]){display:none}
 #shareDialog::backdrop{background:#10261980}
+/* Download: one closed line at the end of the Tracts tab that opens the list of the table files of this build.  The line is there only while the page holds that list. */
+/* The arrow of a closed line is the arrow of the Summary topics, at the right of the line; its rules stand with theirs, further down. */
+.dlBox{margin:14px 0 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.dlBox summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;font-weight:600;cursor:pointer;list-style:none}
+.dlBox summary::-webkit-details-marker{display:none}
+.dlBox ul{list-style:none;margin:0;padding:0 6px 6px}
+.dlBox ul button{display:block;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:10px;background:none;color:var(--ink);text-align:left;font:inherit;font-weight:600;cursor:pointer}
+.dlBox ul button small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.dlBox ul button:disabled{cursor:progress;opacity:.7}
+.dlBox ul button:hover:not(:disabled),.dlBox ul button:focus-visible{background:var(--soft)}
+.dlNote{margin:0;padding:6px 12px 2px;color:var(--ink)}
+.dlNote:empty{display:none}
+/* A tract's line under its card in the Tracts tab, only for the newest photo: open, it says where the estimate and the last canopy reading come from, and its button opens Summary's topic on how far the counts can be trusted.  That button is a page button; the rules of the list of the download line do not reach it. */
+.tractNotes p{margin:0;padding:0 12px 10px}
+.tractNotes .btn{margin:0}
 #shareDialog h2{margin:0 36px 0 0;font-size:20px}
 #closeShare{position:absolute;right:8px;top:8px;background:transparent;font:24px/1 system-ui;border:none;width:44px;height:44px;color:var(--mut);cursor:pointer}
 #shareLink{display:block;width:100%;margin:12px 0;padding:10px;border:1px solid #aeb8b3;border-radius:8px;font-size:16px;height:44px;color:var(--ink)}
@@ -97,8 +112,8 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 #matchPhoto:is(:hover,:focus-visible){text-decoration:underline}
 .summaryJump{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 10px;border:0;border-radius:8px;background:#edf6f1;color:var(--acc);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
 .summaryJump:hover{background:#e2f0e9}
-.summaryJump::after,.summaryTopic>summary::after{content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 4px 0}
-.summaryJump.up::after,.summaryTopic[open]>summary::after{transform:rotate(225deg);margin:4px 2px 0 0}
+.summaryJump::after,.summaryTopic>summary::after,.dlBox>summary::after{content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:0;margin-right:2px;margin-bottom:4px;margin-left:0}
+.summaryJump.up::after,.summaryTopic[open]>summary::after,.dlBox[open]>summary::after{transform:rotate(225deg);margin-top:4px;margin-bottom:0}
 .summaryTopics{margin:18px 0 0;border-top:1px solid var(--line)}
 .summaryHead{padding:6px 0;gap:4px}
 .summaryHead .summaryJump{padding-inline:8px;gap:6px}
@@ -107,7 +122,8 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 .summaryTopic:last-child{border-bottom:1px solid var(--line)}
 .summaryTopic>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 3px;color:var(--ink);font-weight:650;line-height:1.35;cursor:pointer;list-style:none}
 .summaryTopic>summary::-webkit-details-marker{display:none}
-.summaryTopic>summary::after{color:var(--acc)}
+.summaryTopic>summary::after,.dlBox>summary::after{color:var(--acc)}
+.dlBox>summary::after{margin-left:auto}
 .summaryTopic>summary:hover{background:var(--soft)}
 .summaryTopic>div{padding:2px 0 12px}
 #summary-survival[open]>summary{position:sticky;top:0;z-index:1;background:#fff}
@@ -606,18 +622,19 @@ body:has(#compare[open]){overflow:hidden}
 .cmpHeader span{font-size:12px;font-weight:600;color:var(--mut)}
 .cmpHeader strong{font-size:16px;letter-spacing:-.02em}
 .cmpHeader select{position:absolute;inset:0;width:100%;height:100%;min-height:44px;opacity:0;font:inherit;font-size:16px;cursor:pointer}
-#cmpView{position:relative;overflow:hidden;background:var(--bg);isolation:isolate;--split:50%;--handle:clamp(50%,calc(100% - 58px),82%)}
+#cmpView{position:relative;overflow:hidden;background:var(--bg);isolation:isolate;--split:calc(22px + (100% - 44px)*var(--ratio,.5));--handle:clamp(50%,calc(100% - 58px),82%)}
 #cmpMap{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #cmpMap:active{cursor:grabbing}
 #cmpMap.onDivider{cursor:ew-resize}
 #cmpLine{position:absolute;inset:0 auto 0 var(--split);width:2px;transform:translateX(-1px);background:white;box-shadow:0 0 4px #000b;pointer-events:none}
+#cmpView.onePhoto #cmpLine{display:none}
 #cmpSlide{position:absolute;left:0;top:var(--handle);transform:translateY(-50%);width:100%;height:48px;cursor:ew-resize;appearance:none;background:transparent;margin:0;padding:0;touch-action:none;accent-color:var(--acc)}
-#cmpSlide::-webkit-slider-thumb{appearance:none;width:44px;height:44px;border:3px solid white;border-radius:50%;background:var(--acc);box-shadow:0 1px 5px #0007}
+#cmpSlide::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:44px;height:44px;border:3px solid white;border-radius:50%;background:var(--acc);box-shadow:0 1px 5px #0007}
 #cmpSlide::-moz-range-thumb{box-sizing:border-box;width:44px;height:44px;border:3px solid white;border-radius:50%;background:var(--acc);box-shadow:0 1px 5px #0007}
 #cmpSlide:focus-visible{outline:none;box-shadow:none}
 #cmpSlide:focus-visible::-webkit-slider-thumb{outline:4px solid #a7deff;outline-offset:1px}
 #cmpSlide:focus-visible::-moz-range-thumb{outline:4px solid #a7deff;outline-offset:1px}
-#cmpView::after{content:"↔";position:absolute;top:var(--handle);left:calc(22px + (100% - 44px) * var(--ratio,.5));color:white;transform:translate(-50%,-52%);pointer-events:none;font-size:24px}
+#cmpView::after{content:"↔";position:absolute;top:var(--handle);left:var(--split);color:white;transform:translate(-50%,-52%);pointer-events:none;font-size:24px}
 #cmpWarnings{position:absolute;top:6px;left:6px;right:6px;display:flex;gap:6px;justify-content:center;pointer-events:none}
 #cmpWarnings>*{min-width:0;overflow-wrap:anywhere;line-height:1.2}
 #cmpWarnings span,#compare #cmpWarnings button{background:#121e17e8;color:white;border:1px solid #fff9;border-radius:9px;padding:6px 10px;font-size:13px}

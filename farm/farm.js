@@ -1300,6 +1300,10 @@ function installComparison(){
  const pointers=new Map();
  let sides=[],frame=0,w=0,h=0,x=0,y=0,z=1,fit=true,drag=null;
  const request=()=>{if(dialog.open&&!frame)frame=requestAnimationFrame(render)};
+ // The browser keeps the 44 px handle inside the view, so its center stops 22 px from each edge.  The line does too.
+ // The handle stays inside the view, and the photos meet at its middle.  At either end one photo fills the view.
+ const dividerX=()=>22+(w-44)*slide.valueAsNumber/100;
+ const meetX=()=>slide.valueAsNumber<=0?0:slide.valueAsNumber>=100?w:dividerX();
  const shown=(t,left,right)=>z*(t.x-x)+w/2<right&&z*(t.x+t.w-x)+w/2>left&&
   z*(t.y-y)+h/2<h&&z*(t.y+t.h-y)+h/2>0;
  const ready=t=>t.i?.complete&&t.i.naturalWidth;
@@ -1336,9 +1340,14 @@ function installComparison(){
  function updateSlider(){
   const ratio=Number(slide.value)/100;
   view.style.setProperty('--ratio',ratio);
-  view.style.setProperty('--split',slide.value+'%');
-  slide.setAttribute('aria-valuetext',slide.value+'% '+SHORT(sides[0].id)+', '+(100-Number(slide.value))+'% '+SHORT(sides[1].id));
-  request()
+  view.classList.toggle('onePhoto',ratio<=0||ratio>=1);
+  w=view.clientWidth;tellShares();request()
+ }
+ // The spoken shares are those on the screen, so a change of size changes them too.
+ function tellShares(){
+  const left=w?Math.round(100*meetX()/w):slide.valueAsNumber;
+  const text=left+'% '+SHORT(sides[0].id)+', '+(100-left)+'% '+SHORT(sides[1].id);
+  if(slide.getAttribute('aria-valuetext')!==text)slide.setAttribute('aria-valuetext',text)
  }
  function retry(p){
   for(const t of p.pieces)if(t.failed){
@@ -1364,12 +1373,13 @@ function installComparison(){
   const q=Math.min(3,window.devicePixelRatio||1);
   w=view.clientWidth;h=view.clientHeight;
   if(!w||!h)return;
+  tellShares();
   if(fit){x=1008;y=940;z=Math.min((w-16)/2016,(h-16)/1880)}
   if(canvas.width!==Math.round(w*q))canvas.width=Math.round(w*q);
   if(canvas.height!==Math.round(h*q))canvas.height=Math.round(h*q);
   ctx.setTransform(1,0,0,1,0,0);
   ctx.fillStyle=BG;ctx.fillRect(0,0,canvas.width,canvas.height);
-  const mid=Math.round(canvas.width*Number(slide.value)/100);
+  const mid=Math.min(canvas.width,Math.round(meetX()*q));
   const X=u=>Math.round(((u-x)*z+w/2)*q),Y=v=>Math.round(((v-y)*z+h/2)*q);
   for(const [i,p] of sides.entries()){
    const l=i?mid:0,r=i?canvas.width:mid;
@@ -1426,7 +1436,7 @@ function installComparison(){
  // The whole separator can be dragged.  A second finger always takes over for pinch zoom.
  let divider=null;
  function nearDivider(e){
-  const gap=e.clientX-canvas.getBoundingClientRect().left-w*slide.valueAsNumber/100;
+  const gap=e.clientX-canvas.getBoundingClientRect().left-dividerX();
   return Math.abs(gap)<=(e.pointerType==='mouse'?9:22)
  }
  canvas.onpointerdown=e=>{
@@ -1443,7 +1453,7 @@ function installComparison(){
   pointers.set(e.pointerId,[e.clientX,e.clientY]);
   const next=gesture();
   if(divider){
-   slide.valueAsNumber=divider.percent+100*(e.clientX-divider.left)/Math.max(1,w);
+   slide.valueAsNumber=divider.percent+100*(e.clientX-divider.left)/Math.max(1,w-44);
    updateSlider()
   }else move(next[0],next[1],next[2]/drag[2],next[0]-drag[0],next[1]-drag[1]);
   drag=next
@@ -1681,8 +1691,11 @@ let keyMin=true;
 const compactKey=()=>phone()||map.clientWidth<540;
 function dismissKey(){if(!keyMin){keyMin=true;legend()}}
 document.addEventListener('pointerdown',e=>{if(!$('ml').contains(e.target))dismissKey()});
+// Escape closes only a window opened as a modal one.  Older browsers show Share without that, and some do not know the word.
+const modalOpen=()=>[...document.querySelectorAll('dialog[open]')].some(d=>{try{return d.matches(':modal')}catch{return false}});
 document.addEventListener('keydown',e=>{
- if(e.key!=='Escape'||keyMin||!compactKey())return;
+ // An open window closes first.
+ if(e.key!=='Escape'||keyMin||!compactKey()||modalOpen())return;
  e.preventDefault();e.stopPropagation();dismissKey();$('mk').focus({preventScroll:true})
 },true);
 function legend(){const rd=RD[yr],m=$('ml');let h;if(!OV.some(live))h='<b>'+SHORT(photo)+'</b><div class="lg">The overlays are off.</div>';else if(rd&&!readOn)h='<b>'+YEARS[yr].name+'</b>'+dotKey();else if(rd)h='<b>December 2026 Trees, as Read in '+rd.when+'</b>'+rd.cat.filter(w=>rd.on[w]).map(w=>'<div class="lg">'+swR(rd.w[w])+FN(rd.w[w].name,fmt(rc(yr,-1)[w]))+'</div>').join('')+'<div style="margin-top:4px">likely dead pines, solid<br>possible dead pines, open</div>'+dotKey();
@@ -1830,9 +1843,29 @@ function tractPane(){const T=F.tracts,row=(cells,i)=>'<tr'+(i==null?' style="fon
  const col=yr==='dec'?['live pines','likely dead pines','possible dead pines']:RD[yr]?RD[yr].cat.map(w=>RD[yr].w[w].short||RD[yr].w[w].name):AREAS[yr]?['mostly']:HDT[yr]?['canopy height']:onlyT(yr)||onlyTot(yr)?['live pines']:['tree data'];
  const val=(p,i)=>HDT[yr]?['most acres in: '+(i<0?(()=>{const j=[1,2,3,4,5,6,7,8].reduce((b,n)=>hAcre(n,[yr])>hAcre(b,[yr])?n:b,1);return hLab(j)+' ('+hAcre(j,[yr]).toFixed(1)+' acres)'})():HDT[yr].t[i+1]?hTop(HDT[yr].t[i+1]):(HDT[yr].u||[]).includes(String(i+1))?'in the picture, no acres by range':'none tested')]:yr==='dec'?['~'+fmt(p.est[0])+'<br>'+rng(p.est)+'<br><span class="rg">'+fmt(p.live)+' dots</span>',fmt(p.likely),fmt(p.dead-p.likely)]:RD[yr]?RD[yr].cat.map(w=>fmt(rc(yr,F.tracts.indexOf(p))[w])):AREAS[yr]?[most(p)]:onlyT(yr)?[F.tracts.indexOf(p)+1===onlyT(yr).pine[0][0]?est(onlyT(yr).est)+'<br><span class="rg">'+fmt(dotSum(yr))+' dots</span>':p===al?'Tract 3 only':'not on this date']:onlyTot(yr)?[totOf(yr,i+1)?est(totOf(yr,i+1).slice(1)):i<0?'Tracts 2 to 4 only':'not counted']:['no data'];
  $('p-tracts').innerHTML='<div id="td" tabindex="-1" role="region" aria-label="Selected Tract"></div><h1>Tract by Tract</h1><p class="mut">'+(RD[yr]?'These are the likely and possible dead pines of December 2026 that were read on the '+RD[yr].when+' photo.'+(RD[yr].no?'  Those under “no photo” had no usable photo and were not read.':''):AREAS[yr]?'This is the kind of ground that covers the most acres in each tract in '+YEARS[yr].name+'.  Pick a tract to go there.':HDT[yr]?'This is the canopy height range with the most acres in each tract in '+HDT[yr].w+'.  Pick a tract to go there.':onlyT(yr)?YEARS[yr].name+' covers Tract 3 only.  Nothing was counted outside the planted outline.  '+GAPS+'  Pick a tract to go there.':onlyTot(yr)?'Live pines are likely totals for '+YEARS[yr].name+', with their range.  '+onlyTot(yr).without+'  Pick a tract to go there.':yr!=='dec'?'There is no tree data for '+YEARS[yr].name+'.':'Live pines are likely trees, with the dots on the map below them.  Dead pines are dots.  Pick a tract to go there.')+'</p><table><thead><tr><th>tract</th><th>acres</th>'+col.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'
-  +T.map((p,i)=>row([i+1,p.ac.toFixed(1),...val(p,i)],i)).join('')+row(['all',al.ac.toFixed(1),...val(al,-1)])+'</tbody></table>'+(yr==='dec'?'<p class="mut" style="margin-top:10px">'+FEWER+'</p><h2>Live Pines per Acre of Pine Stand</h2><table><thead><tr><th>tract</th><th>acres of pine stand</th><th>live pines per acre</th></tr></thead><tbody>'+T.concat(al).map((p,i)=>'<tr'+(i>5?' style="font-weight:600"':'')+'><td>'+(i>5?'all':i+1)+'</td><td>'+p.pine_ac.toFixed(1)+'</td><td>'+(p.est_acre?est(p.est_acre):'too few pines')+'</td></tr>').join('')+'</tbody></table>':'');
+  +T.map((p,i)=>row([i+1,p.ac.toFixed(1),...val(p,i)],i)).join('')+row(['all',al.ac.toFixed(1),...val(al,-1)])+'</tbody></table>'+(yr==='dec'?'<p class="mut" style="margin-top:10px">'+FEWER+'</p><h2>Live Pines per Acre of Pine Stand</h2><table><thead><tr><th>tract</th><th>acres of pine stand</th><th>live pines per acre</th></tr></thead><tbody>'+T.concat(al).map((p,i)=>'<tr'+(i>5?' style="font-weight:600"':'')+'><td>'+(i>5?'all':i+1)+'</td><td>'+p.pine_ac.toFixed(1)+'</td><td>'+(p.est_acre?est(p.est_acre):'too few pines')+'</td></tr>').join('')+'</tbody></table>':'')+dlBox();
  fitTables($('p-tracts'),'Tracts');
  $('p-tracts').querySelectorAll('tr.s').forEach(e=>{const f=()=>goTract(+e.dataset.i);e.onclick=f;e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}}});tractCard()}
+// ---- where a chosen tract's figures come from, for the newest photo:  one closed line, like the downloads.  It says only what the card above it and Summary do not say for this tract, then points to Summary.
+// HDS runs from the newest height date, so the first date with figures for a tract is its last reading
+const lastHeight=k=>HDS.find(h=>h.t[k])||null;
+// how many random squares the live estimate of a tract rests on, from the page's own sentence
+const squaresOf=i=>{const m=D.txt.trust.join(' ').match(new RegExp('Tract '+(i+1)+': (\\d+) squares'));return m?+m[1]:0};
+// the line stays open or closed as the reader left it when another tract is chosen
+const notesOpen=()=>{globalThis.TSOpen=globalThis.TSOpen||false;return globalThis.TSOpen};
+// Summary's topic on how far the counts can be trusted, opened from a tract
+function toSummary(){
+ tab('sum');
+ const t=$('summary-trust');
+ if(t){expandedSummary.add('summary-trust');t.open=true;focusSummary(t.querySelector('summary')||t)}else $('t-sum').focus()
+}
+function tractSummary(i){
+ const k=String(i+1),h=lastHeight(k),n=squaresOf(i),T=h&&h.t[k];
+ return '<details id="ts" class="dlBox tractNotes"'+(notesOpen()?' open':'')+'><summary>Where These Figures Come From</summary><p>'
+ +(n?'The live estimate for this tract comes from '+n+' squares read without seeing the dots.':'The page gives no square count for the estimate of this tract.')
+ +(T?'\u00a0 The last canopy reading with figures for this tract is from '+h.w+', over '+Math.round(T[1]*100)+'% of the tract.':'\u00a0 No canopy reading gives figures for this tract.')
+ +'</p><p>Nothing was checked on the ground, and heights are in ranges, not single feet.\u00a0 <button type="button" class="btn" id="ts-summary">How Reliable Are the Counts?</button></p></details>';
+}
 function tractCard(){if(selTract<0){$('td').innerHTML='';return}const p=F.tracts[selTract];let h='<div class="kpi"><div class="tractTitle"><h2>'+p.n+'</h2><button class="btn" id="tractList">All Tracts ↓</button></div><div class="mut">'+YEARS[yr].name+'</div><p style="margin:6px 0 0">';const size='size: '+p.ac.toFixed(1)+' acres';
  if(yr==='dec')h+=FG([size,'estimated live pines: '+est(p.est),p.est_dead&&'estimated standing dead pines: '+est(p.est_dead),p.est_acre&&'pine stands: '+p.pine_ac.toFixed(1)+' acres',p.est_acre&&'live pines per acre of pine stand: '+est(p.est_acre)])
   +(p.est_acre?'<span class="mut">Stand density counts only pines inside stands.\u00a0 '+fmt(p.live_stand)+' of the '+fmt(p.live)+' live dots are inside, so it uses that share of the live pine estimate.</span>':'')
@@ -1841,7 +1874,8 @@ function tractCard(){if(selTract<0){$('td').innerHTML='';return}const p=F.tracts
   +(p.est_dead?'<span class="mut">The standing dead estimate accounts for missed trees and mistaken dots.</span>':D.txt.tract[selTract+1]?'':'<span class="mut">Too few dots were checked here to estimate standing dead pines.</span>')
   +(p.w?'<strong class="tractMarks">January 2022 Photo</strong>'+fmt(rcN('jan',selTract))+' likely and possible dead pine marks could be checked on that photo:'+FG(['green: '+fmt(p.w[1]),'not green: '+fmt(p.w[0]),'unclear: '+fmt(p.w[2])]):'')+(D.txt.tract[selTract+1]?rich(D.txt.tract[selTract+1]):'');
  else h+=RD[yr]?'Likely and possible dead pines here, as read on the '+RD[yr].when+' photo:'+FG(['read: '+fmt(rcN(yr,selTract))].concat(RD[yr].cat.filter(w=>w!==RD[yr].no).map(w=>RD[yr].w[w].name+': '+fmt(rc(yr,selTract)[w]))))+(RD[yr].no?'Not read:'+FG(RD[yr].cat.filter(w=>w===RD[yr].no).map(w=>RD[yr].w[w].name+': '+fmt(rc(yr,selTract)[w]))):''):HDT[yr]?(HDT[yr].t[selTract+1]?FG(['canopy height: '+HDT[yr].w,'median where trees stand over 15 ft: '+canMid(HDT[yr],String(selTract+1)),'tallest 5% reach: '+hFt(HDT[yr].t[selTract+1][3]),'measured: '+Math.round(HDT[yr].t[selTract+1][1]*100)+'%','most acres in: '+hTop(HDT[yr].t[selTract+1])])+(HDT[yr].t[selTract+1][6]?'<br>'+HDT[yr].t[selTract+1][6]:''):(HDT[yr].n||'No tested height for this tract on this date.')):AREAS[yr]?FG([size].concat(DOTS[yr]?DOTS[yr].pine.filter(q=>q[0]===selTract+1).map(q=>'pine dots: '+fmt(q[1])).concat(totOf(yr,selTract+1)?['live pines: '+est(totOf(yr,selTract+1).slice(1))]:[],CAR[yr]?CAR[yr].n.filter(q=>q[0]===selTract+1).map(q=>carName()+': '+fmt(q[1])):[],'hardwood '+(DOTS[yr].seen?'dots':'rings')+': '+DOTS[yr].hardwood[selTract]):[],AREAS[yr].c.map((c,j)=>[aName(yr,c),AREAS[yr].a[selTract][j]]).filter(v=>v[1]>=.05).sort((a,b)=>b[1]-a[1]).map(v=>v[0]+': '+v[1].toFixed(1)+' acres'))):onlyT(yr)?(A=>selTract+1===A.pine[0][0]?FG([size,'live pines: '+est(A.est),'live pine dots on the map: '+fmt(dotSum(yr)),'pine stand: '+A.pine[0][2].toFixed(1)+' acres','live pines per acre of pine stand: ~'+A.acre]):FG([size])+' This tract is not on this date.')(onlyT(yr)):onlyTot(yr)?FG([size].concat(totOf(yr,selTract+1)?['live pines: '+est(totOf(yr,selTract+1).slice(1))]:[],CAR[yr]?CAR[yr].n.filter(q=>q[0]===selTract+1).map(q=>carName()+': '+fmt(q[1])):[]))+(totOf(yr,selTract+1)?'':' It was not counted on this date.'):'There is no tree data for this date.';
- $('td').innerHTML=h+'</p></div>';
+ $('td').innerHTML=h+'</p></div>'+(yr==='dec'?tractSummary(selTract):'');
+ const link=$('ts-summary');if(link)link.onclick=toSummary;
  $('tractList').onclick=()=>{
   const row=$('p-tracts').querySelector('tr.sel');
   row.focus({preventScroll:true});row.scrollIntoView({block:'center',behavior:'instant'})
@@ -2087,3 +2121,60 @@ $('shareNative').onclick=async()=>{
  try{await navigator.share({title:document.title,url:shareInput.value})}
  catch(e){if(e.name!=='AbortError')$('shareResult').textContent='Sharing is unavailable.\u00a0 Choose Copy Link instead.'}
 };
+
+// ---- downloads.  The Tracts tab shows one closed line, "Download These Tables", that opens the list of the table files of this build.  The list comes from exports/index.json, which pack.py writes beside the page's data in the same run.  It is used only while it names the build of the page's own data, and a file is saved only after its bytes match the sha256 in that list.  So a table from another build, or one that came through changed, never reaches the reader.  Without a list, or without a way to check a file, the line stays hidden:  no dead link.
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+// the state lives on the page, because the Tracts tab is drawn before this end of the script has run
+function dlState(){return globalThis.DL||(globalThis.DL={files:null,open:false,note:'',busy:''})}
+const HEX64=/^[0-9a-f]{64}$/;
+// the list as the page may use it:  whole, and naming the build b of the page that reads it
+function dlTake(list,b){
+ if(!list||typeof list!=='object'||list.build!==b||!Array.isArray(list.files)||!list.files.length)return null;
+ const seen=new Set();
+ for(const x of list.files){
+  if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).sort().join()!=='about,bytes,name,rows,sha256,title')return null;
+  if(typeof x.name!=='string'||!/^[A-Za-z0-9-]+\.(csv|txt)$/.test(x.name)||seen.has(x.name)||typeof x.title!=='string'||typeof x.about!=='string'||x.title.length>80||x.about.length>160)return null;
+  if(typeof x.sha256!=='string'||!HEX64.test(x.sha256)||!Number.isInteger(x.bytes)||x.bytes<0||!(x.rows===null||Number.isInteger(x.rows)&&x.rows>=0))return null;
+  seen.add(x.name);
+ }
+ return list.files.map(x=>({name:x.name,title:x.title,about:x.about,sha256:x.sha256,bytes:x.bytes}));
+}
+function dlItems(){const s=dlState();return s.files?s.files.map(x=>'<li><button type="button" data-file="'+esc(x.name)+'"><span>'+esc(x.title)+'</span><small>'+esc(x.about)+'</small></button></li>').join(''):''}
+function dlBox(){const s=dlState();return '<details id="dl" class="dlBox"'+(s.files?'':' hidden')+(s.open?' open':'')+'><summary>Download These Tables</summary><p id="dlNote" class="dlNote" role="status"></p><ul>'+dlItems()+'</ul></details>'}
+function dlShow(){const d=$('dl');if(!d)return;const s=dlState();d.hidden=!s.files;if(!s.files)d.open=false;d.querySelector('ul').innerHTML=dlItems();dlNote()}
+function dlNote(){const n=$('dlNote');if(n)n.textContent=dlState().note}
+// the line of one file reads its own state, so the list is not redrawn under the finger
+function dlType(name){return /\.csv$/.test(name)?'text/csv':/\.json$/.test(name)?'application/json':'text/plain'}
+function dlBusy(name){const b=document.querySelector('#dl [data-file="'+CSS.escape(name)+'"]'),f=dlState().files.find(x=>x.name===name);if(b&&f){b.disabled=!!dlState().busy;b.querySelector('span').textContent=f.title+(dlState().busy?' (downloading…)':'')}}
+function dlLoad(){
+ const b=D.build,s=dlState();
+ if(typeof b!=='string'||!HEX64.test(b)||!globalThis.crypto||!crypto.subtle){s.files=null;dlShow();return Promise.resolve(false)}
+ return fetch('exports/index.json?b='+b,{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(list=>{
+  s.files=dlTake(list,b);if(!s.files)s.open=false;
+  dlShow();
+  return !!s.files;
+ });
+}
+async function dlSave(name){
+ const s=dlState(),b=D.build,f=s.files&&s.files.find(x=>x.name===name);
+ if(!f||s.busy)return;
+ s.busy=name;s.note='';dlNote();dlBusy(name);
+ try{
+  const r=await fetch('exports/'+name+'?b='+b,{cache:'no-store'});
+  if(!r.ok)throw new Error('missing');
+  const data=await r.arrayBuffer();
+  const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('');
+  if(sum!==f.sha256||data.byteLength!==f.bytes)throw new Error('changed');
+  // each file is saved as its own type, so a browser keeps the name's ending
+  const url=URL.createObjectURL(new Blob([data],{type:dlType(name)}));
+  const a=document.createElement('a');a.href=url;a.download=name;a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }catch(e){
+  s.note=e.message==='changed'?'That file did not come through whole.\u00a0 Try again.':'That file could not be fetched just now.\u00a0 Try again, or reload the page for the latest tables.';
+ }
+ s.busy='';dlBusy(name);dlNote();
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#dl [data-file]');if(b)dlSave(b.dataset.file)});
+// opening the line asks for the list again, so a page left open across a new edition shows what that edition still has
+document.addEventListener('toggle',e=>{if(e.target.id==='dl'){dlState().open=e.target.open;if(e.target.open)dlLoad()}},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='ts')globalThis.TSOpen=e.target.open},true);
+dlLoad();

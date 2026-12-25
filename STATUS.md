@@ -8,7 +8,13 @@
 
 - 2026-12-25: Smaller farm map windows keep more space for the ruler, tract numbers and missing-photo controls.  Finishing a measurement keeps the current view.  A slow photo leaves the map buttons within reach.  See [Compact Measurement and Location Notices](docs/rollouts/2026-12-25-farm-compact-measure.md).
 
+- 2026-12-25: A chosen tract in the farm Tracts tab is followed by one closed line, "Where These Figures Come From", for the newest photo: how many squares its estimate comes from, its last canopy reading with its date and coverage, and what was not checked, with a button that opens Summary.  See [a tract's figures explained](docs/rollouts/2026-12-25-farm-tract-figures-explained.md).
+
+- 2026-12-25: The farm page can download its tables whole.  The packer writes them beside the page's data in the same run, with a manifest that names the build of that data and the sha256 of each file, and the Tracts tab lists them only while the manifest names the page's own build.  See [farm downloads bound to the build](docs/rollouts/2026-12-25-farm-downloads-build.md).
+
 - 2026-12-25: The farm map adds close-up detail for January 2022.  Summary distinguishes the photo date from the readings, and short windows show which photo or detail failed above Retry Photo.  See [January detail and date comparisons](docs/rollouts/2026-12-25-farm-january-detail.md).
+
+- 2026-12-25: January 2022 close-ups are tested across date changes.  A sharper piece that arrives late shows over no other date, and a missing one leaves the first photo readable.  See [January close-ups across dates](docs/rollouts/2026-12-25-farm-january-close-ups-across-dates.md).
 
 - 2026-12-25: Compact farm windows keep the date controls apart and the reading panel within reach.  Green numbered badges replace overlapping tract names.  See [farm summary navigation](docs/rollouts/2026-12-25-farm-summary-navigation.md).
 

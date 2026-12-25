@@ -1,8 +1,9 @@
 """Pack data/ into farm-data.js, the one file the page loads, and copy the older areas to areas/ and the older tree dots to dots/, and the survival dots beside it (survival.json and survival-2019.json), and the pine rings to carried/.
 
     python3 pack.py OUT_FOLDER [PHOTOS.json]
+    python3 pack.py --selftest
 
-The photos are kept outside this repository.  Without PHOTOS.json the map still works, with no December 2026, February 2026 or January 2022 photo behind it.   The canopy height pictures (heights/) stay on the server beside the photos too, so nothing copies them.
+The photos are kept outside this repository.  Without PHOTOS.json the map still works, with no December 2026, February 2026 or January 2022 photo behind it.   The canopy height pictures (heights/) stay on the server beside the photos too, so nothing copies them.  --selftest checks the cluster check on made-up dots and reads no data.
 """
 import base64, csv, json, math, pathlib, re, shutil, struct, sys
 
@@ -12,6 +13,7 @@ JAN = ['', 'not green', 'green', 'unclear']
 FEB = ['', 'green', 'bare', 'brown', 'unclear', 'no photo']
 READ = {'group': ['lp'], 'likely': ['le'], 'likely, green in feb': ['le', 'lf'], 'not settled': ['pe'], 'moved to hardwood': ['mv'], '': []}
 FILES = [f'tract-{i}' for i in range(1, 7)] + ['outside', 'lost-since-2022']
+PAD, CORNERS = 4.0, 8                                 # meters grown from the hull of a cluster, and points per quarter circle at each corner
 
 
 def b8(v): return base64.b64encode(bytes(v)).decode()
@@ -20,6 +22,130 @@ def tenth(v): return round(float(v) * 10)
 def load(name): return json.loads((HERE / name).read_text(encoding='utf-8'))
 def rows(name):
     with open(HERE / name, encoding='utf-8', newline='') as f: return list(csv.DictReader(f))
+
+
+def inside(ring, x, y):
+    """Whether a point lies inside a closed ring, by the even-odd rule the cluster counts were made with."""
+    k = False
+    for (a, b), (c, d) in zip(ring, ring[1:] + ring[:1]):
+        if (b > y) != (d > y) and x < (c - a) * (y - b) / (d - b) + a: k = not k
+    return k
+
+
+def hull(points):
+    """The convex hull of points, without a point repeated.  Points on one line are given back as they are."""
+    p = sorted(set(points))
+    if len(p) < 3: return p
+    def half(q):
+        h = []
+        for c in q:
+            while len(h) > 1 and (h[-1][0] - h[-2][0]) * (c[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (c[0] - h[-2][0]) <= 0: h.pop()
+            h.append(c)
+        return h[:-1]
+    return half(p) + half(p[::-1])
+
+
+def grow(h, d):
+    """Convex hull h grown by d meters, with its corners rounded."""
+    return hull([(x + d * math.cos(math.pi * 2 * i / (4 * CORNERS)), y + d * math.sin(math.pi * 2 * i / (4 * CORNERS))) for x, y in h for i in range(4 * CORNERS)])
+
+
+def whole(dots, number):
+    """The one outline of a cluster:  the convex hull of the dots that carry its number, all likely dead pines, grown by PAD meters with the corners rounded, at two decimals and closed.  This is the only place an outline is made.  The page draws this line, and the counts of the row are made inside it."""
+    if not dots: raise SystemExit(f'cluster {number}: no dot carries its number, so there is no outline to draw')
+    r = [[round(x, 2), round(y, 2)] for x, y in grow(hull([(float(t['x']), float(t['y'])) for t in dots]), PAD)]
+    return r + [r[0]]
+
+
+def outline_fault(n, ring, new):
+    """Why a stored outline is not the whole outline of its dots:  the first point that differs, or the number of points."""
+    if len(ring) != len(new): return f'cluster {n}: the outline is not the whole outline of its dots at two decimals ({len(ring)} points against {len(new)})'
+    for i, (p, q) in enumerate(zip(ring, new)):
+        # Both outlines already use the public two-decimal grid.
+        if p != q:
+            g = lambda v: format(v, '.12g')
+            return f'cluster {n}: the outline is not the whole outline of its dots at two decimals (point {i} is {g(p[0])}, {g(p[1])}, where its dots give {g(q[0])}, {g(q[1])})'
+
+
+def cluster_faults(trees, clusters):
+    """What is wrong with the cluster rows against the dots, one line each.  Only a likely dead pine inside Tracts 1 to 6 carries a cluster number, and every number a dot carries has a row.  A row's likely count is the number of dots that carry its number, its outline is the whole outline of those dots (see whole), and it holds exactly the possible dead pines the row counts, because the page draws that line beside that count."""
+    poss, members, others, faults, seen, carried = [r for r in trees if r['tract'] < 6 and r['mark'] == 'possible'], {}, {}, [], set(), set()
+    for r in trees:
+        if not r['cluster']: continue
+        n = str(r['cluster'])
+        carried.add(n)
+        if r['tract'] < 6 and r['mark'] == 'likely': members.setdefault(n, []).append(r)
+        else: others.setdefault(n, []).append(r)
+    for c in clusters:
+        n, ring, own = str(c['number']), c['outline'], members.get(str(c['number']), [])
+        if n in seen: faults.append(f'cluster {n} appears twice'); continue
+        seen.add(n)
+        for r in others.get(n, []):
+            faults.append(f"cluster {n}: dot {r.get('id', '?')} carries its number but is marked {r['mark']}" if r['tract'] < 6 else f"cluster {n}: dot {r.get('id', '?')} in {FILES[r['tract']]} carries its number, but clusters hold dots inside Tracts 1 to 6")
+        if not (isinstance(ring, list) and len(ring) >= 4 and ring[0] == ring[-1] and all(isinstance(p, list) and len(p) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in p) for p in ring)):
+            faults.append(f'cluster {n}: outline must be a closed ring of at least three x, y points, with the first one repeated at the end'); continue
+        if len(own) != c['likely']: faults.append(f'cluster {n}: likely is {c["likely"]}, but {len(own)} dots carry its number')
+        if not own: faults.append(f'cluster {n}: no dot carries its number, so there is no outline to draw'); continue
+        why = outline_fault(n, ring, whole(own, n))
+        if why: faults.append(why)
+        xs, ys = [p[0] for p in ring], [p[1] for p in ring]
+        # a dot outside the ring's box is outside the ring, so only the others need the line test
+        got = sum(inside(ring, float(r['x']), float(r['y'])) for r in poss if min(xs) <= float(r['x']) <= max(xs) and min(ys) <= float(r['y']) <= max(ys))
+        if got != c['possible_inside']: faults.append(f'cluster {n}: possible_inside is {c["possible_inside"]}, but the outline holds {got} possible dead pines')
+    # a number a dot carries with no row would reach the page as a spot with no outline
+    for n in sorted(carried - seen, key=lambda v: (len(v), v)): faults.append(f'cluster {n}: dots carry its number, but it has no row')
+    return faults
+
+
+def example():
+    """Made-up dots for the selftests, here and in tools/cluster_outlines.py.  A square of likely dots 40 m on a side with one in its middle, all of cluster 7, and three possible dots:  one in the middle, one just inside a rounded corner, and one far away.  Gives the dots, the whole outline of the cluster and the three possible spots."""
+    square, mid = [(100, 100), (140, 100), (140, 140), (100, 140)], (120, 120)
+    ring = grow(hull(square), PAD)
+    cx, cy = sum(x for x, _ in ring) / len(ring), sum(y for _, y in ring) / len(ring)
+    v, d = ring[2], math.hypot(cx - ring[2][0], cy - ring[2][1])
+    near = (v[0] + .03 * (cx - v[0]) / d, v[1] + .03 * (cy - v[1]) / d)
+    far = (300, 300)
+    dot = lambda p, mark, cluster='', tract=0, id='': {'x': str(p[0]), 'y': str(p[1]), 'mark': mark, 'cluster': cluster, 'tract': tract, 'id': id}
+    t = [dot(p, 'likely', '7', id=str(i)) for i, p in enumerate(square + [mid])] + [dot(p, 'possible', id=str(5 + i)) for i, p in enumerate((mid, near, far))]
+    return t, whole([r for r in t if r['cluster'] == '7'], 7), mid, near, far
+
+
+def selftest():
+    """Checks the cluster check and the acres limit on the dots of example().  Nothing here reads farm/data.  Prints the checks that fail and returns how many did."""
+    t, full, mid, near, far = example()
+    dot = lambda p, mark, cluster, tract, id: {'x': str(p[0]), 'y': str(p[1]), 'mark': mark, 'cluster': cluster, 'tract': tract, 'id': id}
+    row = {'number': 7, 'likely': 5, 'possible_inside': 2}
+    hurt = [p[:] for p in full]
+    hurt[5][0] += 30                                   # a closed ring with one point pushed 30 m out, which holds the same possible dots
+    cut = [[round(x, 1), round(y, 1)] for x, y in full[:-1][::4]]
+    cut = cut + [cut[0]]                               # the outline as it used to be stored, every fourth point at one decimal
+    whole7 = {'outline': full}
+    fine = [p[:] for p in full]
+    fine[1][1] += .001
+    checks = [
+        ('a row with its whole outline and the right counts has no fault', cluster_faults(t, [{**row, **whole7}]) == []),
+        ('off-grid edits cannot pass as a two-decimal outline', bool(outline_fault('7', fine, full))),
+        ('a damaged closed outline is named while it still holds the same possible dead pines', inside(hurt, *mid) and inside(hurt, *near) and not inside(hurt, *far)
+         and cluster_faults(t, [{**row, 'outline': hurt}]) == [f'cluster 7: the outline is not the whole outline of its dots at two decimals (point 5 is {full[5][0] + 30:g}, {full[5][1]:g}, where its dots give {full[5][0]:g}, {full[5][1]:g})']),
+        ('a dot marked possible that carries a cluster number is named, with its id', cluster_faults(t + [dot((200, 200), 'possible', '7', 0, '9')], [{**row, **whole7}]) == ['cluster 7: dot 9 carries its number but is marked possible']),
+        ('a cluster number with no row is named', cluster_faults(t + [dot((500, 500), 'likely', '9', 0, '10')], [{**row, **whole7}]) == ['cluster 9: dots carry its number, but it has no row']),
+        ('a dot outside the six tracts that carries a cluster number is named', cluster_faults(t + [dot((60, 60), 'likely', '7', 6, '11')], [{**row, **whole7}]) == ['cluster 7: dot 11 in outside carries its number, but clusters hold dots inside Tracts 1 to 6']),
+        ('a cut outline is named with its point counts and the possible count it holds', cluster_faults(t, [{**row, 'outline': cut}]) == ['cluster 7: the outline is not the whole outline of its dots at two decimals (10 points against 37)', 'cluster 7: possible_inside is 2, but the outline holds 1 possible dead pines']),
+        ('a likely count that is off is named with the dots', cluster_faults(t, [{**row, 'likely': 4, **whole7}]) == ['cluster 7: likely is 4, but 5 dots carry its number']),
+        ('a possible count that is off is named with what the outline holds', cluster_faults(t, [{**row, 'possible_inside': 3, **whole7}]) == ['cluster 7: possible_inside is 3, but the outline holds 2 possible dead pines']),
+        ('a ring that is not closed is named', cluster_faults(t, [{**row, 'outline': full[:-1]}]) == ['cluster 7: outline must be a closed ring of at least three x, y points, with the first one repeated at the end']),
+        ('a number that appears twice is named', cluster_faults(t, [{**row, **whole7}, {**row, **whole7}])[-1] == 'cluster 7 appears twice'),
+        ('a row that no dot carries is named', cluster_faults(t, [{**row, **whole7}, {'number': 8, 'likely': 0, 'possible_inside': 0, 'outline': full}]) == ['cluster 8: no dot carries its number, so there is no outline to draw']),
+        # the acres limit
+        ('a tract a tenth of an acre from map.json passes, and the next tract\'s acres under a tract are named', acres_fault('december-2026', '5', 57.5, 57.6) is None
+         and acres_fault('december-2026', '3', 90.6, 91.0) == 'canopy.json december-2026 tract 3: acres must be the ground of the tract in the picture, within a quarter acre of its 91.0 acres in map.json, not 90.6'),
+        ('the limit is a quarter acre, on either side', acres_fault('x', '1', 10.25, 10) is None and acres_fault('x', '1', 9.75, 10) is None and acres_fault('x', '1', 9.74, 10) is not None),
+        ('a tract with no acres in map.json is not checked', acres_fault('x', '6', 10.3, None) is None),
+    ]
+    bad = [name for name, good in checks if not good]
+    print(f'pack.py selftest: {len(checks)} checks, {len(bad)} failed')
+    for b in bad: print(f'  failed: {b}')
+    return len(bad)
 
 
 def rings():
@@ -39,8 +165,18 @@ def rings():
     return {d: {'k': f['kind'], 'n': [[int(t), len(v) // 2] for t, v in f['pine'].items()], **({'s': [{'t': [int(t) for t in q['tracts']], 'b': q['before'], 'a': q['after'], 'c': int(q.get('crown', False))} for q in f['seen']]} if f['kind'] == 'both' else {})} for d, f in files.items()}
 
 
-def canopy(order):
-    """The canopy height ranges and the dates with tested heights, or None while there are none.  It is small, so it is packed whole.  The pictures stay on the server."""
+# canopy.json gives the ground of the tract in each picture, a square meter at a time and written to one decimal, so it differs a little from the tract's acres in map.json:  every cell so far is within 0.1 acre.  A quarter acre is midway between that and the closest two tracts, 3 and 4 (91.0 and 90.6 acres, 0.4 apart), so a row under the wrong tract number stops the build.  Half an acre, the old limit, let that one through.
+ACRES_OFF = .25
+
+
+def acres_fault(on, k, acres, own):
+    """Why a tract's acres in canopy.json are too far from its acres in map.json, or None when they are close.  A tract with no acres in map.json is not checked."""
+    if not isinstance(own, (int, float)) or abs(acres - own) <= ACRES_OFF: return None
+    return f'canopy.json {on} tract {k}: acres must be the ground of the tract in the picture, within a quarter acre of its {own} acres in map.json, not {acres}'
+
+
+def canopy(order, tract_acres):
+    """The canopy height ranges and the dates with tested heights, or None while there are none.  It is small, so it is packed whole.  The pictures stay on the server.  `tract_acres` are the acres `map.json` gives each tract."""
     if not (HERE / 'canopy.json').exists(): return None
     c = load('canopy.json')
     edges, cols, dates = c.get('edges') or [], c.get('colors') or [], c.get('dates') or []
@@ -78,6 +214,12 @@ def canopy(order):
                 raise SystemExit(f'canopy.json {on} tract {k}: acres, covered (0 to 1), median and p95 must be numbers')
             if not (over is None or num(over) and over >= edges[2]) or not isinstance(note, str):
                 raise SystemExit(f'canopy.json {on} tract {k}: over15 must be a number of feet over {edges[2]}, or left out')
+            own = tract_acres[int(k) - 1]
+            bad = acres_fault(on, k, acres, own)
+            if bad: raise SystemExit(bad)
+            # The eight rounded bins contribute up to 8 * 0.05 acre of error.
+            # Rounding the area and fraction adds 0.05 * cov + 0.0005 * acres.
+            # Together that stays below half an acre even on the largest tract.
             if not (isinstance(rng, list) and len(rng) == 8 and all(num(a) and a >= 0 for a in rng)) or abs(sum(rng) - acres * cov) > .5:
                 raise SystemExit(f'canopy.json {on} tract {k}: "ranges" must be the acres in each of the 8 ranges, adding up to the measured ground')
             t[k] = [acres, cov, med, p95, over, rng, note.strip()]
@@ -95,9 +237,12 @@ def pack(photos=()):
         for k in READ[r['read']]: marks[k].append(r['id'])
         if r['mark'] == 'likely': marks['lk'].append(r['id'])
     sq = rows('pine-squares.csv')
+    cl = load('clusters.json')
+    faults = cluster_faults(trees, cl)
+    if faults: raise SystemExit('clusters.json does not match the dots:\n  ' + '\n  '.join(faults[:12]) + (f'\n  and {len(faults) - 12} more' if len(faults) > 12 else ''))
     spots = [{'n': c['number'], 'd': c['likely'] + c['possible_inside'], 'j': c['read_jan2022'], 'l': c['live_within_50ft'], 'a': c['acres'], 't': c['tract'], 'x': c['x'], 'y': c['y'],
               'la': round(a[0] + a[1] * c['x'] + a[2] * c['y'], 6), 'lo': round(a[3] + a[4] * c['x'] + a[5] * c['y'], 6),
-              'r': c['outline'], 'w': c['not_green_jan2022'], 'q': c['may_hold_hardwoods'], 'k': c['likely']} for c in load('clusters.json')]
+              'r': c['outline'], 'w': c['not_green_jan2022'], 'q': c['may_hold_hardwoods'], 'k': c['likely']} for c in cl]
     return {
         'x': b16([tenth(r['x']) for r in trees]), 'y': b16([tenth(r['y']) for r in trees]), 'r': b8([tenth(r['radius']) for r in trees]),
         'k': b8([KIND.index(r['kind']) for r in trees]), 't': b8([r['tract'] for r in trees]), 's': b16([int(r['cluster'] or 0) for r in trees]),
@@ -106,11 +251,12 @@ def pack(photos=()):
         'tracts': [{'n': t['name'], 'x': t['x'], 'y': t['y'], 'r': t['outline']} for t in load('tracts.json')], 'spots': spots,
         'cells': {'x': b16([int(r['x']) for r in sq]), 'y': b16([int(r['y']) for r in sq]), 'l': b8([int(r['live']) for r in sq]), 'size': m['frame']['square']},
         'hw': {**m['hardwood'], 'd': base64.b64encode((HERE / 'hardwood.png').read_bytes()).decode()},
-        'old': m['older_photos'], 'sharp': m['sharper_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'sv2': m['survival_2019'], 'car': rings(), 'fb': load('feb-blur-green.json'), 'canopy': canopy(m['order']),
+        'old': m['older_photos'], 'sharp': m['sharper_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'sv2': m['survival_2019'], 'car': rings(), 'fb': load('feb-blur-green.json'), 'canopy': canopy(m['order'], [t.get('ac') for t in m['figures']['tracts']]),
     }
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--selftest']: sys.exit(selftest())
     out = pathlib.Path(sys.argv[1])
     photos = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding='utf-8')) if len(sys.argv) > 2 else []
     (out / 'areas').mkdir(parents=True, exist_ok=True)

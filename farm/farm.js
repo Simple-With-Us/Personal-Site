@@ -385,7 +385,7 @@ const on=[];LAYERS.forEach(l=>on[l.k]=!!l.on);const vis=k=>RD[yr]?readOn&&(k===0
 const imgs={},OLD={};D.old.forEach(o=>OLD[o.id]=o);
 // b: the part of the map a photo covers, when that is not all of it.  lv: sets of pieces from coarse to sharp, each with its size in meters, the zoom that asks for it and the pieces that hold no photo.
 function piecesOf(a,o,d,x){const[X0,Y0,BW,BH]=o.b||[0,0,2016,1880];(o.lv||(o.z?[[o.z,1.3,[]]]:[])).forEach(([z,at,none],l)=>{for(let r=0;r*z<BH;r++)for(let c=0;c*z<BW;c++)if(!none.includes(c+'_'+r))a.push({x:X0+c*z,y:Y0+r*z,w:Math.min(z,BW-c*z),h:Math.min(z,BH-r*z),u:d+(o.lv?l+'/':'')+c+'_'+r+x,i:null,at,top:l>0})})}
-// Two dates have a sharper photo laid over the first one.  Its pieces are clear where it has no photo and fade out at the edge, so the first one shows there.  first: a small picture of all of it, for the whole map; without one the first photo shows until you zoom in, and nothing more is fetched.
+// Some dates have a sharper photo laid over the first one.  Its pieces are clear where it has no photo and fade out at the edge, so the first one shows there.  first: a small picture of all of it, for the whole map; without one the first photo shows until you zoom in, and nothing more is fetched.
 const SHARP=D.sharp||{};
 function layOver(id,a){
  const o=SHARP[id];if(!o)return a;
@@ -1093,7 +1093,8 @@ function dateField(name,label,options,compact){
  return '<label'+(compact?' class="dateChoice"':'')+'>'+face+'<select data-s="'+name+'" aria-label="'+label+' date">'+choices+'</select></label>';
 }
 const dates=(compact=false)=>dateField('photo','photo',D.order,compact)+dateField('ov','overlay',['',...D.order.filter(HAS),...HDS.map(h=>h.id)],compact)+'<button class="po" data-po></button>';
-function bindDates(r){r.querySelectorAll('select[data-s]').forEach(e=>e.onchange=()=>{if(e.dataset.s==='photo')setPhoto(e.value);else{restoreOverlays();ov=e.value;canPick(ov);refresh()}})}
+function setOverlayDate(id){restoreOverlays();ov=id;canPick(ov);refresh()}
+function bindDates(r){r.querySelectorAll('select[data-s]').forEach(e=>e.onchange=()=>{if(e.dataset.s==='photo')setPhoto(e.value);else setOverlayDate(e.value)})}
 // the overlay follows the photo until another date is picked; its first choice always leads back
 function syncDateFace(select){
  const face=select.parentElement.querySelector('.dateFace');
@@ -1273,7 +1274,21 @@ const F=D.facts,al=F.all,ps=(a,c)=>a.map(t=>'<p'+(c?' class="mut"':'')+'>'+rich(
 const kpi=(v,lab,col)=>'<div class="kpi"><div class="big" style="color:'+col+'">'+v+'</div><div class="lab">'+lab+'</div></div>';
 // the state catalog lists its photos as CC0; a photo from anywhere else gets only its credit
 const cc0=o=>o.cr.includes('Texas Geographic Information Office')||o.cr.startsWith('Texas Orthoimagery')?(o.areas?'  The USDA photo':'  It')+' is in the public domain (CC0).':'';
-const credit=()=>OLD[photo]?'<p class="mut">The photo shown is from '+OLD[photo].name+'.  Photo: '+OLD[photo].cr+'.</p>':'';
+// The photo underneath can be years away from the observations in this panel.
+function dateContext(){
+ if(photo===yr)return '';
+ const kind=HDT[yr]?'Heights':RD[yr]?'Readings':'Figures';
+ const action=!hid&&HAS(photo)?'<button type="button" id="matchPhoto">Use Photo Date</button>':'';
+ return '<div class="dateContext"><div><span>Photo</span><strong>'+SHORT(photo)+'</strong><span>'+kind+'</span><strong>'+(HDT[yr]?.w||SHORT(yr))+'</strong></div>'+action+'</div>'
+}
+function photoDetail(){
+ const o=OLD[photo],note=SHARP[photo]?.note;
+ if(photo===yr&&(!note||photo==='dec'))return '';
+ const info=o?'<p>'+YEARS[photo].why+'</p><p class="mut">'+o.cr+'.'+cc0(o)+'</p>':
+  note?'<p>'+note+'</p>':YEARS[photo].why?'<p>'+YEARS[photo].why+'</p>':'';
+ if(!info)return '';
+ return summaryTopic('summary-source-'+photo,'Photo Detail · '+YEARS[photo].name,info)
+}
 const areaTable=(A,z)=>'<table class="ar"><thead><tr><th>acres</th>'+[1,2,3,4,5,6].map(i=>'<th>'+i+'</th>').join('')+'<th>all</th></tr></thead><tbody>'+A.c.map((c,j)=>'<tr><td><span class="an">'+areaSw(c)+aName(yr,c)+'</span></td>'+A.a.map((r,i)=>'<td'+(i===6?' style="font-weight:600"':'')+'>'+r[j].toFixed(1)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 // from 2015 on, a photo's hardwood acres could be mistaken for today's
 const hwNote=id=>+YEARS[id].name.slice(-4)>=2015&&AREAS[id].c.includes(2)?'<p><b>The hardwood acres are for this photo alone.</b>  They do not replace the December 2026 map:'+FG(['likely hardwood: '+HWD.a[6][0].toFixed(1)+' acres','possible hardwood: '+HWD.a[6][1].toFixed(1)+' acres'])+'</p>':'';
@@ -1285,7 +1300,7 @@ function pineOverview(){
  return '<div class="survey summaryIntro"><div><strong>'+YEARS.dec.name+'</strong><span>'+al.ac.toFixed(1)+' acres</span></div><button type="button" class="summaryJump" id="b-statistics" aria-controls="summary-topics">Statistics</button></div>'
   +'<div class="estimates" role="group" aria-label="Estimated pine counts">'
   +total('Live Pines','All six tracts',al.est,'live')+total('Standing Dead','Tracts 2 to 4',al.est_dead,'dead')+'</div>'
-  +'<p class="mut">AI estimates from drone photos.\u00a0 No trees were checked on the ground.</p>'+credit()
+  +'<p class="mut">AI estimates from drone photos.\u00a0 No trees were checked on the ground.</p>'+dateContext()
   +'<h2 class="markTitle">Map Dots <span>All six tracts</span></h2>'
   +'<dl class="marks">'+mark(1,al.live)+mark(0,al.likely)+mark(5,al.dead-al.likely)+'</dl>'
   +'<p class="mut">The '+fmt(al.dead)+' dead pine dots include possible ones.\u00a0 Some may be hardwoods that lost their leaves.\u00a0 Only Tracts 2 to 4 had enough checks to estimate missed dead pines.</p>'
@@ -1350,14 +1365,23 @@ function sumPane(){let h='';const rd=RD[yr];
   +summaryTopic('summary-sorting','How the Dead Pines Were Sorted',ps(D.txt.sorted))
   +summaryTopic('summary-trust','How Reliable Are the Counts?',ps(D.txt.trust))
   +(SHARP.dec&&photo==='dec'?summaryTopic('summary-photo','Photo Source and Detail','<p class="mut">'+SHARP.dec.note+'</p>'):'')+'</section>'}
- else if(rd){const c=rc(yr,-1);h+='<p class="mut">December 2026 trees, as they read in '+rd.when+'</p>'+credit()+'<p>December 2026 has '+fmt(al.dead)+' likely and possible dead pines, and '+fmt(rcN(yr,-1))+' of them were read on this photo.  '+(rd.no?'Another '+fmt(rcNo(yr,-1))+' had no usable photo and were not read.  ':'')+'The map shows those, colored by how the spot read in '+rd.when+'.  <b>This is not a count of trees standing then.</b></p><table><tbody>'+rd.cat.map(w=>'<tr><td><div class="lg" style="margin:0">'+swR(rd.w[w])+rd.w[w].name+'</div></td><td>'+fmt(c[w])+'</td></tr>').join('')+'</tbody></table><p style="margin-top:12px">'
+ else if(rd){const c=rc(yr,-1);h+='<p class="mut">December 2026 trees, as they read in '+rd.when+'</p>'+dateContext()+'<p>December 2026 has '+fmt(al.dead)+' likely and possible dead pines, and '+fmt(rcN(yr,-1))+' of them were checked on the '+rd.when+' photo.\u00A0 '+(rd.no?'Another '+fmt(rcNo(yr,-1))+' had no usable photo and were not read.  ':'')+'The map shows those, colored by how the spot read in '+rd.when+'.  <b>This is not a count of trees standing then.</b></p><table><tbody>'+rd.cat.map(w=>'<tr><td><div class="lg" style="margin:0">'+swR(rd.w[w])+rd.w[w].name+'</div></td><td>'+fmt(c[w])+'</td></tr>').join('')+'</tbody></table><p style="margin-top:12px">'
   +(yr==='jan'?D.txt.jan:'Of the ones that read as green, '+fmt(febGreen(0))+' are likely dead pines now and '+fmt(febGreen(5))+' are possible ones.  Likely ones that are dead pines died or browned between then and December 2026.  A green reading does not show that a possible one is a dead pine.  A bare tree may be a hardwood, or a pine that was already dead.  Color on the blurred map can show that a tree was probably green, not what kind of tree it is.'+(photo==='feb'?'  '+YEARS.feb.why:''))+'</p><p class="mut">Software made these readings, and they can be wrong for a single tree.</p>'+dotText()}
- else if(AREAS[yr]){const A=AREAS[yr];h+='<p class="mut">Tracts 1 to 6, '+YEARS[yr].name+'</p>'+(photo===yr?'':credit())+'<h2>Acres by Tract</h2>'+areaTable(A)+(OLD[yr].areas?'<p style="margin-top:10px">The areas were read on '+OLD[yr].areas+'.</p>':'')+'<div style="margin-top:12px">'+hwNote(yr)+'</div><p>'+A.l+'</p>'+dotText()+'<h2>How Far to Trust It</h2><p>'+A.m+'</p><p>'+rich(A.k)+'</p>'+(OLD[yr].sat?'':'<p>Readings by eye were made by AI looking at the photo, not by a person.</p>')+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.'+cc0(YEARS[yr].old)+'</p>':'')}
- else if(HDT[yr])h=canSum();
- else if(onlyT(yr)){const A=onlyT(yr),p=A.pine[0];h+='<p class="mut">Tract '+p[0]+' only, '+YEARS[yr].name+'</p>'+(photo===yr?'':credit())+'<div class="kpis one">'+kpi('~'+fmt(A.est[0]),rng(A.est)+'<br>live pines in Tract '+p[0],'var(--acc)')+kpi('~'+A.acre,'live pines per acre of pine stand','var(--acc)')+'</div>'+FG(['live pine dots on the map: '+fmt(p[1]),'pine stand: '+p[2].toFixed(1)+' acres'])+'<p>'+GAPS+'  Nothing was counted outside the planted outline.  The other tracts are not on this date.</p>'+svTable2()+'<p class="mut" style="margin-top:10px">'+SVMOST+'</p><p class="mut">'+SVNONE+'</p><button class="btn" id="b-sv2">Follow These Pines on the Map</button><h2>How Far to Trust It</h2><table class="dt"><thead><tr><th>tract</th><th>clear trees found</th><th>dots on a real tree</th></tr></thead><tbody><tr><td>'+p[0]+'</td><td>'+p[3]+'</td><td>'+p[4]+'</td></tr></tbody></table><p style="margin-top:10px">'+A.note+'</p><p>'+LOWER+'</p>'+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.</p>':'')}
- else if(onlyTot(yr)){const A=onlyTot(yr);h+='<p class="mut">Tracts 2, 3 and 4, '+YEARS[yr].name+'</p>'+(photo===yr?'':credit())+'<h2>Live Pines in All</h2>'+FG(A.tot.map(p=>'Tract '+p[0]+': '+est(p.slice(1))))+'<p>'+A.without+'</p>'+carText()+'<h2>How Far to Trust It</h2><p>'+A.note+'</p>'+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.</p>':'')}
+ else if(AREAS[yr]){const A=AREAS[yr];h+='<p class="mut">Tracts 1 to 6, '+YEARS[yr].name+'</p>'+dateContext()+'<h2>Acres by Tract</h2>'+areaTable(A)+(OLD[yr].areas?'<p style="margin-top:10px">The areas were read on '+OLD[yr].areas+'.</p>':'')+'<div style="margin-top:12px">'+hwNote(yr)+'</div><p>'+A.l+'</p>'+dotText()+'<h2>How Far to Trust It</h2><p>'+A.m+'</p><p>'+rich(A.k)+'</p>'+(OLD[yr].sat?'':'<p>Readings by eye were made by AI looking at the photo, not by a person.</p>')+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.'+cc0(YEARS[yr].old)+'</p>':'')}
+ else if(HDT[yr])h=dateContext()+canSum();
+ else if(onlyT(yr)){const A=onlyT(yr),p=A.pine[0];h+='<p class="mut">Tract '+p[0]+' only, '+YEARS[yr].name+'</p>'+dateContext()+'<div class="kpis one">'+kpi('~'+fmt(A.est[0]),rng(A.est)+'<br>live pines in Tract '+p[0],'var(--acc)')+kpi('~'+A.acre,'live pines per acre of pine stand','var(--acc)')+'</div>'+FG(['live pine dots on the map: '+fmt(p[1]),'pine stand: '+p[2].toFixed(1)+' acres'])+'<p>'+GAPS+'  Nothing was counted outside the planted outline.  The other tracts are not on this date.</p>'+svTable2()+'<p class="mut" style="margin-top:10px">'+SVMOST+'</p><p class="mut">'+SVNONE+'</p><button class="btn" id="b-sv2">Follow These Pines on the Map</button><h2>How Far to Trust It</h2><table class="dt"><thead><tr><th>tract</th><th>clear trees found</th><th>dots on a real tree</th></tr></thead><tbody><tr><td>'+p[0]+'</td><td>'+p[3]+'</td><td>'+p[4]+'</td></tr></tbody></table><p style="margin-top:10px">'+A.note+'</p><p>'+LOWER+'</p>'+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.</p>':'')}
+ else if(onlyTot(yr)){const A=onlyTot(yr);h+='<p class="mut">Tracts 2, 3 and 4, '+YEARS[yr].name+'</p>'+dateContext()+'<h2>Live Pines in All</h2>'+FG(A.tot.map(p=>'Tract '+p[0]+': '+est(p.slice(1))))+'<p>'+A.without+'</p>'+carText()+'<h2>How Far to Trust It</h2><p>'+A.note+'</p>'+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.</p>':'')}
  else h+='<p class="mut">'+SHORT(yr)+'</p><p>There is no tree data for this date, so the map shows only the photo and the tract lines.</p><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.'+cc0(YEARS[yr].old)+'</p>';
- $('p-sum').innerHTML=h+(yr==='dec'?'':'<button class="btn" id="b-2026">Show the December 2026 Dots</button>');
+ $('p-sum').innerHTML=h+photoDetail()+(yr==='dec'?'':'<button class="btn" id="b-2026">Show the December 2026 Dots</button>');
+ const match=$('matchPhoto');
+ if(match)match.onclick=()=>{
+  setOverlayDate('');
+  const summary=$('p-sum');
+  summary.scrollTop=0;
+  summary.tabIndex=-1;
+  focusSummary(summary);
+  ann('Showing data for '+YEARS[photo].name+'.')
+ };
  fitTables($('p-sum'),'Summary');
  if(yr==='dec'){
   const statistics=$('b-statistics');
@@ -1560,7 +1584,7 @@ function goTract(i){
 }
 
 $('p-help').innerHTML='<h1>How to Use This Map</h1>'
- +'<p><b>Photo</b> at the top left picks the date of the photo.  <b>Overlay</b> picks the date of the dots or areas drawn on it.  The overlay follows the photo until you pick another date.  Choose “same as photo” to go back.</p>'
+ +'<p><b>Photo</b> at the top left picks the date of the photo.  <b>Overlay</b> picks the date of the dots or areas drawn on it.  The overlay follows the photo until you pick another date.  Choose “same as photo” to go back.\u00A0 When the dates differ, Summary shows both dates and offers Use Photo Date when the photo has data.</p>'
  +'<p><b>Photo Only</b> hides every overlay.  The next tap brings the same ones back.  They stay hidden when you change the photo.</p>'
  +'<p>December 2026 has the full tree map.  February 2026 and January 2022 show December’s dead pines with that date’s reading.  To see where today’s dots fall on an old photo, set the overlay to December 2026.</p>'
  +(Object.keys(AREAS).length?'<p>Older dates show areas: pine, hardwood, open ground and so on, judged from that date alone.</p>':'')
@@ -1728,7 +1752,7 @@ let priorView=null,choiceEvent=null;
 function remember(method,hash){
  try{history[method]({farmView:hash},'',hash)}catch(e){/* Sharing still works if browser history is unavailable. */}
 }
-const historyActions='select[data-s],[data-ov],[data-sub],[data-po],[data-sv],[data-spot],#sp tr[data-n],#p-tracts tr[data-i],#b-2026,#b-sv,#b-sv2,#zf';
+const historyActions='select[data-s],[data-ov],[data-sub],[data-po],[data-sv],[data-spot],#sp tr[data-n],#p-tracts tr[data-i],#b-2026,#b-sv,#b-sv2,#matchPhoto,#zf';
 function mapChoice(e){
  if(!e.target.closest)return false;
  const button=e.target.closest(historyActions);

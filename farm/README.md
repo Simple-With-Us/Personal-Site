@@ -35,12 +35,18 @@ Run `python3 pack.py OUT_FOLDER NEW_FOLDER/photos.json` and include `NEW_FOLDER/
 
 At whole-farm scale, the viewer opens the selected overview.  When the overview would look soft, the map fetches visible pieces even at the initial scale.  It starts up to six detail requests at a time, dropping to two after a timeout.  Changing dates clears the previous scene.  A failed request leaves the selected date in place with a **Retry** button.  To exercise the preparer without real aerials, run `python3 -IB tests/farm_prepare_photos.py` from the repository root.
 
+### January 2022 Detail
+
+The January overview and the original 40 cm base tiles stay in place.  The additional WebP layer uses the same map grid, with 168 m tiles and six display pixels per meter.  Its source is an aligned export with 16.9 cm pixels.  The original camera resolution and flight day remain unconfirmed.  At Fit Farm the extra layer makes no request.  Away from Fit Farm, the viewer asks for visible detail at 2.4 device pixels per meter and above.  A transparent edge inside the tract outlines reveals the original layer underneath.
+
+Keep the detail tiles outside this repository.  In a prepared edition, reconcile all 144 grid cells against the 75 WebP files and 69 omitted cells in `sharper_photos.jan.lv`.  Verify that a missing tile leaves the original photo visible and that Retry Photo restores the sharper image.
+
 ## Topography
 
 The hillshade and contour lines come from `topo/hillshade.jpg` and `topo/contours.json`, kept with the photos outside this repository and fetched only when turned on.
 
-- Source: the U.S. Geological Survey 3D Elevation Program's 1 meter bare-ground elevation, made from laser data flown over these tracts on February 25, 2017.  The day comes from the GPS time stored with each laser point, and the page takes it from `FLOWN` in `farm.js`.  It is in the public domain.
-- Stated height accuracy, for 95% of check points: ~4 inches on open ground and ~6 inches under trees.  That supports lines 2 ft apart.
+- Source: the U.S. Geological Survey 3D Elevation Program's 1 meter bare-ground elevation, made from laser data.  Sampled returns across all six tracts carry GPS times consistent with February 25, 2017.  The page takes the date from `FLOWN` in `farm.js`.  It is in the public domain.
+- The [regional survey report](../docs/rollouts/2026-12-25-farm-survey-sources.md) gives about 4 inches at 95% confidence on open ground and a 95th percentile of about 6 inches in vegetation.  These regional results do not specify the error at a particular spot.
 - Position: the elevation was moved 4.1 m west and 5.1 m north onto the page's frame.  This is the same steady move the public photos need.  Nothing was bent to fit.
 - Hillshade: 1 m cells, slopes drawn 3 times as steep, lit from six sides with the most light from the northwest.
 - Contours: heights are smoothed over ~2 m first, and closed bumps under 80 square meters are left out.  Heights are feet above sea level (NAVD88).

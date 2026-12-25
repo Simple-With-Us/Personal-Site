@@ -89,6 +89,12 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 .summaryIntro strong{font-size:17px}
 .summaryIntro span{line-height:1.3}
 .summaryIntro+.estimates{margin-top:6px}
+.dateContext{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;background:var(--soft);border-radius:10px;padding:10px 12px;margin:10px 0 14px}
+.dateContext>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;line-height:1.35;font-size:14px}
+.dateContext span{color:var(--mut)}
+.dateContext strong{font-weight:600;overflow-wrap:anywhere}
+#matchPhoto{font:600 14px system-ui;color:var(--acc);border:0;background:transparent;min-height:44px;padding:0;cursor:pointer}
+#matchPhoto:is(:hover,:focus-visible){text-decoration:underline}
 .summaryJump{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 10px;border:0;border-radius:8px;background:#edf6f1;color:var(--acc);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
 .summaryJump:hover{background:#e2f0e9}
 .summaryJump::after,.summaryTopic>summary::after{content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 4px 0}
@@ -420,10 +426,6 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 /* A short, narrow window needs a single row of dates and a column of map tools. */
 @media(max-height:500px) and (max-width:472px){
  #zc{grid-auto-flow:row}
- #tl>#photoState{padding:0;background:#fff3dc}
- #tl>#photoState #photoMessage{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
- #tl>#photoState #retryPhoto{font-size:13px;color:#764000}
- #tl>#photoState #retryPhoto::after{content:" Photo"}
  #tl{width:272px;max-width:calc(100% - var(--il) - var(--ir) - 56px)}
  body:not(.full) #map{height:min(calc(100svh - 24px),max(320px,64svh))}
  body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 24px),calc(var(--date-height,142px) + 215px))}
@@ -431,6 +433,17 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #ph .dateValue{font-size:12px}
  #ph .dateCaption{font-size:10px}
  #map.measuring #msg{max-width:calc(100% - var(--il) - var(--ir) - 54px)}
+}
+@media(max-height:500px) and (min-width:473px){
+ /* Keep Retry beside the note so neither one can cover the bottom controls. */
+ #tl>#photoState{position:absolute;top:calc(var(--ph,48px) + 8px);right:0}
+ #tl:has(>#photoState:not([hidden])) #phn:not(:empty){max-width:calc(100% - 104px);max-height:80px;padding:4px 6px;overflow:auto;pointer-events:auto;font-size:12px;line-height:1.2}
+}
+@media(max-height:500px){
+ #tl>#photoState{width:max-content;padding:0;background:#fff3dc}
+ #tl>#photoState #photoMessage{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #tl>#photoState #retryPhoto{font-size:13px;padding:0 6px;max-width:96px;color:#764000}
+ #tl>#photoState #retryPhoto::after{content:" Photo"}
 }
 @media(max-height:500px) and (max-width:700px){
  #map:not(.measuring) #msg{left:var(--il);right:auto;top:calc(var(--it) + var(--ph,48px) + 8px);max-width:var(--pw);overflow-wrap:anywhere}

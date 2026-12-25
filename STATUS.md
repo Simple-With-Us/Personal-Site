@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-25: The farm map adds close-up detail for January 2022.  Summary distinguishes the photo date from the readings, and Retry Photo stays clear of the scale in short windows.  See [January detail and date comparisons](docs/rollouts/2026-12-25-farm-january-detail.md).
+
 - 2026-12-25: Compact farm windows keep the date controls apart and the reading panel within reach.  Green numbered badges replace overlapping tract names.  See [farm summary navigation](docs/rollouts/2026-12-25-farm-summary-navigation.md).
 
 - 2026-12-25: The farm map identifies the state's January 2018 source date and distinguishes regional elevation accuracy from conditions at a specific spot.  See [photo and elevation sources](docs/rollouts/2026-12-25-farm-survey-sources.md).

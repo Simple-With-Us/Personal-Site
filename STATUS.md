@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-24: Farm builds reject incorrect cluster tracts and acreage.  Browser tests retry layout and selection checks.  See [cluster validation](docs/rollouts/2026-12-24-farm-cluster-outlines.md).
+
 - 2026-12-24: The farm map draws all 165 cluster outlines using the same vertices as the count check.  See [cluster outlines and acreage checks](docs/rollouts/2026-12-24-farm-cluster-outlines.md).
 
 - 2026-12-24: The farm map adds skip links, one-finger zoom and larger touch controls.  Long phone estimates wrap and selecting a tree clears the previous cluster from shared links.  See [keyboard and zoom checks](docs/rollouts/2026-12-24-farm-keyboard-and-zoom.md).

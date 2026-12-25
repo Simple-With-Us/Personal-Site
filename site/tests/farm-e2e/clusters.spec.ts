@@ -34,7 +34,7 @@ test("the selected group fills the visible map even with phone browser bars", as
   test.skip(info.project.name !== "phone-390", "Explicit compact sizes");
   for (const [width,height] of [[390,664],[375,553],[375,667],[390,720],[412,732],[320,568],[667,375],[844,390]]) {
     await page.setViewportSize({width,height});
-    await page.waitForFunction(() => globalThis.eval("Hh === map.clientHeight && W === map.clientWidth"));
+    await expect.poll(() => page.evaluate(() => globalThis.eval("Hh === map.clientHeight && W === map.clientWidth"))).toBe(true);
     await page.locator("#sp tr").first().click();
     await expect(page.locator("#card")).toBeVisible();
     const box = await page.evaluate(() => globalThis.eval(`(() => {

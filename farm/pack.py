@@ -14,6 +14,7 @@ FEB = ['', 'green', 'bare', 'brown', 'unclear', 'no photo']
 READ = {'group': ['lp'], 'likely': ['le'], 'likely, green in feb': ['le', 'lf'], 'not settled': ['pe'], 'moved to hardwood': ['mv'], '': []}
 FILES = [f'tract-{i}' for i in range(1, 7)] + ['outside', 'lost-since-2022']
 PAD, CORNERS = 4.0, 8                                 # meters grown from the hull of a cluster, and points per quarter circle at each corner
+ACRE = 4046.856                                       # original grouping precision in square meters
 
 
 def b8(v): return base64.b64encode(bytes(v)).decode()
@@ -50,11 +51,18 @@ def grow(h, d):
     return hull([(x + d * math.cos(math.pi * 2 * i / (4 * CORNERS)), y + d * math.sin(math.pi * 2 * i / (4 * CORNERS))) for x, y in h for i in range(4 * CORNERS)])
 
 
-def whole(dots, number):
-    """The one outline of a cluster:  the convex hull of the dots that carry its number, all likely dead pines, grown by PAD meters with the corners rounded, at two decimals and closed.  This is the only place an outline is made.  The page draws this line, and the counts of the row are made inside it."""
+def cluster_geometry(dots, number):
+    """Return the closed display ring and the acreage recorded before rounding its vertices."""
     if not dots: raise SystemExit(f'cluster {number}: no dot carries its number, so there is no outline to draw')
-    r = [[round(x, 2), round(y, 2)] for x, y in grow(hull([(float(t['x']), float(t['y'])) for t in dots]), PAD)]
-    return r + [r[0]]
+    ring = grow(hull([(float(t['x']), float(t['y'])) for t in dots]), PAD)
+    area = abs(sum(x * yy - y * xx for (x, y), (xx, yy) in zip(ring, ring[1:] + ring[:1]))) / 2
+    display = [[round(x, 2), round(y, 2)] for x, y in ring]
+    return display + [display[0]], round(area / ACRE, 2)
+
+
+def whole(dots, number):
+    """The same closed two-decimal outline the map draws."""
+    return cluster_geometry(dots, number)[0]
 
 
 def outline_fault(n, ring, new):
@@ -68,7 +76,11 @@ def outline_fault(n, ring, new):
 
 
 def cluster_faults(trees, clusters):
-    """What is wrong with the cluster rows against the dots, one line each.  Only a likely dead pine inside Tracts 1 to 6 carries a cluster number, and every number a dot carries has a row.  A row's likely count is the number of dots that carry its number, its outline is the whole outline of those dots (see whole), and it holds exactly the possible dead pines the row counts, because the page draws that line beside that count."""
+    """Check each cluster against its marked pines, returning one message per fault.
+
+    All members must be likely dead pines in one tract.  Rebuild the boundary,
+    acreage and counts independently of the stored row.
+    """
     poss, members, others, faults, seen, carried = [r for r in trees if r['tract'] < 6 and r['mark'] == 'possible'], {}, {}, [], set(), set()
     for r in trees:
         if not r['cluster']: continue
@@ -86,12 +98,21 @@ def cluster_faults(trees, clusters):
             faults.append(f'cluster {n}: outline must be a closed ring of at least three x, y points, with the first one repeated at the end'); continue
         if len(own) != c['likely']: faults.append(f'cluster {n}: likely is {c["likely"]}, but {len(own)} dots carry its number')
         if not own: faults.append(f'cluster {n}: no dot carries its number, so there is no outline to draw'); continue
-        why = outline_fault(n, ring, whole(own, n))
+        # a row names one tract, and every dot that carries its number lies in it
+        lands = sorted({r['tract'] + 1 for r in own})
+        if len(lands) > 1: faults.append(f"cluster {n}: its dots lie in Tracts {' and '.join(str(x) for x in lands)}, but a cluster is inside one tract")
+        elif str(c.get('tract')) != str(lands[0]): faults.append(f"cluster {n}: tract is {c.get('tract')!r}, but its dots lie in Tract {lands[0]}")
+        new, covers = cluster_geometry(own, n)
+        why = outline_fault(n, ring, new)
         if why: faults.append(why)
         xs, ys = [p[0] for p in ring], [p[1] for p in ring]
         # a dot outside the ring's box is outside the ring, so only the others need the line test
         got = sum(inside(ring, float(r['x']), float(r['y'])) for r in poss if min(xs) <= float(r['x']) <= max(xs) and min(ys) <= float(r['y']) <= max(ys))
         if got != c['possible_inside']: faults.append(f'cluster {n}: possible_inside is {c["possible_inside"]}, but the outline holds {got} possible dead pines')
+        # Rounding vertices first can move the acreage across a rounding boundary.
+        acres = c.get('acres')
+        if not (isinstance(acres, (int, float)) and not isinstance(acres, bool) and math.isfinite(acres)) or acres != covers:
+            faults.append(f"cluster {n}: acres is {acres!r}, but its outline covers {covers:.2f} acres")
     # a number a dot carries with no row would reach the page as a spot with no outline
     for n in sorted(carried - seen, key=lambda v: (len(v), v)): faults.append(f'cluster {n}: dots carry its number, but it has no row')
     return faults
@@ -114,7 +135,8 @@ def selftest():
     """Checks the cluster check and the acres limit on the dots of example().  Nothing here reads farm/data.  Prints the checks that fail and returns how many did."""
     t, full, mid, near, far = example()
     dot = lambda p, mark, cluster, tract, id: {'x': str(p[0]), 'y': str(p[1]), 'mark': mark, 'cluster': cluster, 'tract': tract, 'id': id}
-    row = {'number': 7, 'likely': 5, 'possible_inside': 2}
+    covers = lambda ring: round(abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(ring, ring[1:]))) / 2 / ACRE, 2)   # the acres of a closed outline at two decimals
+    row = {'number': 7, 'tract': '1', 'acres': covers(full), 'likely': 5, 'possible_inside': 2}
     hurt = [p[:] for p in full]
     hurt[5][0] += 30                                   # a closed ring with one point pushed 30 m out, which holds the same possible dots
     cut = [[round(x, 1), round(y, 1)] for x, y in full[:-1][::4]]
@@ -129,6 +151,13 @@ def selftest():
          and cluster_faults(t, [{**row, 'outline': hurt}]) == [f'cluster 7: the outline is not the whole outline of its dots at two decimals (point 5 is {full[5][0] + 30:g}, {full[5][1]:g}, where its dots give {full[5][0]:g}, {full[5][1]:g})']),
         ('a dot marked possible that carries a cluster number is named, with its id', cluster_faults(t + [dot((200, 200), 'possible', '7', 0, '9')], [{**row, **whole7}]) == ['cluster 7: dot 9 carries its number but is marked possible']),
         ('a cluster number with no row is named', cluster_faults(t + [dot((500, 500), 'likely', '9', 0, '10')], [{**row, **whole7}]) == ['cluster 9: dots carry its number, but it has no row']),
+        ('a row whose tract is not the tract of its dots is named', cluster_faults(t, [{**row, 'tract': '2', **whole7}]) == ["cluster 7: tract is '2', but its dots lie in Tract 1"]),
+        ('a row with no tract is named', cluster_faults(t, [{**{k: v for k, v in row.items() if k != 'tract'}, **whole7}]) == ['cluster 7: tract is None, but its dots lie in Tract 1']),
+        ('a row whose dots lie in two tracts is named', cluster_faults(t + [dot((110, 110), 'likely', '7', 1, '12')], [{**row, 'likely': 6, **whole7}]) == ['cluster 7: its dots lie in Tracts 1 and 2, but a cluster is inside one tract']),
+        ('a row with its acres doubled is named, with what its outline covers', cluster_faults(t, [{**row, 'acres': 2 * row['acres'], **whole7}]) == [f"cluster 7: acres is {2 * row['acres']}, but its outline covers {row['acres']:.2f} acres"]),
+        ('a fractional tract cannot alias its containing tract', bool(cluster_faults(t, [{**row, 'tract': 1.5, **whole7}]))),
+        ('a small change to stored acres cannot hide in the display rounding', bool(cluster_faults(t, [{**row, 'acres': row['acres'] + .001, **whole7}]))),
+        ('a row with no acres is named', cluster_faults(t, [{**{k: v for k, v in row.items() if k != 'acres'}, **whole7}]) == [f"cluster 7: acres is None, but its outline covers {row['acres']:.2f} acres"]),
         ('a dot outside the six tracts that carries a cluster number is named', cluster_faults(t + [dot((60, 60), 'likely', '7', 6, '11')], [{**row, **whole7}]) == ['cluster 7: dot 11 in outside carries its number, but clusters hold dots inside Tracts 1 to 6']),
         ('a cut outline is named with its point counts and the possible count it holds', cluster_faults(t, [{**row, 'outline': cut}]) == ['cluster 7: the outline is not the whole outline of its dots at two decimals (10 points against 37)', 'cluster 7: possible_inside is 2, but the outline holds 1 possible dead pines']),
         ('a likely count that is off is named with the dots', cluster_faults(t, [{**row, 'likely': 4, **whole7}]) == ['cluster 7: likely is 4, but 5 dots carry its number']),

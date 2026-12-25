@@ -76,6 +76,8 @@ Each file in `carried/` has `kind` and `pine`.  `pine` is pines by tract, as x,
 | `both` | Seen before and after this photo, and not looked for on it.  In April 2021 Tract 3 is from December 2019 and January 2022, and Tracts 2 and 4 from January 2018 and January 2022.  In Tracts 2 and 4 the later sighting is a live crown at that spot, which can be a neighbor's |
 | `live` | Seen in January 2018, and a live crown covers the spot on this photo.  It can be a neighbor's crown |
 
+A `both` file also has `seen`, which the page words its notes from.  Each entry has the `tracts`, the photo `before` and the photo `after`, and `crown` is true where only a live crown was seen after.  `pack.py` stops if a tract with rings is not named there once.
+
 Carried-back rings cover only trees that lived to be seen later, so they are not a count of what stood then.  In January 2009, 332 pines whose spot was clearly bare ground are left out.  In January and November 2018 only the planted rows show in Tract 3, not single seedlings, so a ring can sit a few feet off.
 
 ## Survival

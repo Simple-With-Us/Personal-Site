@@ -452,6 +452,30 @@ test("a first in-bounds fix clears the date picker without following later fixes
   expect(await camera()).toEqual(waiting);
 });
 
+test("a moved Retry warning masks its new position before the next animation frame", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 240 });
+  await page.clock.runFor(64);
+  await page.locator("#full").click();
+  await page.locator("#zf").click();
+  await page.clock.runFor(64);
+  const positions = await page.evaluate(() => globalThis.eval(`(() => {
+    photoStatus('Photo unavailable.');
+    function masksRetry() {
+      const t = D.tracts[0], box = map.getBoundingClientRect();
+      const r = $('photoState').getBoundingClientRect();
+      ox += r.left+r.width/2-box.left-sx(t.x);
+      oy += r.top+r.height/2-box.top-sy(t.y);
+      return [photoAlert.parentNode.id, !!(badgeObstructions() & 1)];
+    }
+    const before = masksRetry();
+    openCard('<h3>Selected Point</h3>',[D.tracts[0].x,D.tracts[0].y]);
+    const opened = masksRetry();
+    closeCard();
+    return [before, opened, masksRetry()];
+  })()`));
+  expect(positions).toEqual([["tl",true],["card",true],["tl",true]]);
+});
+
 test("panning reuses notice geometry and hidden tract names stop requesting redraws", async ({page}) => {
   await page.setViewportSize({width:360,height:240});
   await page.clock.runFor(64);

@@ -536,10 +536,12 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #tp>#photoState #photoIssue{display:block;font-size:13px;font-weight:400;color:#653500}
  #tp>#photoState #retryLabel{display:block;text-decoration:underline}
  #map.measuring:has(#tp.on) #msg{max-width:calc(100% - var(--sr,0px) - var(--il) - 8px);padding:4px 6px}
+ /* Long or enlarged readings scroll so Undo and Done stay on the map.  62px is the button row and padding. */
+ #map.measuring:has(#tp.on) #msg .fg{max-height:calc(max(220px,60svh) - var(--it) - var(--ib) - 62px);overflow:auto}
+ body.full #map.measuring:has(#tp.on) #msg .fg{max-height:calc(100svh - var(--it) - var(--ib) - 62px)}
 }
 @media(max-height:500px) and (max-width:359px){
  #tp:has(>#photoState:not([hidden])) .sheetZoom{display:none}
- #map.measuring:has(#tp.on) #msg .fg{max-height:calc(100svh - 126px);overflow:auto}
 }
 /* Put progress under the dates so it cannot cover Home or the selected point's Close button. */
 @media(max-height:500px) and (min-width:581px){

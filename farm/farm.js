@@ -824,6 +824,8 @@ function positionPhotoAlert(){
  else if(target===card)card.querySelector('.x').after(photoAlert);
  else target.append(photoAlert);
  if(focused)focused.focus({preventScroll:true});
+ // A move can change the covered tract without changing the warning's size.
+ refreshTractBadges();
 }
 // Keep the preview's camera, focus
 // return target and scroll position while reading the full details.

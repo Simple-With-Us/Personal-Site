@@ -585,9 +585,11 @@ test("Layers and a three-point measurement stay usable together after a photo fa
     const picker = page.locator("#layerSection");
     if (height <= 610) await expect(picker).toBeVisible();
     else await expect(page.locator("#tp .nav")).toBeVisible();
-    for (const size of [100, 200]) {
+    // A wide fallback font wraps the enlarged reading onto one more line.
+    for (const [size, font] of [[100, "inherit"], [200, "inherit"], [200, "DejaVu Sans"]] as const) {
       const style = await page.addStyleTag({ content:
-        "#msg,#tp .th button,#tp #retryPhoto,#tp #photoState{font-size:" + size * .14 + "px}"
+        "#msg,#tp .th button,#tp #retryPhoto,#tp #photoState{font-size:" + size * .14 + "px}" +
+        "#msg{font-family:" + font + "}"
       });
       await expect.poll(() => page.evaluate(() => {
         const list = document.querySelector("#tp .ovs")!.getBoundingClientRect();

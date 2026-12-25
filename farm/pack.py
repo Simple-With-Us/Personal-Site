@@ -128,10 +128,13 @@ def range_faults(figures):
         for key in ('est', 'est_stand', 'est_acre', 'est_land', 'est_dead'):
             v = t.get(key)
             if v and not (len(v) == 3 and v[1] <= v[0] <= v[2]): faults.append(f"{t['n']}: {key} {v} is not best, low, high with low <= best <= high")
-        for key, step, scale in (('est_stand', 100, lambda: t['live_stand'] / t['live']), ('est_acre', 5, lambda: t['live_stand'] / t['live'] / t['pine_ac']), ('est_land', 5, lambda: 1 / t['ac'])):
+        for key, step, needs, scale in (('est_stand', 100, ('est', 'live_stand', 'live'), lambda: t['live_stand'] / t['live']), ('est_acre', 5, ('est', 'live_stand', 'live', 'pine_ac'), lambda: t['live_stand'] / t['live'] / t['pine_ac']), ('est_land', 5, ('est', 'ac'), lambda: 1 / t['ac'])):
             if not t.get(key):
                 if t is figures['all']: faults.append(f"{t['n']}: {key} is missing")
                 continue
+            # no live dot in a stand is a true zero, but nothing can be divided by the others
+            gone = [k for k in needs if t.get(k) is None or not t[k] and k != 'live_stand']
+            if gone: faults.append(f"{t['n']}: {key} cannot be checked without {' and '.join(gone)}"); continue
             want = [step * round(n * scale() / step) for n in t['est']]
             if t[key] != want: faults.append(f"{t['n']}: {key} is {t[key]}, but its estimate gives {want}")
     return faults
@@ -214,6 +217,25 @@ def selftest():
         ('a per-acre range left behind by its tract range is named', range_faults(figures({'est': [1000, 700, 1200]})) == ['Tract 9: est_acre is [80, 65, 95], but its estimate gives [80, 55, 95]']),
         ('a stand range left behind by the farm range is named', range_faults(figures(est_stand=[800, 700, 1000])) == ['All tracts: est_stand is [800, 700, 1000], but its estimate gives [800, 600, 1000]']),
         ('a farm figure that has gone missing is named', range_faults(figures(est_land=None)) == ['All tracts: est_land is missing'] and range_faults(figures(est_stand=None)) == ['All tracts: est_stand is missing']),
+        ('a figure with no live dots is named, not divided by', range_faults(figures({'live': 0})) == ['Tract 9: est_acre cannot be checked without live']),
+        ('a figure with no acres is named, not divided by', range_faults(figures({'pine_ac': 0}, ac=0)) == ['Tract 9: est_acre cannot be checked without pine_ac', 'All tracts: est_land cannot be checked without ac']),
+        ('a figure with no estimate is named', range_faults(figures({'est': None})) == ['Tract 9: est_acre cannot be checked without est']),
+        ('no live dot in a stand is a true zero', range_faults(figures({'live_stand': 0, 'est_acre': [0, 0, 0]})) == []),
+    ]
+    # the ground changes, on five made-up squares
+    ring = [[10, 10], [20, 10], [20, 20], [10, 20], [10, 10]]
+    place = {'tract': 1, 'title': 'Made Up', 'how': 'About 2 ft lower, over ~4500 sq ft', 'when': 'Between April 2021 and December 2026', 'r': ring}
+    five = lambda **k: ground_faults([place] * 4 + [{**place, **k}])
+    outline = ['change 5: outline must be a closed ring of at least four x, y points inside the map']
+    checks += [
+        ('five sound ground changes have no fault, with their years and sizes', five() == []),
+        ('four ground changes are too few and six too many', ground_faults([place] * 4) == ground_faults([place] * 6) == ['there must be five changes']),
+        ('a tract of 0 or 7 is named', five(tract=0) == five(tract=7) == ['change 5: tract must be a whole number, 1 to 6']),
+        ('an open ring is named', five(r=ring[:-1] + [[10, 11]]) == outline),
+        ('three corners are too few', five(r=ring[:3] + ring[:1]) == outline),
+        ('a point off the map or not finite is named', all(five(r=[[x, 10]] + ring[1:-1] + [[x, 10]]) == outline for x in (-1, 2017, float('nan'), float('inf'), True))),
+        ('words shaped like a position are named', all(five(how=t) == ['change 5: how holds digits that read like a position'] for t in ('at 12.3456', 'at 123.4 east', '5\u00b0 up', 'at 40, 90', 'at 123456'))),
+        ('a key that is not for the page is named', five(sure=1) == ['change 5: needs tract, title, how, when and r, and nothing else']),
     ]
     bad = [name for name, good in checks if not good]
     print(f'pack.py selftest: {len(checks)} checks, {len(bad)} failed')
@@ -300,6 +322,38 @@ def canopy(order, tract_acres):
     return {'e': edges, 'c': cols, 'd': out}
 
 
+# The map frame in meters, and the latest year the words may name.
+FRAME = (2016, 1880)
+
+
+def ground_faults(items):
+    """Check the places where the ground changed, returning one message per fault.  There are five, each in a tract of 1 to 6, with a closed outline inside the map and short words that hold nothing shaped like a position."""
+    if not isinstance(items, list) or len(items) != 5: return ['there must be five changes']
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    faults = []
+    for n, c in enumerate(items, 1):
+        if not isinstance(c, dict) or set(c) != {'tract', 'title', 'how', 'when', 'r'}: faults.append(f'change {n}: needs tract, title, how, when and r, and nothing else'); continue
+        if type(c['tract']) is not int or not 1 <= c['tract'] <= 6: faults.append(f'change {n}: tract must be a whole number, 1 to 6')
+        for k in ('title', 'how', 'when'):
+            t = c[k]
+            # a position has a long decimal, a degree sign, a pair of numbers or a long number that is not a year or a size
+            if not isinstance(t, str) or not t.strip() or len(t) > 90: faults.append(f'change {n}: {k} must be words, 90 characters at most')
+            elif re.search(r'\d\.\d{2}|\d{3}\.\d|\u00b0|\d\s*,\s*-?\d', t) or any(not (re.fullmatch(r'20\d\d', m[0]) or t[m.end():].startswith(' sq ft') and len(m[0]) == 4) for m in re.finditer(r'\d{4,}', t)):
+                faults.append(f'change {n}: {k} holds digits that read like a position')
+        r = c['r']
+        if not (isinstance(r, list) and len(r) >= 5 and r[0] == r[-1] and all(isinstance(p, list) and len(p) == 2 and all(num(v) for v in p) and 0 <= p[0] <= FRAME[0] and 0 <= p[1] <= FRAME[1] for p in r)):
+            faults.append(f'change {n}: outline must be a closed ring of at least four x, y points inside the map')
+    return faults
+
+
+def ground_changes():
+    """The places where the ground changed.  Small, so it is packed whole."""
+    g = load('ground-changes.json')
+    faults = ground_faults(g)
+    if faults: raise SystemExit('ground-changes.json:\n  ' + '\n  '.join(faults))
+    return g
+
+
 def wider(order):
     """The land around the map's edge:  how far each photo of its own reaches past it (meters west, east, north, south), and which photo a date borrows where it has none.  The pictures stay on the server."""
     w = load('wider-photos.json')
@@ -350,7 +404,7 @@ def pack(photos=()):
         'tracts': [{'n': t['name'], 'x': t['x'], 'y': t['y'], 'r': t['outline']} for t in load('tracts.json')], 'spots': spots,
         'cells': {'x': b16([int(r['x']) for r in sq]), 'y': b16([int(r['y']) for r in sq]), 'l': b8([int(r['live']) for r in sq]), 'size': m['frame']['square']},
         'hw': {**m['hardwood'], 'd': base64.b64encode((HERE / 'hardwood.png').read_bytes()).decode()},
-        'old': m['older_photos'], 'sharp': m['sharper_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'sv2': m['survival_2019'], 'car': rings(), 'fb': load('feb-blur-green.json'), 'canopy': high, 'tall': tall, 'wide': wider(m['order']),
+        'old': m['older_photos'], 'sharp': m['sharper_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'sv2': m['survival_2019'], 'car': rings(), 'fb': load('feb-blur-green.json'), 'canopy': high, 'tall': tall, 'wide': wider(m['order']), 'changes': ground_changes(),
     }
 
 

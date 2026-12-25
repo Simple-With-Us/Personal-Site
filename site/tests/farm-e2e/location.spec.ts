@@ -9,6 +9,7 @@ type MockLocation = {
   error: (id: number, code: number) => void;
   deny: () => void;
   grant: () => void;
+  answer: (state: string) => void;
 };
 declare global { interface Window { locationTest: MockLocation } }
 
@@ -36,6 +37,8 @@ test.beforeEach(async ({ page }) => {
       error(id, code) { watches[id].fail({ code }); },
       deny() { permission.state = "denied"; permission.dispatchEvent(new Event("change")); },
       grant() { permission.state = "granted"; permission.dispatchEvent(new Event("change")); },
+      // what the browser says when it is first asked, with no change afterwards
+      answer(state) { permission.state = state; },
     };
   });
   await page.goto("/");
@@ -375,6 +378,78 @@ test("location updates preserve measurement vertices, camera and reachable contr
   expect(await page.evaluate(() => globalThis.eval("meas.length"))).toBe(2);
   await page.locator("#md").click();
   await expect(page.locator("#zm")).toHaveAttribute("aria-pressed", "false");
+});
+
+// iPhone Safari can answer "denied" while its own question is still on screen.
+const looking = "Looking for your location…", doubt = "Location may be blocked.\u00a0 Allow it in your browser settings.";
+async function askDenied(page: Page) {
+  await page.evaluate(() => window.locationTest.answer("denied"));
+  await page.locator("#zg").click();
+  await page.clock.runFor(1);
+  await expect(page.locator("#gpsStatus")).toHaveText(looking);
+  await expect(page.locator("#zg")).toHaveAttribute("aria-pressed", "true");
+}
+const watches = (page: Page) => page.evaluate(() => [window.locationTest.watches.length, window.locationTest.cleared.length]);
+
+test("a first answer of denied is not the end:  Allow still brings the location", async ({page}) => {
+  const status = page.locator("#gpsStatus");
+  await askDenied(page);
+  await page.evaluate(() => window.locationTest.grant());
+  await expect(status).toHaveText(looking);
+  await page.clock.runFor(10_000);
+  await expect(status).toHaveText(looking);
+  await fix(page, 0);
+  await expect(status).toContainText("Current location");
+  expect(await watches(page)).toEqual([1, 0]);
+});
+
+test("a first answer of denied followed by the watch's own error ends the search", async ({page}) => {
+  await askDenied(page);
+  await page.evaluate(() => window.locationTest.error(0, 1));
+  await expect(page.locator("#zg")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#gpsStatus")).toContainText("Location access is blocked.");
+  expect(await watches(page)).toEqual([1, 1]);
+  await page.clock.runFor(60_000);
+  await expect(page.locator("#gpsStatus")).toContainText("Location access is blocked.");
+});
+
+test("a browser that says denied and then nothing gets advice after a wait, and a later Allow still works", async ({page}) => {
+  const status = page.locator("#gpsStatus"), button = page.locator("#zg");
+  await askDenied(page);
+  await page.clock.runFor(7_900);
+  await expect(status).toHaveText(looking);
+  await page.clock.runFor(200);
+  await expect(status).toHaveText(doubt);
+  // Full Screen has little room, so it shows the short line
+  await expect(page.locator("#gpsFull")).toHaveText("Allow location in browser settings.");
+  await page.clock.runFor(600_000);
+  await page.evaluate(() => window.locationTest.error(0, 3));
+  await expect(status).toHaveText(doubt);
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  expect(await watches(page)).toEqual([1, 0]);
+  await page.evaluate(() => window.locationTest.grant());
+  await expect(status).toHaveText(looking);
+  await fix(page, 0);
+  await expect(status).toContainText("Current location");
+  // once a location has come, a lost one is no longer put down to blocking
+  await page.evaluate(() => { window.locationTest.answer("denied"); window.locationTest.error(0, 3); });
+  await expect(status).toContainText("timed out");
+});
+
+test("location that is allowed and later turned off ends the search", async ({page}) => {
+  for (const [n, first] of ["granted", "denied"].entries()) {
+    await page.evaluate(state => window.locationTest.answer(state), first);
+    await page.locator("#zg").click();
+    await page.clock.runFor(1);
+    if (first === "denied") await page.evaluate(() => window.locationTest.grant());
+    await fix(page, n);
+    expect(await marker(page)).not.toBeNull();
+    await page.evaluate(() => window.locationTest.deny());
+    expect(await marker(page)).toBeNull();
+    await expect(page.locator("#zg")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("#gpsStatus")).toContainText("Location access is blocked.");
+    expect(await watches(page)).toEqual([n + 1, n + 1]);
+  }
 });
 
 test("tab visibility pauses the watch and a browser denial leaves location off", async ({page}) => {

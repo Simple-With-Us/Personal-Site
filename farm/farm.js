@@ -32,7 +32,7 @@ const ORDER=[3,2,4,6,7,1,8,5,0];           // drawn in this order, dead pines la
 const count=new Array(11).fill(0);for(let i=0;i<n;i++)count[K[i]]++;
 
 // ---- topography: bare ground from a USGS laser survey.  Both files are fetched only when turned on.  Contours are tenths of a meter, each line a start and then steps.
-const topo={m83:false,m58:false,hill:false,cont:false},CEL=250,FINE=1.3;let HILL=null,CONT=null,fineNow=null;
+const topo={m83:false,m58:false,hill:false,cont:false,chg:false},CEL=250,FINE=1.3;let HILL=null,CONT=null,fineNow=null;
 // two old paper maps, scanned by the USGS, on the same frame as the photos.  The 1958 one is drawn first, so the 1983 one is on top when both are on.
 const OLDMAP={m58:{n:'1958 Topographic Map',f:'topo/map-1958.jpg',d:'20 ft lines',w:'1954',i0:'Drawn from aerial photos taken in 1954.  Its roads sit within ~50 ft of the 2017 survey, and its creeks are less exact.'},m83:{n:'1983 Topographic Map',f:'topo/map-1983.jpg',d:'10 ft lines',w:'1975–77',i0:'Drawn from aerial photos taken in 1975 and checked on the ground in 1977.  It is the last one from before the pines in Tracts 2 to 4 were planted.  Its roads and ponds sit within ~25 ft of the 2017 survey.'}},COARSE='The old maps are too coarse to show small changes in the ground.';
 // level ground becomes middle gray, which leaves the photo as it is.  Slopes away from the light then darken it and slopes toward the light brighten it.
@@ -58,7 +58,15 @@ const TOPO_WHEN='Bare ground from USGS laser data flown '+DAY+'.\u00a0 Ground he
 const contSw=()=>'<span class="dot cl" style="border-top-color:'+contCol+'"></span>',hillSw='<span class="dot" style="border-radius:4px;background:linear-gradient(135deg,#f2f2f2 35%,#555 65%)"></span>';
 const oldSw='<span class="dot" style="border-radius:4px;background:linear-gradient(90deg,#fffef2 50%,#c5ec9f 50%);border:1px solid #a0522d"></span>';
 const DV='<i>, </i>',TL=(d,w)=>'<span class="tl">Topo<small>'+d+DV+w+'</small></span>',topoLab=()=>TL('3 ft',DAY2),oldLab=k=>TL(OLDMAP[k].d,OLDMAP[k].w);
-const topoKey=()=>['m83','m58'].filter(k=>topo[k]).map((k,i,a)=>'<div class="dk">'+oldLab(k)+'<div class="lg">'+oldSw+'<span>'+OLDMAP[k].n+'</span></div>'+(i===a.length-1?'<div class="hn">'+COARSE+'</div>':'')+'</div>').join('')+(topo.hill||topo.cont?'<div class="dk">'+topoLab()+(topo.hill?'<div class="lg">'+hillSw+'<span>hillshade</span></div>':'')+(topo.cont?'<div class="lg">'+contSw()+'<span>contour lines, '+contKey()+'</span></div>':'')+'<div class="hn">'+TOPO_WHEN+'</div></div>':'');
+// ---- places where the ground changed since the laser survey:  a thin dashed outline each, or a small diamond while the place is too small to see.  Round marks are trees.
+const CHG=D.changes,CHC='#ffe600',chgSw='<span class="dot" style="background:'+CHC+';border:2px solid #000c;border-radius:1px;transform:rotate(45deg) scale(.8)"></span>';
+// the outline on screen, its middle, and whether it is too small to see there
+function chgAt(c){const P=c.r.map(p=>[sx(p[0]),sy(p[1])]),X=P.map(p=>p[0]),Y=P.map(p=>p[1]),a=Math.min(...X),b=Math.max(...X),u=Math.min(...Y),v=Math.max(...Y);return{P,x:(a+b)/2,y:(u+v)/2,small:Math.max(b-a,v-u)<12}}
+function chgPaint(){g.save();g.lineJoin='round';for(const c of CHG){const q=chgAt(c);if(q.small){g.beginPath();g.moveTo(q.x,q.y-7);g.lineTo(q.x+7,q.y);g.lineTo(q.x,q.y+7);g.lineTo(q.x-7,q.y);g.closePath()}else ring(c.r);g.fillStyle=CHC+(q.small?'':'1f');g.fill();g.setLineDash([]);g.lineWidth=4;g.strokeStyle='#000c';g.stroke();if(!q.small){g.setLineDash([9,4]);g.lineWidth=2.2;g.strokeStyle=CHC;g.stroke()}}g.restore()}
+// Inside an outline or on its diamond wins over the tree dots, which are all around when zoomed out.  A tree drawn to size under the tap keeps it, and so does any mark near an edge from outside.
+function chgPick(px,py,tch,i,dt){if(!topo.chg||AL('chg')<=0||i>=0&&s>4&&Math.hypot(sx(X[i]/10)-px,sy(Y[i]/10)-py)<=Math.max(R[i]/10*s,tch?12:6))return null;const m=tch?12:7;return CHG.find(c=>{const{P,x,y,small}=chgAt(c);if(small)return Math.hypot(px-x,py-y)<6+m;let inn=false;for(let i=1;i<P.length;i++){const[a,b]=P[i-1],[d,e]=P[i],t=Math.max(0,Math.min(1,((px-a)*(d-a)+(py-b)*(e-b))/((d-a)**2+(e-b)**2||1)));if(i<0&&!dt&&Math.hypot(px-a-t*(d-a),py-b-t*(e-b))<m)return true;if(b>py!==e>py&&px<(d-a)*(py-b)/(e-b)+a)inn=!inn}return inn})||null}
+function chgCard(c){const q=chgAt(c),x=(q.x-ox)/s,y=(q.y-oy)/s;sel=-1;hwSel=null;openCard('<h3>'+c.title+'</h3><p style="margin:0;padding-top:8px;clear:right">Tract '+c.tract+'.\u00a0 '+c.how+'.</p><p class="mut" style="margin:6px 0 0">'+c.when+'.\u00a0 From photos and laser data, not measured on the ground.</p>',[x,y]);draw()}
+const topoKey=()=>['m83','m58'].filter(k=>topo[k]).map((k,i,a)=>'<div class="dk">'+oldLab(k)+'<div class="lg">'+oldSw+'<span>'+OLDMAP[k].n+'</span></div>'+(i===a.length-1?'<div class="hn">'+COARSE+'</div>':'')+'</div>').join('')+(topo.hill||topo.cont?'<div class="dk">'+topoLab()+(topo.hill?'<div class="lg">'+hillSw+'<span>hillshade</span></div>':'')+(topo.cont?'<div class="lg">'+contSw()+'<span>contour lines, '+contKey()+'</span></div>':'')+'<div class="hn">'+TOPO_WHEN+'</div></div>':'')+(topo.chg?'<div class="dk"><div class="lg">'+chgSw+'<span>ground changes since 2017</span></div></div>':'');
 
 // ---- water.  Modeled flow and low spots from the 2017 bare ground, and ponds as the photos show them.  One file, fetched when the first of the three is turned on.
 const wat={flow:false,low:false,pond:false},FC=['#a8ecff','#4fc3ff','#2f8dff'],FW=[1.6,2.6,3.8],FN2=['small draw','draw','creek'],LOWC='#ffb347';let WAT=null,wSel=null;
@@ -117,6 +125,7 @@ const OV=[
  {k:'hill',g:'topo',n:'hillshade',d:()=>'3 ft'+DV+DAY2,sw:()=>hillSw,has:()=>true,on:()=>topo.hill,put:v=>topo.hill=v,set:v=>topoSet('hill',v),v:10,i:()=>TOPO_WHEN+'  The ground may have changed since.'},
  {k:'cont',g:'topo',n:'contour lines',d:()=>contKey()+DV+DAY2,sw:contSw,extra:contPick,has:()=>true,on:()=>topo.cont,put:v=>topo.cont=v,set:v=>topoSet('cont',v),v:0,i:()=>'Lines are 2 ft apart, with a heavier labeled line every 10 ft.  Zoomed out, only the 10 ft lines show.  Heights are feet above sea level, from USGS laser data flown '+DAY+'.'},
  ...['m83','m58'].map(k=>({k,g:'topo',n:OLDMAP[k].n,d:()=>OLDMAP[k].d+DV+OLDMAP[k].w,sw:()=>oldSw,has:()=>true,on:()=>topo[k],put:v=>topo[k]=v,set:v=>topoSet(k,v),v:30,fill:k==='m58'?1:2,i:()=>OLDMAP[k].i0+'  '+COARSE})),
+ {k:'chg',g:'topo',n:'Ground Changes Since 2017',d:()=>CHG.length+' places',sw:()=>chgSw,has:()=>true,on:()=>topo.chg,put:v=>topo.chg=v,set:v=>topoSet('chg',v),v:0,x:1,i:'Open ground only, because cameras can’t see the ground under trees.\u00a0 Changes under ~1.5 ft are left out, because they could be survey error.\u00a0 Photos from before and after show these places too.'},
  {k:'flow',g:'water',n:'water flow',d:()=>'modeled'+DV+DAY2,sw:()=>flSw,has:()=>true,on:()=>wat.flow,put:v=>watSet('flow',v),set:v=>watSet('flow',v),v:0,x:1,i:()=>'Where rain would run off, with arrows pointing downstream.\u00a0 '+WMODEL+'\u00a0 '+WWHY+'\u00a0 '+WCULV},
  {k:'low',g:'water',n:'low spots',d:()=>'modeled'+DV+DAY2,sw:()=>lowSw,has:()=>true,on:()=>wat.low,put:v=>watSet('low',v),set:v=>watSet('low',v),v:0,x:1,i:()=>'Hollows at least 6 inches deep, outside the ponds and main creeks, where water would stand if it has no way out.\u00a0 '+WMODEL+'\u00a0 '+WCULV},
  {k:'pond',g:'water',n:'ponds by first photo',d:()=>'seen on photos',sw:()=>pdSw,has:()=>true,on:()=>wat.pond,put:v=>watSet('pond',v),set:v=>watSet('pond',v),v:0,x:1,i:'The year on each label is the first photo that clearly shows the pond.\u00a0 A second year is the last photo that shows it.\u00a0 Pick an older overlay date to see only the ponds that show by then.'},
@@ -580,7 +589,9 @@ const BG='#20261f';
 function noPhoto(q){const z=Math.round(9*q),t=document.createElement('canvas');t.width=t.height=z;const h=t.getContext('2d');h.strokeStyle='#4a5749';h.lineWidth=q;h.beginPath();for(const d of[-z,0,z]){h.moveTo(d-1,z+1);h.lineTo(d+z+1,-1)}h.stroke();g.save();g.setTransform(1,0,0,1,((ox*q)%z+z)%z-z,((oy*q)%z+z)%z-z);g.fillStyle=g.createPattern(t,'repeat');g.fillRect(0,0,cv.width+2*z,cv.height+2*z);g.restore()}
 // ---- the land around the map's edge, from the public photos.  A date with none of its own, or with gaps, shows the nearest one that has it, darker, and the key names that date.
 const WIDE=D.wide||{own:{},near:{}},DARKER=.55,wideMasks=new WeakMap();
-const WIDE_AGAIN=15000;   // how long a wider photo that failed waits before the map asks for it again
+// A wider photo that failed is asked for again after WIDE_SOON, then every WIDE_AGAIN.  The map does so on its own
+// this many times, then waits for the visitor to move or choose another date.
+const WIDE_SOON=4000,WIDE_AGAIN=15000,WIDE_TRIES=3;
 let wideIm={},wideShown='';
 const mainReady=()=>{const a=(imgs[photo]||[]).filter(t=>t.main);return a.length>0&&a.every(t=>t.i?.complete&&t.i.naturalWidth)};
 // Whether the screen reaches past a photo's own land:  by default the map's edge, or the four distances beyond it.
@@ -616,10 +627,22 @@ function wideWanted(){
  return near&&mainReady()&&(pastEdge(WIDE.own[photo])||bareInView())?near:'';
 }
 const wideNear=()=>{const k=wideWanted();return k&&wideIm[k]?.ok?k:''};
-function wideStop(w){clearTimeout(w.timer);w.i.onload=w.i.onerror=null;if(!w.i.complete)w.i.removeAttribute('src')}
+function wideStop(w){clearTimeout(w.timer);w.timer=0;w.i.onload=w.i.onerror=null;if(!w.i.complete)w.i.removeAttribute('src')}
+// The next paint asks again, and only if the land is still wanted then.
+function wideWait(w){
+ if(!w.timer&&w.tries<WIDE_TRIES)w.timer=setTimeout(()=>{w.timer=0;draw()},Math.max(0,w.again-performance.now()));
+}
 function wideLoad(k){
- if(wideIm[k]&&!(performance.now()>wideIm[k].again))return;
- const w=wideIm[k]={i:new Image()},failed=()=>{wideStop(w);w.i.removeAttribute('src');w.again=performance.now()+WIDE_AGAIN};
+ const was=wideIm[k];let tries=0;
+ if(was){
+  if(was.ok)return;
+  const moved=was.x!==ox||was.y!==oy||was.s!==s;
+  if(moved){was.x=ox;was.y=oy;was.s=s;was.tries=0}
+  if(!was.again||was.tries>=WIDE_TRIES)return;
+  if(performance.now()<was.again){wideWait(was);return}
+  wideStop(was);if(!moved)tries=was.tries+1;
+ }
+ const w=wideIm[k]={i:new Image(),x:ox,y:oy,s,tries,wait:was?WIDE_AGAIN:WIDE_SOON},failed=()=>{wideStop(w);w.i.removeAttribute('src');w.again=performance.now()+w.wait;wideWait(w)};
  w.i.onload=()=>{wideStop(w);w.ok=true;draw()};
  w.i.onerror=failed;w.timer=setTimeout(failed,PHOTO_TIMEOUT);
  w.i.src='photos/wide/'+k+'.webp';
@@ -636,8 +659,9 @@ function widePaint(){
  // The date's own photo always comes first.
  if(!mainReady())return;
  const past=pastEdge(),other=wideWanted();
- if(other)wideLoad(other);
- if(own&&past)wideLoad(own);
+ // Land that went out of view is asked for afresh when it comes back.
+ if(other)wideLoad(other);else if(wideIm[near])wideIm[near].s=0;
+ if(own&&past)wideLoad(own);else if(wideIm[own])wideIm[own].s=0;
  if(wideNear()){g.save();g.globalAlpha=DARKER;wideDraw(g,near,ox,oy,s,s);g.restore()}
  if(own&&past&&wideIm[own]?.ok){
   // Only outside the map's edge:  the picture is plain inside it.
@@ -811,6 +835,7 @@ function paint(keepMarkers=false){
    if(dead){g.beginPath();each(k,i=>{const x=X[i]/10*s+ox,y=Y[i]/10*s+oy,c=Math.min(R[i]/10*s*.42,10);g.moveTo(x-c,y-c);g.lineTo(x+c,y+c);if(!open){g.moveTo(x-c,y+c);g.lineTo(x+c,y-c)}});g.lineWidth=2;g.stroke()}}}}})
  // water lies over the dots, which would hide its lines
  watPaint();
+ if(topo.chg)layer('chg',chgPaint);
  // cluster outlines and numbers, from the December 2026 dots; numbers that would overlap wait until you zoom in
  CLB=[];if(yr==='dec'&&(clus||selSpot>=0))layer('clus',()=>{const L=D.spots.map((p,i)=>i).filter(i=>clus&&i!==selSpot);if(selSpot>=0)L.push(selSpot);
   for(const i of L){const p=D.spots[i],hit=i===selSpot;ring(p.r);g.lineWidth=hit?6:4;g.strokeStyle='#000a';g.stroke();g.lineWidth=hit?3:1.8;g.strokeStyle=hit?'#fff':'#ffd9c9';g.stroke()}
@@ -890,7 +915,7 @@ function hush(){say.n='';if(meas)measText();else{$('msg').classList.remove('load
 function copy(txt){const ok=()=>{if(detailSheet.open)$('detailResult').textContent='Position copied.';else say('copied '+txt,1800)};try{navigator.clipboard.writeText(txt).then(ok,()=>window.prompt('copy this position',txt))}catch(e){window.prompt('copy this position',txt)}}
 const ann=t=>{const e=$('ann');if(e){e.textContent='';requestAnimationFrame(()=>e.textContent=t)}};
 let cardBack=null,cardScroll=0,cardPoint=null,cardCamera=null;
-function posLine(la,lo){const t=la.toFixed(6)+', '+lo.toFixed(6);return'<p class="mut" style="margin:8px 0 6px">'+t+'</p><button class="btn" data-copy="'+t+'">Copy Position</button><a class="btn" target="_blank" rel="noopener" href="'+gmap(la,lo)+'">Open in Google Maps</a>'}
+function posLine(la,lo){const t=la.toFixed(6)+', '+lo.toFixed(6);return'<p class="mut at">'+t+'</p><div class="go"><button class="btn" data-copy="'+t+'">Copy Position</button><a class="btn" target="_blank" rel="noopener" href="'+gmap(la,lo)+'">Open in Google\u00A0Maps</a></div>'}
 // Move only enough to uncover the marker. Honor a deliberate pan or zoom.
 function revealCardPoint(){
  if(!cardPoint||!card.offsetWidth||(!phone()&&selSpot<0))return;
@@ -902,6 +927,11 @@ function revealCardPoint(){
  }
  uncoverPoint(sx(cardPoint[0]),sy(cardPoint[1]),false,padX);
  cardCamera=[ox,oy,s];
+}
+// A late Retry, location notice or line of text can obscure an already open selection.
+// Never adjust the camera under an active finger or after a manual move.
+function holdCardPoint(){
+ if(cardCamera&&!PT.size&&cardCamera[0]===ox&&cardCamera[1]===oy&&cardCamera[2]===s)revealCardPoint();
 }
 function uncoverPoint(px,py,centerOutside=false,padX=14){
  const {left,top}=map.getBoundingClientRect(),padY=14;
@@ -946,7 +976,7 @@ function positionPhotoAlert(){
  if(photoAlert.parentNode===target)return;
  const focused=photoAlert.contains(document.activeElement)?document.activeElement:null;
  if(target===drawer)drawer.querySelector('.ovs').before(photoAlert);
- else if(target===card)card.querySelector('.x').after(photoAlert);
+ else if(target===card)card.querySelector('.cardTop').after(photoAlert);
  else target.append(photoAlert);
  if(focused)focused.focus({preventScroll:true});
  // A move can change the covered tract without changing the warning's size.
@@ -974,6 +1004,27 @@ function showDetails(html){
  $('detailResult').textContent='';
  detailSheet.showModal();detailSheet.scrollTop=0
 }
+// On a phone the details can be longer than their card.  Decide what stays in view, and say when the text goes on.
+const cardSize=new ResizeObserver(()=>requestAnimationFrame(()=>{fitCard();holdCardPoint()}));
+function fitCard(){
+ const top=card.querySelector('.cardTop'),name=$('card-h'),go=card.querySelector('.go');
+ if(!top||!card.offsetWidth)return;
+ const at=card.scrollTop,two=2*parseFloat(getComputedStyle(card).lineHeight),bar=go?go.offsetHeight:0;
+ if(name&&name.parentNode!==top)top.append(name);
+ // A long name in large text would leave nothing to read, so it scrolls with the text instead.
+ const long=phone()&&card.scrollHeight>card.clientHeight+1;
+ if(name&&long&&card.clientHeight-top.offsetHeight-bar<two)top.after(name);
+ const pinned=!!go&&phone()&&(!long||card.clientHeight-top.offsetHeight-bar>=two);
+ card.classList.toggle('pinned',pinned);
+ card.style.setProperty('--go',(pinned?bar:0)+'px');
+ card.style.scrollPadding=phone()?top.offsetHeight+'px 0 '+(pinned?bar:0)+'px':'';
+ card.scrollTop=at;cardEdges()
+}
+function cardEdges(){
+ card.classList.toggle('above',card.scrollTop>1);
+ card.classList.toggle('below',phone()&&card.scrollHeight-card.clientHeight-card.scrollTop>1)
+}
+card.addEventListener('scroll',cardEdges,{passive:true});
 function openCard(html,point=null){
  if(phone()){dismissKey();tpSet(false)}
  // An overview can still be loading when the cluster opens. Its temporary
@@ -983,7 +1034,7 @@ function openCard(html,point=null){
  if(!card.contains(active)){cardBack=active===document.body?cv:active;cardScroll=scrollY}
  cardCamera=null;cardPoint=point;card.classList.toggle('hasPoint',!!point);
  selDot=null;canSel=null;wSel=null;card.scrollTop=0;card.style.maxHeight=card.style.overflow='';
- card.innerHTML='<button class="x" aria-label="close">&times;</button><button class="more" aria-label="More Details" aria-haspopup="dialog">More</button>'+html;
+ card.innerHTML='<div class="cardTop"><button class="x" aria-label="close">&times;</button><button class="more" aria-label="More Details" aria-haspopup="dialog">More</button></div>'+html;
  const h3=card.querySelector('h3');
  if(h3){h3.id='card-h';card.setAttribute('aria-labelledby','card-h')}else card.removeAttribute('aria-labelledby');
  card.style.display='block';positionPhotoAlert();
@@ -991,6 +1042,7 @@ function openCard(html,point=null){
  card.querySelector('.x').onclick=()=>closeCard(true);
  card.querySelector('.more').onclick=()=>showDetails(html);
  bindDetails(card);
+ fitCard();cardSize.disconnect();for(const e of [card,...card.querySelectorAll('.cardTop,.go')])cardSize.observe(e);
  revealCardPoint();
  card.focus({preventScroll:true});ann((h3?h3.textContent:'Details')+' details opened.')
 }
@@ -1047,7 +1099,7 @@ function treeHeightsLoad(){
   F.v=v;heightLines()
  }).catch(()=>{TREEH=null;heightLines()}).finally(()=>clearTimeout(timer));
 }
-function treeCard(i){const rd=RD[yr],x=X[i]/10,y=Y[i]/10,ll=toLL(x,y);if(rd){const c=rd.g[i];openCard('<h3>'+rd.when+': '+title(rd.w[c].name)+'</h3><p style="margin:0">This spot is mapped as a '+BYK[K[i]].one+' in December 2026'+(T[i]<6?', in '+D.tn[T[i]]:'')+'.  '+(yr==='feb'&&FB.has(i)?'The sharp February 2026 photos do not show it well enough to read.':rd.w[c].name==='no usable photo'?'The '+rd.when+' photos do not show it well enough to read.':'The color shows how it read in the '+rd.when+' photo.  Software made this reading, and it can be wrong for a single tree.')+'</p>'+(yr==='feb'?blurLine(i):'')+posLine(ll[0],ll[1]),[x,y]);return}
+function treeCard(i){const rd=RD[yr],x=X[i]/10,y=Y[i]/10,ll=toLL(x,y);if(rd){const c=rd.g[i];openCard('<h3>'+rd.when+': '+title(rd.w[c].name)+'</h3><p style="margin:0">This spot is mapped as a '+BYK[K[i]].one+' in December 2026'+(T[i]<6?', in '+D.tn[T[i]]:'')+'.  '+(yr==='feb'&&FB.has(i)?'The sharp February 2026 photos do not show it well enough to read.':rd.w[c].name==='no usable photo'?'The '+rd.when+' photos do not show it well enough to read.':'The color shows how it read in the '+rd.when+' photo.\u00a0 '+(yr==='feb'?'One AI reader':'Software')+' made this reading, and it can be wrong for a single tree.')+'</p>'+(yr==='feb'?blurLine(i):'')+posLine(ll[0],ll[1]),[x,y]);return}
  const k=K[i],t=T[i]<7?D.tn[T[i]]:'';let h='<h3>'+title(BYK[k].one+(yr==='dec'?crown(i):''))+'</h3><p style="margin:0">'+t+(yr==='dec'&&SP[i]?' &middot; <a href="#" data-spot="'+SP[i]+'">cluster '+SP[i]+'</a>':'')+(D.tall&&yr==='dec'&&k!==6?'<span class="canopyHere" data-i="'+i+'">'+treeHeight(i)+'</span>':'')+'</p>';
  if(D.tall&&yr==='dec'&&k!==6)treeHeightsLoad();
  const d=K[i]===0||K[i]===5||K[i]===8;
@@ -1081,11 +1133,12 @@ cv.onpointermove=e=>{const o=PT.get(e.pointerId);
  if(PT.size===1){home=null;ox+=e.offsetX-o[0];oy+=e.offsetY-o[1];mv+=Math.abs(e.offsetX-o[0])+Math.abs(e.offsetY-o[1]);if(mv>4)tip.style.display='none';draw()}
  PT.set(e.pointerId,[e.offsetX,e.offsetY]);
  if(PT.size===2){const v=[...PT.values()],d=Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1]);if(pd)zoom(d/pd,(v[0][0]+v[1][0])/2,(v[0][1]+v[1][1])/2);pd=d;mv=99}};
-function inspectAt(px,py,tch){const ce=clusterAt(px,py,tch?9:5),i=ce>=0?-1:pickIn(px,py,tch),dt=ce<0&&i<0?dotPick(px,py,tch):null,hc=hwCell(px,py),cc=ce<0&&i<0&&!dt&&hc<0?canCell(px,py):-1,ci=ce>=0?ce:i<0?clusterAt(px,py):-1,wt=ce>=0?null:watPick(px,py,tch,i>=0||!!dt);tip.style.display='none';
- if(!wt&&ci>=0){spotCard(ci);return true}
+function inspectAt(px,py,tch){const ce=clusterAt(px,py,tch?9:5),i=ce>=0?-1:pickIn(px,py,tch),dt=ce<0&&i<0?dotPick(px,py,tch):null,hc=hwCell(px,py),cc=ce<0&&i<0&&!dt&&hc<0?canCell(px,py):-1,ci=ce>=0?ce:i<0?clusterAt(px,py):-1,wt=ce>=0?null:watPick(px,py,tch,i>=0||!!dt),ch=ce<0&&(!wt||wt[0]==='low')?chgPick(px,py,tch,i,dt):null;tip.style.display='none';
+ if(!ch&&!wt&&ci>=0){spotCard(ci);return true}
  // A different feature replaces the cluster in the drawing, table and shared link.
  const leftSpot=selSpot>=0;
  if(leftSpot)clearSpot();
+ if(ch){chgCard(ch);return true}
  if(wt){watCard(wt,px,py);return true}
  if(i>=0){const sceneChanged=leftSpot||hwSel||selDot||canSel||wSel;sel=i;hwSel=null;treeCard(i);if(sceneChanged)draw();else drawMarkers();return true}if(dt){dotCard(dt);return true}if(hc>=0){hwCard(hc,px,py);return true}if(cc>=0){if(canSel&&canSel.at===cc)closeCard();else canCard(cc,px,py);return true}if(sel>=0||card.style.display==='block')closeCard();return false}
 cv.onpointerup=cv.onpointercancel=e=>{const was=PT.size;PT.delete(e.pointerId);if(PT.size<2)pd=0;if(mv<6&&was===1&&e.type==='pointerup'){
@@ -1135,7 +1188,7 @@ function gpsStatus(short,text){
  button.title=text||'My Location';
  if($('gpsStatus').textContent!==text){
   $('gpsStatus').textContent=text;
-  $('gpsFull').textContent=short==='Denied'?'Allow location in browser settings.':text;
+  $('gpsFull').textContent=short==='Denied'||text===GPS_BLOCKED?'Allow location in browser settings.':text;
   // A transient notice hides only intersecting badges in the compact view.
   // Full tract names in other layouts keep the existing home fit.
   if(text&&home!=null&&!meas&&!compactTractBadges()&&document.body.classList.contains('full')){
@@ -1163,6 +1216,16 @@ function gpsErrorField(error,key){
  // A missing or unreadable error means location is unavailable, never permission denied.
  try{return error?.[key]}catch{return}
 }
+// iPhone Safari can answer "denied" while its own question is still on screen, so that first answer is only a doubt.
+const GPS_LOOKING='Looking for your location…',GPS_DOUBT=8000;
+const gpsDoubt=session=>session.permission?.state==='denied'&&session.latest===-Infinity;
+const GPS_BLOCKED='Location may be blocked.\u00a0 Allow it in your browser settings.';
+function gpsWait(session,ms){
+ clearTimeout(session.timer);
+ session.timer=setTimeout(()=>{
+  if(gpsSession===session&&!gps)gpsStatus('Waiting',gpsDoubt(session)?GPS_BLOCKED:'Still looking for your location…');
+ },ms);
+}
 function gpsError(session,code){
  if(gpsSession!==session)return;
  if(code===1){
@@ -1173,7 +1236,7 @@ function gpsError(session,code){
  }
  gps=null;
  clearTimeout(session.timer);
- gpsStatus('Waiting',code===3?'Location timed out.\u00a0 Waiting for a new fix.':'Location unavailable.\u00a0 Waiting for a new fix.');
+ gpsStatus('Waiting',gpsDoubt(session)?GPS_BLOCKED:code===3?'Location timed out.\u00a0 Waiting for a new fix.':'Location unavailable.\u00a0 Waiting for a new fix.');
  drawMarkers();
 }
 function ageGps(session){
@@ -1248,17 +1311,19 @@ function startGps(center){
  const now=Date.now();
  const session={watch:null,timer:null,permission:null,latest:-Infinity,earliest:now-(center?5000:0),clockOffset:now-performance.now(),center:center?[s,ox,oy]:null};
  gpsSession=session;
- gpsStatus('Finding','Looking for your location…');
- session.timer=setTimeout(()=>{
-  if(gpsSession===session&&!gps)gpsStatus('Waiting','Still looking for your location…');
- },20000);
+ gpsStatus('Finding',GPS_LOOKING);
+ gpsWait(session,20000);
  if(navigator.permissions?.query){
   Promise.resolve().then(()=>navigator.permissions.query({name:'geolocation'})).then(permission=>{
    if(gpsSession!==session)return;
    session.permission=permission;
-   session.onPermission=()=>{if(permission.state==='denied')gpsError(session,1)};
+   session.onPermission=()=>{
+    if(permission.state==='denied')gpsError(session,1);
+    else if(!gps){gpsStatus('Finding',GPS_LOOKING);gpsWait(session,20000)}
+   };
    permission.addEventListener?.('change',session.onPermission);
-   session.onPermission();
+   // Only the watch's own error, or a later change, ends the session.
+   if(gpsDoubt(session))gpsWait(session,GPS_DOUBT);
   }).catch(()=>{}); // Browsers without this permission descriptor still report watch errors.
  }
  try{
@@ -1339,16 +1404,16 @@ function syncControlHeights(){
  const stable=Math.max(dates.offsetTop+dates.offsetHeight,note.offsetTop+note.offsetHeight);
  map.style.setProperty('--date-height',stable+'px');
  map.style.setProperty('--tl',stack.offsetHeight+'px');
+ map.style.setProperty('--zb',$('zc').offsetTop+$('zc').offsetHeight+'px');
  refreshTractBadges();
- // A late Retry or location notice can obscure an already open selection.
- // Never adjust the camera under an active finger or after a manual move.
- if(cardCamera&&!PT.size&&cardCamera[0]===ox&&cardCamera[1]===oy&&cardCamera[2]===s)revealCardPoint();
+ holdCardPoint();
 }
 // Defer changes to the parent map until the next frame after a font or layout change.
 const controlResize=new ResizeObserver(()=>requestAnimationFrame(syncControlHeights));
 for(const id of ['tl','ph','phn','photoState','msg','gpsFull'])controlResize.observe($(id));
 function setPhoto(id){
  if(photo!==id){
+  for(const k in wideIm)if(wideIm[k].again){wideStop(wideIm[k]);delete wideIm[k]}else wideIm[k].tries=0;
   forgetPhoto(photo);photoStatus();detailCue(0);
   cv.setAttribute('aria-busy','false');
   if(say.w){say.w='';hush()}
@@ -1403,22 +1468,39 @@ $('skipDetails').onclick=e=>{e.preventDefault();dismissKey();tpSet(false);active
 const wideSet=w=>{const b=$('wide'),t=w?'make this panel narrower':'make this panel wider for reading';document.body.classList.toggle('wide',w);b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',w)};wideSet(false);$('wide').onclick=()=>wideSet(!document.body.classList.contains('wide'));
 // ---- the text slides over the map on phones; full screen is done with CSS because iPhone Safari limits the browser's own
 const EXPAND='<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>Full Screen',SHRINK='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Exit Full Screen';
+// One turn of the phone can arrive as several changes of size.  Judge them all by the view the person left:
+// turning back returns it, and a farm that was all in view is fitted again if the turn would cut it off.
+const farmShows=()=>sx(ALLB[0])>=0&&sy(ALLB[1])>=0&&sx(ALLB[2])<=W&&sy(ALLB[3])<=Hh;
+const screenSize=()=>[document.documentElement.clientWidth,document.documentElement.clientHeight];
+let leftView=null,screenWas=screenSize();
+function keepView(w,h){
+ const v=leftView,[a,b]=screenSize(),shifted=[ox+(W-w)/2,oy+(Hh-h)/2,s];
+ // The keyboard, Safari's bars and Full Screen change the height alone.  Only a turn swaps the long side.
+ const turned=a!==v.screen[0]&&a>b!==v.screen[0]>v.screen[1];
+ ox=v.x+(W-v.w)/2;oy=v.y+(Hh-v.h)/2;s=v.s;
+ if(v.whole&&turned&&!farmShows()){
+  [ox,oy,s]=shifted;
+  if(!farmShows()){fit(ALLB,phone()?10:20);home=null;return true}
+ }
+}
 function resized(){
  if(matchMedia('print').matches||map.classList.contains('printing'))return;
  legend();covers();
  const w=W,h=Hh;
  if(map.clientWidth===w&&map.clientHeight===h)return;
- // Keep an automatically placed cluster visible across successive rotations.
+ // Keep an automatically placed tree or cluster visible across successive rotations.
  // A user who deliberately panned or zoomed keeps their own center instead.
- const anchored=selSpot>=0&&cardCamera&&cardCamera[0]===ox&&cardCamera[1]===oy&&cardCamera[2]===s;
+ const anchored=cardCamera&&cardCamera[0]===ox&&cardCamera[1]===oy&&cardCamera[2]===s;
  // size() synchronizes the controls before the new center is known.
  // Suspend the old anchor until the canvas and camera agree.
  if(anchored)cardCamera=null;
+ if(!leftView||leftView.at.some((v,i)=>v!==[ox,oy,s][i]))leftView={x:ox,y:oy,s,w,h,whole:farmShows(),screen:screenWas};
+ screenWas=screenSize();
  size();
- if(home!=null||!moved)fit(ALLB,phone()?10:20);
+ if(home!=null||!moved){leftView=null;fit(ALLB,phone()?10:20)}
  else{
-  ox+=(W-w)/2;oy+=(Hh-h)/2;
-  if(anchored)revealCardPoint();
+  if(keepView(w,h)||anchored)revealCardPoint();
+  leftView.at=[ox,oy,s];
   draw()
  }
 }
@@ -1800,16 +1882,16 @@ function sumPane(){let h='';const rd=RD[yr];
  }
  if(yr==='dec'){const gr=febGreen(0);
   h+=pineOverview()
-  +'<p><b>More dead pine dots than before means better marking, not more deaths.</b>\u00a0 They were marked again on the new December 2026 photo.\u00a0 The estimated number of standing dead pines stayed the same.</p><p>'+fmt(gr)+' of the likely dead pines read as green in February 2026.  Those that are dead pines died or browned between then and December 2026.  The photos do not show when the others did.</p><button class="btn" id="b-spots">See the Largest Clusters</button>'
+  +'<p><b>More dead pine dots than before means better marking, not more deaths.</b>\u00a0 They were marked again on the new December 2026 photo.\u00a0 The estimated number of standing dead pines stayed the same.</p><p>'+fmt(gr)+' of the likely dead pines read as green in February 2026.\u00a0 One AI reader judged that by eye on the original photos.\u00a0 Those that are dead pines died or browned between then and December 2026.  The photos do not show when the others did.</p><button class="btn" id="b-spots">See the Largest Clusters</button>'
   +'<section class="summaryTopics" id="summary-topics" aria-labelledby="summary-statistics"><div class="summaryHead"><h2 id="summary-statistics" tabindex="-1">Detailed Statistics</h2><button type="button" class="summaryJump up" id="b-summary-top" aria-label="Back to Summary Overview">Overview</button></div>'
-  +summaryTopic('summary-dead','Dead Pines in Tracts 2 to 4','<p>These add the dead pines the map missed and take out dots that were not one:'+FG(['all three: '+est(al.est_dead)].concat(F.tracts.filter(t=>t.est_dead).map(t=>t.n+': '+est(t.est_dead))))+'Missed ones were not counted in Tracts 1, 5 and 6.</p>')
+  +summaryTopic('summary-dead','Dead Pines in Tracts 2 to 4','<p>These add the dead pines the map missed and take out dots that were not one:'+FG(['all three: '+est(al.est_dead)].concat(F.tracts.filter(t=>t.est_dead).map(t=>t.n+': '+est(t.est_dead))))+'Missed ones were not counted in Tracts 1, 5 and 6.</p><p class="mut">These ranges cover only which squares were picked.\u00a0 Differences between readers would make them wider.\u00a0 A tract’s figure is rougher than the total.</p>')
   +summaryTopic('summary-acre','Live Pines per Acre','<div class="row"><b>~'+al.est_acre[0]+'</b><span>'+rng(al.est_acre)+' per acre of pine stand<br><span class="mut">Pine stands are ground that is mostly pine, with likely hardwood left out.'+FG(['pine stands: '+al.pine_ac.toFixed(0)+' acres','live pines in them: '+est(al.est_stand),'per acre over all the land: '+est(al.est_land)])+'This takes the gap between dots and trees to be the same inside the stands as in the whole tract.'+'</span></span></div>')
   +summaryTopic('summary-survival','Planting and Survival','<p>Satellite pictures show open grass on the pine ground of Tracts 2, 3 and 4 until early 2002, and pines green in Winter by late 2004.  Tract 3 was cut in July 2016 and planted again in 2017.  '+THIN+'  Fewer pines there on a later date doesn’t mean trees died.</p><p>Spacing was measured in Tract 3 on the January 2022 photo:'+FG(['rows apart: 10.1 ft','trees apart in the row: ~6.5 ft'])+'</p>'+svTable()+svWords()+svTable2()+'<p class="mut" style="margin-top:10px">Nothing was checked on the ground.  Before the dead pines were marked again, two AI readers looked at 240 of these spots without knowing the result:'+FG(['live crown, agreed: 82 and 80 of 90','dead pine, agreed: 40 of 47'])+'The ~9700 Tract 3 pines added later and the pines followed from December 2019 were not part of that check.</p><button class="btn" id="b-sv">Show This on the Map</button>')
   +summaryTopic('summary-sorting','How the Dead Pines Were Sorted',ps(D.txt.sorted))
   +summaryTopic('summary-trust','How Reliable Are the Counts?',ps(D.txt.trust))
   +(SHARP.dec&&photo==='dec'?summaryTopic('summary-photo','Photo Source and Detail','<p class="mut">'+SHARP.dec.note+'</p>'):'')+'</section>'}
  else if(rd){const c=rc(yr,-1);h+='<p class="mut">December 2026 trees, as they read in '+rd.when+'</p>'+dateContext()+'<p>December 2026 has '+fmt(al.dead)+' likely and possible dead pines, and '+fmt(rcN(yr,-1))+' of them were checked on the '+rd.when+' photo.\u00A0 '+(rd.no?'Another '+fmt(rcNo(yr,-1))+' had no usable photo and were not read.  ':'')+'The map shows those, colored by how the spot read in '+rd.when+'.  <b>This is not a count of trees standing then.</b></p><table><tbody>'+rd.cat.map(w=>'<tr><td><div class="lg" style="margin:0">'+swR(rd.w[w])+rd.w[w].name+'</div></td><td>'+fmt(c[w])+'</td></tr>').join('')+'</tbody></table><p style="margin-top:12px">'
-  +(yr==='jan'?D.txt.jan:'Of the ones that read as green, '+fmt(febGreen(0))+' are likely dead pines now and '+fmt(febGreen(5))+' are possible ones.  Likely ones that are dead pines died or browned between then and December 2026.  A green reading does not show that a possible one is a dead pine.  A bare tree may be a hardwood, or a pine that was already dead.  Color on the blurred map can show that a tree was probably green, not what kind of tree it is.'+(photo==='feb'?'  '+YEARS.feb.why:''))+'</p><p class="mut">Software made these readings, and they can be wrong for a single tree.</p>'+dotText()}
+  +(yr==='jan'?D.txt.jan:'Of the ones that read as green, '+fmt(febGreen(0))+' are likely dead pines now and '+fmt(febGreen(5))+' are possible ones.  Likely ones that are dead pines died or browned between then and December 2026.  A green reading does not show that a possible one is a dead pine.  A bare tree may be a hardwood, or a pine that was already dead.  Color on the blurred map can show that a tree was probably green, not what kind of tree it is.'+(photo==='feb'?'  '+YEARS.feb.why:''))+'</p><p class="mut">'+(yr==='feb'?'One AI reader':'Software')+' made these readings, and they can be wrong for a single tree.</p>'+dotText()}
  else if(AREAS[yr]){const A=AREAS[yr];h+='<p class="mut">Tracts 1 to 6, '+YEARS[yr].name+'</p>'+dateContext()+'<h2>Acres by Tract</h2>'+areaTable(A)+(OLD[yr].areas?'<p style="margin-top:10px">The areas were read on '+OLD[yr].areas+'.</p>':'')+'<div style="margin-top:12px">'+hwNote(yr)+'</div><p>'+A.l+'</p>'+dotText()+'<h2>How Far to Trust It</h2><p>'+A.m+'</p><p>'+rich(A.k)+'</p>'+(OLD[yr].sat?'':'<p>Readings by eye were made by AI looking at the photo, not by a person.</p>')+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.'+cc0(YEARS[yr].old)+'</p>':'')}
  else if(HDT[yr])h=dateContext()+canSum();
  else if(onlyT(yr)){const A=onlyT(yr),p=A.pine[0];h+='<p class="mut">Tract '+p[0]+' only, '+YEARS[yr].name+'</p>'+dateContext()+'<div class="kpis one">'+kpi('~'+fmt(A.est[0]),rng(A.est)+'<br>live pines in Tract '+p[0],'var(--acc)')+kpi('~'+A.acre,'live pines per acre of pine stand','var(--acc)')+'</div>'+FG(['live pine dots on the map: '+fmt(p[1]),'pine stand: '+p[2].toFixed(1)+' acres'])+'<p>'+GAPS+'  Nothing was counted outside the planted outline.  The other tracts are not on this date.</p>'+svTable2()+'<p class="mut" style="margin-top:10px">'+SVMOST+'</p><p class="mut">'+SVNONE+'</p><button class="btn" id="b-sv2">Follow These Pines on the Map</button><h2>How Far to Trust It</h2><table class="dt"><thead><tr><th>tract</th><th>clear trees found</th><th>dots on a real tree</th></tr></thead><tbody><tr><td>'+p[0]+'</td><td>'+p[3]+'</td><td>'+p[4]+'</td></tr></tbody></table><p style="margin-top:10px">'+A.note+'</p><p>'+LOWER+'</p>'+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.</p>':'')}
@@ -1978,7 +2060,7 @@ function goSpot(nm){showOn();if(yr!=='dec'){ov=photo==='dec'?'':'dec';refresh()}
  openCard(spotHtml(p),[p.x,p.y]);
  if(phone()){
   if(!side()){
-   const room=Math.max(110,Hh-boxH()-124);
+   const room=Math.max(110,Math.min(Hh-boxH()-124,Hh-$('zc').offsetTop-$('zc').offsetHeight-14));
    // A notice can move into the date row before its observer reports the new
    // height. Pin this limit now so the card cannot grow over the outline.
    card.style.maxHeight=room+'px';card.style.overflow='auto';

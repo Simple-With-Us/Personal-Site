@@ -13,6 +13,7 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 | `trees/outside.csv` | Tree dots just outside the tract lines |
 | `trees/lost-since-2022.csv` | Possible pines seen in January 2022 and not in December 2026 |
 | `feb-blur-green.json` | Ids of possible dead pines with no February 2026 reading that were probably green then, judged by color on the blurred map.  It is not a reading from a sharp photo, and it does not say what kind of tree it is |
+| `ground-changes.json` | Five places where the ground changed since the 2017 laser survey:  tract, the card's words and a closed outline in meters.  Open ground only, from December 2026 photos, not measured on the ground.  `pack.py` checks it |
 | `pine-squares.csv` | 20 m squares that are mostly pine, with live pine dots in each |
 | `hardwood.png` | Hardwood areas in December 2026 |
 | `older/<date>.png` | Areas marked on each of the 22 older dates.  The two that start with `s` are satellite pictures |
@@ -20,8 +21,8 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 | `carried/<date>.json` | Pines not seen on that photo but known from other ones, on 7 dates.  The page draws them as rings |
 | `survival.json` | Pines followed from an older photo to December 2026 |
 | `canopy.json` | The ranges of canopy height in feet, and one entry per date with tested heights. The pictures are not here |
-| `tree-heights.json` | Canopy height around each tree dot in December 2026:  one byte per dot, in `id` order, in base64.  Feet divided by 5, and 0 where there is no reading.  It is the 95th percentile of the 1 m cells within the crown (1.5 to 3 m from its center), where at least half of them have a height.  From photos above the 2017 laser ground, not a measured tree.  Its date must be the newest one in `canopy.json` |
-| `wider-photos.json` | How far each public photo reaches past the map's edge, in meters west, east, north and south, and which one a date borrows where it has none.  The pictures are on the server, in `photos/wide/` |
+| `tree-heights.json` | Canopy height around each tree dot in December 2026:  one byte per dot, in `id` order, in base64.  Feet divided by 5, and 0 where there is no reading.  It is the 95th percentile of the 1 m cells within the crown (1.5 to 3 m from its center), where at least half of them have a height.  From photos above the 2017 laser ground, not a measured tree.  Its date must be the newest one in `canopy.json` |
+| `wider-photos.json` | How far each public photo reaches past the map's edge, in meters west, east, north and south, and which one a date borrows where it has none.  The pictures are on the server, in `photos/wide/` |
 | `survival-2019.json` | Tract 3 pines followed from December 2019 to three later dates |
 
 ## Positions
@@ -40,7 +41,7 @@ In `pine-squares.csv` `x` and `y` count squares, not meters.
 | `cluster` | Number of the dead pine cluster it is in |
 | `jan2022`, `feb2026` | How a dead pine's spot read in those photos.  Empty for the added ones |
 | `mark` | `likely` or `possible`, for dead pines inside the tracts.  Of the likely ones in Tracts 2 to 4, 82% (74–89) are right, and they find 80% (71–87) of the dead pines.  Possible ones are right about a third of the time |
-| `read` | An earlier reading of a kept dead pine.  It does not set `mark`.  `likely`: green in two or more Winters, by eye.  `likely, green in feb`: also green in February 2026.  `group`: green in February 2026, not read by eye.  `not settled`: read by eye without an answer.  `moved to hardwood` marks crowns first read as dead pines and now shown as hardwood |
+| `read` | An earlier reading of a kept dead pine.  It does not set `mark`.  `likely`: green in two or more Winters, by eye.  `likely, green in feb`: also green in February 2026.  `group`: called likely together with others, because one AI reader saw it green on the February 2026 photos.  It was not looked at again on the other dates.  `not settled`: read by eye without an answer.  `moved to hardwood` marks crowns first read as dead pines and now shown as hardwood |
 
 ## Pictures
 

@@ -50,6 +50,7 @@ async function installLayers(page: Page) {
 }
 
 // Hold every sharper January piece until released, and say when the first is asked for.
+// A close view that never asks for one ends on the test's own time limit.
 async function holdPieces(page: Page) {
   let release!: () => void;
   const gate = new Promise<void>((done) => { release = done; });
@@ -62,7 +63,7 @@ async function holdPieces(page: Page) {
     try { await route.fallback(); } catch { /* already gone */ }
   });
   return {
-    requested: Promise.race([requested, new Promise<null>((done) => setTimeout(() => done(null), 15_000))]),
+    requested,
     letThrough: () => { release(); },
   };
 }
@@ -143,7 +144,7 @@ test.describe("Loading detail cue", () => {
       const cue = page.locator("#detailCue");
       await stopClock(page);
       await closeView(page);
-      expect(await hold.requested, "the close view asks for sharper January pieces").not.toBeNull();
+      await hold.requested;
 
       // Nothing is said for the first three seconds.
       await tick(page, 2900);
@@ -207,7 +208,7 @@ test.describe("Loading detail cue", () => {
       const cue = page.locator("#detailCue");
       await stopClock(page);
       await closeView(page);
-      expect(await hold.requested, "the close view asks for sharper January pieces").not.toBeNull();
+      await hold.requested;
       await tick(page, 3100);
       await expect(cue).toBeVisible();
 

@@ -194,6 +194,95 @@ for (const how of ["fails", "never answers"]) test(`a wider photo that ${how} is
   await expect.poll(async () => redder(await colorAt(page, -120, 900))).toBe(true);
 });
 
+// The page's clock stands still here, so each wait is exact.
+async function failing(page: Page) {
+  await page.clock.install({ time: new Date("2025-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2025-01-01T00:01:00Z"));
+  const state = { good: false, tried: 0 };
+  await prepare(page, undefined, () => page.route("**/photos/wide/**", route => {
+    if (state.good) return route.fallback();
+    state.tried += 1;
+    return route.abort();
+  }));
+  // Loading and painting need the clock to move, in steps far shorter than any wait.
+  const reach = async (n: number) => {
+    await expect.poll(async () => { await page.clock.runFor(5); return state.tried; }).toBe(n);
+    await expect.poll(() => page.evaluate(() => globalThis.eval("Object.values(wideIm).every(w=>w.again>0)"))).toBe(true);
+  };
+  return { state, reach };
+}
+
+test("land around the farm that fails to load comes in on its own, with no move by the visitor", async ({ page }) => {
+  const { state, reach } = await failing(page);
+  await lookAt(page, -120, 900);
+  await reach(1);
+  state.good = true;
+  await page.clock.runFor(3_900);
+  expect(redder(await colorAt(page, -120, 900))).toBe(false);
+  await expect.poll(async () => { await page.clock.runFor(50); return redder(await colorAt(page, -120, 900)); }).toBe(true);
+  await expect(named(page)).toHaveText("darker land: September 2022 photo");
+});
+
+test("the map asks three times on its own, then waits for the visitor to move", async ({ page }) => {
+  const { state, reach } = await failing(page);
+  await lookAt(page, -120, 900);
+  await reach(1);
+  for (const [wait, n] of [[4_000, 2], [15_000, 3], [15_000, 4]]) {
+    await page.clock.runFor(wait - 100);
+    expect(await page.evaluate(() => globalThis.eval("wideIm.p2022.again>0")), "too soon for try " + n).toBe(true);
+    expect(state.tried).toBe(n - 1);
+    await page.clock.runFor(100);
+    await reach(n);
+  }
+  // no more timers, and painting the same view again asks for nothing
+  await page.clock.runFor(120_000);
+  await page.evaluate(() => globalThis.eval("for(let n=0;n<30;n+=1)paint()"));
+  expect(await page.evaluate(() => globalThis.eval("wideIm.p2022.again>0&&!wideIm.p2022.timer"))).toBe(true);
+  expect(state.tried).toBe(4);
+  await lookAt(page, -130, 900);
+  await reach(5);
+  // land that is no longer on screen is not asked for, though a try was still to come
+  await closeOn(page, 1300, 900);
+  await page.clock.runFor(60_000);
+  expect(state.tried).toBe(5);
+  // coming back to the very same view asks again, now and after every try there was used up
+  await lookAt(page, -130, 900);
+  await reach(6);
+  for (const n of [7, 8, 9]) {
+    await page.clock.runFor(15_000);
+    await reach(n);
+  }
+  await page.clock.runFor(120_000);
+  expect(state.tried).toBe(9);
+  await closeOn(page, 1300, 900);
+  await page.clock.runFor(100);
+  state.good = true;
+  await lookAt(page, -130, 900);
+  await expect.poll(async () => { await page.clock.runFor(5); return redder(await colorAt(page, -120, 900)); }).toBe(true);
+});
+
+test("choosing another date ends the wait for land that failed", async ({ page }) => {
+  const { state, reach } = await failing(page);
+  await lookAt(page, -120, 900);
+  await reach(1);
+  const timer = await page.evaluate(() => {
+    const w = globalThis.eval("window"), stop = w.clearTimeout, waiting = globalThis.eval("wideIm.p2022.timer");
+    w.ended = [];
+    w.clearTimeout = (id: number) => { w.ended.push(id); return stop.call(w, id); };
+    return waiting;
+  });
+  expect(timer).toBeTruthy();
+  await choose(page, "p1960");
+  expect(await page.evaluate(() => globalThis.eval("window.ended"))).toContain(timer);
+  expect(await page.evaluate(() => globalThis.eval("Object.keys(wideIm)"))).toEqual([]);
+  await page.clock.runFor(120_000);
+  expect(state.tried).toBe(1);
+  // back on the first date, the land is asked for at once
+  await choose(page, "dec");
+  await lookAt(page, -120, 900);
+  await reach(2);
+});
+
 test("the wider photo waits for the date's own photo", async ({ page }) => {
   let release = () => {};
   const asked = await prepare(page, new Promise<void>(done => { release = done; }));

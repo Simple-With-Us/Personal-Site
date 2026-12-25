@@ -24,6 +24,11 @@ test("estimated trees stay distinct from mapped dots and include coverage and un
   for (const phrase of ["82% (74–89)", "about a third", "too few checks"]) {
     await expect(notes).toContainText(phrase);
   }
+  // The dead pine range leaves out reader differences, which the live pine range beside it includes.
+  const dead = sum.locator("#summary-dead");
+  await expect(dead).toContainText("cover only which squares were picked");
+  await expect(dead).toContainText("rougher than the total");
+  await expect(sum).toContainText("One AI reader judged that by eye on the original photos.");
   expect(faults).toEqual([]);
 });
 

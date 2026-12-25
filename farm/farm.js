@@ -154,7 +154,7 @@ function ovSync(){const key=ovKey();document.querySelectorAll('.ovs').forEach(b=
   r.querySelector('.ts').hidden=!v;const cc=r.querySelector('.cc,.sg');if(cc)cc.hidden=!v;const kb=r.querySelector('.kb'),ks=r.querySelector('.ks');if(kb)kb.hidden=!v;if(ks){ks.hidden=!v;const S=o.subs();ks.querySelectorAll('input').forEach((e,i)=>e.checked=!!S[i].on())}trShow(r,o)});
  contShow();document.querySelectorAll('[data-sv]').forEach(e=>e.setAttribute('aria-pressed',(e.dataset.sv==='1')===svEarly));document.querySelectorAll('[data-trr]').forEach(e=>e.hidden=!Object.keys(trs).length);
  document.querySelectorAll('[data-po]').forEach(e=>{e.innerHTML=EYE+(hid?'Show Overlays':'Photo Only');e.classList.toggle('hot',!!hid)});
- document.querySelectorAll('[data-go]').forEach(e=>{const c=OV.filter(o=>o.g===e.dataset.go&&live(o)).length;e.classList.toggle('has',c>0);e.setAttribute('aria-label',GROUPS.find(g=>g[0]===e.dataset.go)[1]+', '+c+' on')})}
+ document.querySelectorAll('[data-go]').forEach(e=>{const c=OV.filter(o=>o.g===e.dataset.go&&live(o)).length;e.classList.toggle('has',c>0);const name=GROUPS.find(g=>g[0]===e.dataset.go)[1],label=name+', '+c+' on';e.setAttribute('aria-label',label);$('layerSection').querySelector('option[value='+e.dataset.go+']').textContent=c?label:name})}
 function trShow(r,o){const v=trOf(o.k),e=r.querySelector('[data-tr]'),b=r.querySelector('.tv'),own=o.k in trs,t=v===0?'solid':v===100?'invisible':v+'%';if(+e.value!==v)e.value=v;e.setAttribute('aria-valuetext',v&&v<100?v+'% see-through':t);b.firstChild.textContent=t;b.disabled=!own;b.setAttribute('aria-label',own?'reset '+val(o.n)+' to '+(trDef(o.k)?trDef(o.k)+'%':'solid'):t)}
 const trRows=k=>document.querySelectorAll('.ov[data-row="'+k+'"]').forEach(r=>trShow(r,BYO[k]));
 function trReset(k){delete trs[k];trSave();ovSync();draw()}
@@ -172,8 +172,16 @@ document.addEventListener('change',e=>{const d=e.target.dataset;if(!d)return;if(
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;const d=b.dataset,flip=(S,k)=>{S.has(k)?S.delete(k):S.add(k);ovSync()};
  if('po'in d)photoOnly();else if(d.cc)contSet(d.cc);else if(d.sv)svStart(d.sv==='1');else if(d.i)flip(notes,d.i);else if(d.kb)flip(kinds,d.kb);else if(d.mo){more=!more;ovSync()}else if(d.rs){const s=b.closest('.ov').querySelector('[data-tr]');trReset(d.rs);s.focus({preventScroll:true})}
  else if('trr'in d){const s=b.closest('.ovs').querySelector('[data-ov]');trs={};trSave();ovSync();if(s)s.focus({preventScroll:true});draw()}
- else if(d.go){const L=$('tp').querySelector('.ovs'),q=L.querySelector('[data-g='+d.go+']');L.scrollTop+=q.getBoundingClientRect().top-L.getBoundingClientRect().top;navAt(d.go)}else if('open'in d)tpSet(true)});
-const navAt=g=>document.querySelectorAll('[data-go]').forEach(e=>e.setAttribute('aria-current',e.dataset.go===g));
+ else if(d.go)goLayer(d.go);else if('open'in d)tpSet(true)});
+function navAt(g){
+ document.querySelectorAll('[data-go]').forEach(e=>e.setAttribute('aria-current',e.dataset.go===g));
+ $('layerSection').value=g
+}
+function goLayer(g){
+ const L=$('tp').querySelector('.ovs'),q=L.querySelector('[data-g='+g+']');
+ L.scrollTop+=q.getBoundingClientRect().top-L.getBoundingClientRect().top;
+ navAt(g)
+}
 
 // ---- a coarse grid so only the trees in view are touched
 const GS=50;let mxX=0,mxY=0;for(let i=0;i<n;i++){if(X[i]>mxX)mxX=X[i];if(Y[i]>mxY)mxY=Y[i]}
@@ -466,11 +474,14 @@ $('retryPhoto').onclick=()=>{
   loadPhotoPiece(t,src,photo);
  }
  draw();
- (card.style.display==='block'&&cardPoint?card:$('ph').querySelector('[data-s=photo]')).focus({preventScroll:true});
+ const back=$('tp').classList.contains('on')?$('tp').querySelector('button.x'):
+  photoAlert.parentNode===$('msg')?$('md'):
+  card.style.display==='block'&&cardPoint?card:$('ph').querySelector('[data-s=photo]');
+ back.focus({preventScroll:true});
 };
 function overview(p,src,rect,mask){
  const [x,y,w,h]=rect,main={x,y,w,h,main:true,mask};
- if(!meas){say('Loading the '+p.name+' photo&hellip;');say.w=p.id}
+ if(!meas)say('Loading the '+p.name+' photo&hellip;',0,p.id);
  cv.setAttribute('aria-busy','true');
  loadPhotoPiece(main,src,p.id);
  return [main];
@@ -696,7 +707,7 @@ const boxW=()=>$('ph').offsetWidth,boxH=()=>$('ph').offsetHeight;
 const side=()=>matchMedia('(max-height:500px)').matches;
 const compactView=matchMedia('(max-width:780px),(max-height:500px)');
 const phone=()=>compactView.matches;
-function size(){W=map.clientWidth;Hh=map.clientHeight;map.classList.toggle('room',W>=1000);map.classList.toggle('slim',W<720);if(photo)boxFit();const q=window.devicePixelRatio||1;cv.width=Math.round(W*q);cv.height=Math.round(Hh*q);draw()}
+function size(){W=map.clientWidth;Hh=map.clientHeight;map.classList.toggle('room',W>=1000);map.classList.toggle('slim',W<720);if(photo){positionPhotoAlert();boxFit()}const q=window.devicePixelRatio||1;cv.width=Math.round(W*q);cv.height=Math.round(Hh*q);draw()}
 // the edges of the map that are covered: l and u by the date box, r and b by the open panel on a phone.  home is the margin while the whole farm is in view, and null once it is moved
 let home=null;
 function ins(){
@@ -748,9 +759,9 @@ const toLL=(x,y)=>[A[0]+A[1]*x+A[2]*y,A[3]+A[4]*x+A[5]*y];
 const toXY=(la,lo)=>[((la-A[0])*A[5]-A[2]*(lo-A[3]))/det,(A[1]*(lo-A[3])-A[4]*(la-A[0]))/det];
 const gmap=(la,lo)=>'https://www.google.com/maps/search/?api=1&query='+la.toFixed(6)+'%2C'+lo.toFixed(6);
 // while the ruler is on, a message sits above its buttons and goes away without taking them with it
-function say(html,ms){say.w='';clearTimeout(say.t);if(meas){say.n=html;measText()}else sayBox(html);if(ms)say.t=setTimeout(hush,ms)}
-function sayBox(html){const m=$('msg');m.innerHTML=html;m.style.display='block';refreshTractBadges()}
-function hush(){say.n='';if(meas)measText();else{$('msg').style.display='none';refreshTractBadges()}}
+function say(html,ms,loading=''){say.w=loading;clearTimeout(say.t);if(meas){say.n=html;measText()}else sayBox(html);if(ms)say.t=setTimeout(hush,ms)}
+function sayBox(html){const m=$('msg');m.classList.toggle('loadingPhoto',!!say.w&&!meas);$('msgText').innerHTML=html;m.style.display='block';refreshTractBadges()}
+function hush(){say.n='';if(meas)measText();else{$('msg').classList.remove('loadingPhoto');$('msg').style.display='none';refreshTractBadges()}}
 function copy(txt){const ok=()=>{if(detailSheet.open)$('detailResult').textContent='Position copied.';else say('copied '+txt,1800)};try{navigator.clipboard.writeText(txt).then(ok,()=>window.prompt('copy this position',txt))}catch(e){window.prompt('copy this position',txt)}}
 const ann=t=>{const e=$('ann');if(e){e.textContent='';requestAnimationFrame(()=>e.textContent=t)}};
 let cardBack=null,cardScroll=0,cardPoint=null,cardCamera=null;
@@ -794,12 +805,27 @@ const photoAlert=$('photoState');
 function positionPhotoAlert(){
  const pinned=phone()&&!document.body.classList.contains('sheet')&&card.style.display==='block'&&cardPoint;
  // A late Retry belongs in the reserved portrait row, clear of the map.
- const target=phone()&&!side()?$('ph'):pinned?card:$('tl');
+ const drawer=$('tp'),sheet=drawer.classList.contains('on');
+ // A narrow desktop has no clear space between Layers and the date panel.
+ // Move the existing readout so rotation preserves the measurement and focus.
+ const msg=$('msg'),dock=sheet&&meas&&!phone()&&!map.classList.contains('room');
+ if(msg.parentNode!==(dock?drawer:map)){
+  const active=msg.contains(document.activeElement)?document.activeElement:null;
+  if(dock)drawer.querySelector('.th').after(msg);
+  else $('hiddenOverlays').before(msg);
+  if(active)active.focus({preventScroll:true});
+ }
+ // The date stack is hidden by the ruler on phones and covered by some drawers.
+ const inDrawer=sheet&&(meas||!$('tl').offsetWidth||(!phone()&&map.clientWidth<760));
+ const target=inDrawer?drawer:phone()&&meas?$('msg'):phone()&&!side()?$('ph'):pinned?card:$('tl');
  if(photoAlert.parentNode===target)return;
  const focused=photoAlert.contains(document.activeElement)?document.activeElement:null;
- if(target===card)card.querySelector('.x').after(photoAlert);
+ if(target===drawer)drawer.querySelector('.ovs').before(photoAlert);
+ else if(target===card)card.querySelector('.x').after(photoAlert);
  else target.append(photoAlert);
  if(focused)focused.focus({preventScroll:true});
+ // A move can change the covered tract without changing the warning's size.
+ refreshTractBadges();
 }
 // Keep the preview's camera, focus
 // return target and scroll position while reading the full details.
@@ -895,7 +921,7 @@ function measText(){if(!meas)return;let d=0,ar='';for(let i=1;i<meas.length;i++)
  done.onclick=()=>{setMeas(false);$('zm').focus({preventScroll:true})};
  if(active==='mu'||active==='md')($(active)||done).focus({preventScroll:true})
 }
-function setMeas(v){if(v){dismissKey();tpSet(false)}map.classList.toggle('measuring',!!v);meas=v?[]:null;say.n='';clearTimeout(say.t);$('zm').setAttribute('aria-pressed',v?'true':'false');cv.classList.toggle('meas',!!v);if(v){closeCard();measText()}else hush();draw()}
+function setMeas(v){if(v){dismissKey();tpSet(false)}map.classList.toggle('measuring',!!v);meas=v?[]:null;say.n='';clearTimeout(say.t);$('zm').setAttribute('aria-pressed',v?'true':'false');cv.classList.toggle('meas',!!v);if(v){closeCard();measText()}else{hush();positionPhotoAlert()}draw()}
 
 // ---- pointer, wheel and keys
 const PT=new Map();let mv=0,pd=0;
@@ -1251,7 +1277,8 @@ function resized(){
 }
 let backTo=0;function setFull(v){keyMin=true;if(v)backTo=scrollY;document.body.classList.toggle('full',v);$('full').innerHTML=v?SHRINK:EXPAND;$('full').setAttribute('aria-pressed',v);$('full').setAttribute('aria-label',v?'Exit Full Screen':'Full Screen');resized();if(!v)scrollTo(0,Math.min(backTo,map.offsetHeight))}
 $('full').innerHTML=EXPAND;$('full').setAttribute('aria-label','Full Screen');$('full').onclick=()=>setFull(!document.body.classList.contains('full'));
-$('tp').innerHTML='<div class="th"><h2>Map Layers</h2><div class="nav" role="group" aria-label="go to">'+GROUPS.map(g=>'<button data-go="'+g[0]+'">'+g[1].split(' ')[0]+'</button>').join('')+'</div><button class="x" aria-label="close">&times;</button></div><div class="sheetZoom" role="group" aria-label="Map Zoom"><button data-zoom="in">Zoom In</button><button data-zoom="out">Zoom Out</button></div><div class="ovs" data-h="h3"></div>';navAt('trees');
+$('tp').innerHTML='<div class="th"><h2>Map Layers</h2><select id="layerSection" aria-label="Layer Section">'+GROUPS.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select><div class="nav" role="group" aria-label="go to">'+GROUPS.map(g=>'<button data-go="'+g[0]+'">'+g[1].split(' ')[0]+'</button>').join('')+'</div><button class="x" aria-label="close">&times;</button></div><div class="sheetZoom" role="group" aria-label="Map Zoom"><button data-zoom="in">Zoom In</button><button data-zoom="out">Zoom Out</button></div><div class="ovs" data-h="h3"></div>';navAt('trees');
+$('layerSection').onchange=e=>goLayer(e.target.value);
 $('tp').querySelectorAll('[data-zoom]').forEach(button=>button.onclick=()=>{
  const {l,u,r,b}=ins();
  const spot=D.spots[selSpot];
@@ -1306,7 +1333,7 @@ function tpSet(v){
  draw()
 }
 $('tp').querySelector('.ovs').addEventListener('scroll',e=>{const L=e.target,y=L.getBoundingClientRect().top+60;let g='trees';if(L.scrollTop+L.clientHeight>=L.scrollHeight-2&&L.scrollTop>0)return;L.querySelectorAll('section').forEach(q=>{if(q.getBoundingClientRect().top<=y)g=q.dataset.g});navAt(g)},{passive:true});
-$('zl').onclick=e=>{tpSet(!$('tp').classList.contains('on'));if(!e.detail&&$('tp').classList.contains('on'))$('tp').querySelector('.nav button').focus({preventScroll:true})};$('tp').querySelector('.x').onclick=()=>{tpSet(false);$('zl').focus({preventScroll:true})};
+$('zl').onclick=e=>{tpSet(!$('tp').classList.contains('on'));if(!e.detail&&$('tp').classList.contains('on'))($('layerSection').offsetWidth?$('layerSection'):$('tp').querySelector('.nav button')).focus({preventScroll:true})};$('tp').querySelector('.x').onclick=()=>{tpSet(false);$('zl').focus({preventScroll:true})};
 $('tp').addEventListener('wheel',e=>e.stopPropagation(),{passive:true});$('tp').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();tpSet(false);$('zl').focus({preventScroll:true})}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(card.style.display==='block'&&card.contains(document.activeElement)){e.stopPropagation();closeCard()}else if($('tp').classList.contains('on')){tpSet(false);$('zl').focus({preventScroll:true})}else if(meas){setMeas(false);$('zm').focus({preventScroll:true})}else if(document.body.classList.contains('full'))setFull(false)}});
 const toMap=()=>{if(phone())scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})};$('tomap').onclick=focusMap;

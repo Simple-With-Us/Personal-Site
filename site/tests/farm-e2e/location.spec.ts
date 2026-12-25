@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 type MockFix = { age?: number; accuracy?: number; outside?: boolean; invalidCoordinate?: boolean };
-type Watch = { ok: (position: unknown) => void; fail: (error: { code: number }) => void };
+type Watch = { ok: (position: unknown) => void; fail: (error: { code: number }) => void; options: PositionOptions };
 type MockLocation = {
   watches: Watch[];
   cleared: number[];
@@ -20,8 +20,8 @@ test.beforeEach(async ({ page }) => {
     const permission = Object.assign(new EventTarget(), { state: "granted" });
     Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: async () => permission } });
     Object.defineProperty(navigator, "geolocation", { configurable: true, value: {
-      watchPosition(ok: Watch["ok"], fail: Watch["fail"]) {
-        watches.push({ ok, fail });
+      watchPosition(ok: Watch["ok"], fail: Watch["fail"], options: PositionOptions) {
+        watches.push({ ok, fail, options });
         return watches.length - 1; // Zero is a valid watch identifier.
       },
       clearWatch(id: number) { cleared.push(id); },
@@ -83,6 +83,41 @@ test("an already visible fix stays out of Share and navigation after a manual zo
   await page.evaluate(() => globalThis.eval("zoom(2)"));
   await page.locator("#share").click();
   expect(await page.locator("#shareLink").inputValue()).toContain("view=");
+});
+
+test("denial before the first fix keeps a public view and denial after an outside fix keeps it private", async ({page}) => {
+  const button = page.locator("#zg");
+  async function sharedView() {
+    await page.locator("#share").click();
+    const url = new URL(await page.locator("#shareLink").inputValue());
+    await page.locator("#closeShare").click();
+    return new URLSearchParams(url.hash.slice(1)).get("view");
+  }
+  await page.locator("#c").press("+");
+  const publicView = await sharedView();
+  expect(publicView).not.toBeNull();
+  await button.click();
+  expect(await sharedView()).toBeNull();
+  await fix(page, 0, { invalidCoordinate: true });
+  await page.evaluate(() => window.locationTest.error(0, 1));
+  expect(await sharedView()).toBe(publicView);
+
+  await button.click();
+  await fix(page, 1, { outside: true });
+  expect(await marker(page)).not.toBeNull();
+  await page.evaluate(() => window.locationTest.error(1, 2));
+  expect(await marker(page)).toBeNull();
+  expect(await sharedView()).toBeNull();
+  await page.evaluate(() => window.locationTest.deny());
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  expect(await sharedView()).toBeNull();
+  await page.evaluate(() => window.locationTest.grant());
+  await button.click();
+  await button.click();
+  expect(await sharedView()).toBeNull();
+  await page.locator("#zf").click();
+  await page.locator("#c").press("+");
+  expect(await sharedView()).not.toBeNull();
 });
 
 test("precision, tract labels and full-screen controls remain distinct", async ({page}) => {
@@ -156,6 +191,59 @@ test("fix age changes without callbacks and expiry clears the marker", async ({p
   await expect(page.locator("#gpsStatus")).toContainText("expired");
   await fix(page, 0);
   await expect(page.locator("#gpsStatus")).toContainText("estimated radius 26 ft");
+});
+
+async function rollClockBack(page: Page) {
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.setSystemTime(new Date(now - 120_000));
+}
+
+test("a rollback without callbacks does not extend an existing fix lifetime", async ({page}) => {
+  await page.locator("#zg").click();
+  await fix(page, 0, { age: 1000 });
+  await rollClockBack(page);
+  await page.clock.runFor(4001);
+  await expect(page.locator("#gpsStatus")).toContainText("Recent location");
+  await page.clock.runFor(10000);
+  await expect(page.locator("#gpsStatus")).toContainText("Last location");
+  await page.clock.runFor(14998);
+  expect(await marker(page)).toEqual({ accuracy: 8, last: true });
+  await page.clock.runFor(1);
+  expect(await marker(page)).toBeNull();
+  await expect(page.locator("#gpsStatus")).toContainText("expired");
+});
+
+test("a rollback while acquiring replaces the watch and excludes callbacks from both older sessions", async ({page}) => {
+  await page.locator("#zg").click();
+  await rollClockBack(page);
+  await fix(page, 0);
+  expect(await page.evaluate(() => [
+    window.locationTest.cleared, window.locationTest.watches[1].options.maximumAge,
+  ])).toEqual([[0], 0]);
+  await fix(page, 0);
+  await fix(page, 1, { age: 1 });
+  expect(await marker(page)).toBeNull();
+  await fix(page, 1, { accuracy: 18 });
+  expect(await marker(page)).toEqual({ accuracy: 18, last: false });
+
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await rollClockBack(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+  await fix(page, 0);
+  await fix(page, 1);
+  await fix(page, 2, { age: 1 });
+  expect(await marker(page)).toBeNull();
+  await fix(page, 2, { accuracy: 24 });
+  expect(await marker(page)).toEqual({ accuracy: 24, last: false });
+
+  await rollClockBack(page);
+  await fix(page, 2);
+  await fix(page, 3, { age: 1 });
+  expect(await marker(page)).toBeNull();
+  await fix(page, 3, { accuracy: 30 });
+  await fix(page, 3, { accuracy: 90 });
+  expect(await marker(page)).toEqual({ accuracy: 30, last: false });
+  expect(await page.evaluate(() => window.locationTest.cleared)).toEqual([0, 1, 2]);
 });
 
 test("rejects malformed, future and out-of-order fixes and recovers after temporary failure", async ({page}) => {
@@ -286,4 +374,57 @@ test("browsing during first acquisition keeps the camera and compact controls ac
   await page.locator("#zm").click();
   await expect(page.locator("#md")).toBeVisible();
   await page.locator("#md").click();
+});
+
+test("a first in-bounds fix clears the date picker without following later fixes", async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.clock.runFor(64);
+  const positionBehindDates = () => page.evaluate(() => globalThis.eval(`(() => {
+    const dates=$('ph').getBoundingClientRect(),box=cv.getBoundingClientRect(),p=D.tracts[0];
+    s=4;home=null;ox=dates.left-box.left+dates.width/2-p.x*s;oy=dates.top-box.top+dates.height/2-p.y*s;draw();
+    return [ox,oy,s]
+  })()`));
+  const camera = () => page.evaluate(() => globalThis.eval("[ox,oy,s]"));
+  const atPoint = () => page.evaluate(() => globalThis.eval(`(() => {
+    const box=cv.getBoundingClientRect(),p=D.tracts[0];
+    return document.elementFromPoint(box.left+sx(p.x),box.top+sy(p.y))?.closest('#c,#ph')?.id
+  })()`));
+  await positionBehindDates();
+  expect(await atPoint()).toBe("ph");
+  await page.locator("#zg").click();
+  await fix(page,0);
+  expect(await atPoint()).toBe("c");
+  expect((await camera())[2]).toBe(4);
+  const manual = await positionBehindDates();
+  await page.clock.runFor(5);
+  await fix(page,0);
+  expect(await camera()).toEqual(manual);
+  await page.locator("#zg").click();
+  await page.locator("#zg").click();
+  await page.locator("#c").press("ArrowRight");
+  const waiting = await camera();
+  await fix(page,1);
+  expect(await camera()).toEqual(waiting);
+});
+
+test("full-screen measuring keeps the location retry instructions next to its controls", async ({page}) => {
+  await page.setViewportSize({width:480,height:256});
+  await page.clock.runFor(64);
+  await page.locator("#full").click();
+  await page.locator("#zm").click();
+  await page.evaluate(() => globalThis.eval("meas.push([1,1],[2,1],[2,2]);measText()"));
+  await page.locator("#zg").click();
+  await page.evaluate(() => window.locationTest.error(0,1));
+  const help = page.locator("#msg").getByText(/browser settings/);
+  await expect(help).toBeVisible();
+  for (const id of ["mu","md","zg"]) {
+    await expect(page.locator("#"+id)).toBeInViewport({ratio:1});
+  }
+  await page.locator("#mu").click();
+  await expect(help).toBeVisible();
+  expect(await page.evaluate(() => globalThis.eval("meas.length"))).toBe(2);
+  await page.locator("#zg").click();
+  await expect(help).toBeHidden();
+  await page.locator("#md").click();
+  await expect(page.locator("#zm")).toBeFocused();
 });

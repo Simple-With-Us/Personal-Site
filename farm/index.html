@@ -174,6 +174,7 @@ body:has(#detailSheet[open]){overflow:hidden}
 #zg small{font:600 10px/1.1 system-ui;white-space:nowrap;letter-spacing:-.02em}
 #zg:has(small:not(:empty)){padding:0}
 #gpsFull{overflow-wrap:anywhere}
+.measureHelp{display:none}
 #gpsStatus{margin:2px var(--in) 6px;padding:8px 10px;background:var(--soft);border-radius:8px;font-size:14px;color:var(--ink)}
 body.full #gpsFull:not(:empty){display:block;max-width:260px;padding:4px 8px;border-radius:6px;background:#1b1f1ae6;color:white;font-size:13px}
 #zc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -274,6 +275,7 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #card .more:hover,#card .more:focus-visible{background:var(--soft)}
  /* Reuse the date box's corner for the ruler so the center remains tappable. */
  #map.measuring #tl{visibility:hidden}
+ #map.measuring.gpsDenied .measureHelp{display:block;margin-top:6px;line-height:1.3}
  body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 44px),calc(var(--date-height,142px) + 239px))}
  #map.measuring #msg{top:var(--it);bottom:auto;left:var(--il);right:auto;margin:0;max-width:min(255px,calc(100% - var(--il) - var(--ir) - 54px));max-height:calc(100% - var(--it) - var(--ib));overflow:auto}
  #map.measuring #msg .fg>span{white-space:normal}

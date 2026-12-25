@@ -698,9 +698,14 @@ function posLine(la,lo){const t=la.toFixed(6)+', '+lo.toFixed(6);return'<p class
 // Move only enough to uncover the marker. Honor a deliberate pan or zoom.
 function revealCardPoint(){
  if(!cardPoint||!card.offsetWidth||(!phone()&&selSpot<0))return;
+ uncoverPoint(sx(cardPoint[0]),sy(cardPoint[1]));
+ cardCamera=[ox,oy,s];
+}
+function uncoverPoint(px,py,centerOutside=false){
  const {left,top}=map.getBoundingClientRect(),pad=14;
- const x=sx(cardPoint[0]),y=sy(cardPoint[1]);
- const boxes=['card','ph','phn','photoState','gpsFull','zc','msg','ml','full','sc'].map($)
+ const center=centerOutside&&(px<0||px>W||py<0||py>Hh);
+ const x=center?W/2:px,y=center?Hh/2:py;
+ const boxes=['card','ph','phn','photoState','gpsFull','zc','msg','ml','full','sc','tp'].map($)
   .filter(e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility==='visible')
   .map(e=>{
    const r=e.getBoundingClientRect();
@@ -715,8 +720,7 @@ function revealCardPoint(){
   if(d>=dist||boxes.some(([l,t,r,f])=>a>l&&a<r&&b>t&&b<f))continue;
   best=[a,b];dist=d
  }
- if(best&&dist>0){home=null;ox+=best[0]-x;oy+=best[1]-y;draw()}
- cardCamera=[ox,oy,s];
+ if(best&&(center||dist>0)){home=null;ox+=best[0]-px;oy+=best[1]-py;draw()}
 }
 // Keep the same Retry control when switching between details and the map.
 const photoAlert=$('photoState');
@@ -816,7 +820,7 @@ function measText(){if(!meas)return;let d=0,ar='';for(let i=1;i<meas.length;i++)
  if(meas.length>2){let a=0;for(let i=0;i<meas.length;i++){const p=meas[i],q=meas[(i+1)%meas.length];a+=p[0]*q[1]-q[0]*p[1]}ar=(Math.abs(a)/2/4046.856).toFixed(2)}
  if(meas.length>1)t=FG(['distance: '+fmt(d*3.28084)+' ft',ar&&'area if closed: '+ar+' acres']);
  const active=document.activeElement.id;
- sayBox((say.n?'<div style="margin-bottom:8px">'+say.n+'</div>':'')+t+(meas.length?'<button id="mu">Undo</button>':'')+'<button id="md">Done</button>');
+ sayBox((say.n?'<div style="margin-bottom:8px">'+say.n+'</div>':'')+t+(meas.length?'<button id="mu">Undo</button>':'')+'<button id="md">Done</button><div class="measureHelp">Allow location in browser settings, then retry.</div>');
  const u=$('mu'),done=$('md');
  if(u)u.onclick=()=>{meas.pop();measText();drawMarkers()};
  done.onclick=()=>{setMeas(false);$('zm').focus({preventScroll:true})};
@@ -881,6 +885,7 @@ function wholeFarm(){
 function gpsStatus(short,text){
  const button=$('zg');
  const badge=button.querySelector('small');
+ map.classList.toggle('gpsDenied',short==='Denied');
  if(!text)$('ann').textContent='Location stopped.';
  else if(badge.textContent.replace(/^±.*/, 'Current')!==short.replace(/^±.*/, 'Current'))$('ann').textContent=text;
  badge.textContent=short;
@@ -926,7 +931,9 @@ function gpsError(session,code){
 function ageGps(session){
  if(gpsSession!==session||!gps)return;
  clearTimeout(session.timer);
- const age=Math.max(0,Date.now()-gps.time);
+ // Elapsed time keeps expiring fixes through a clock rollback.  Wall time
+ // also covers devices that suspend their monotonic clock while asleep.
+ const age=Math.max(0,Date.now()-gps.time,Math.floor(performance.now()-gps.fixAt));
  if(age>=30000){
   gps=null;
   gpsStatus('Waiting','Last location expired.\u00a0 Waiting for a new fix.');
@@ -947,22 +954,29 @@ function ageGps(session){
 }
 function receiveGps(session,p){
  if(gpsSession!==session||!p||!p.coords)return;
- const {latitude,longitude,accuracy}=p.coords,time=p.timestamp,now=Date.now();
+ const {latitude,longitude,accuracy}=p.coords,time=p.timestamp,now=Date.now(),tick=performance.now();
+ const clockOffset=now-tick;
+ // After a wall-clock rollback, older and newer timestamps can overlap.
+ // Start an uncached watch so queued callbacks from the old clock cannot be reused.
+ if(clockOffset+1000<session.clockOffset){
+  endGps();startGps(false);return
+ }
+ session.clockOffset=Math.max(session.clockOffset,clockOffset);
  if(![latitude,longitude,accuracy,time].every(Number.isFinite)||Math.abs(latitude)>90||Math.abs(longitude)>180||
   accuracy<0||time<=session.latest||time<session.earliest||time>now+1000||now-time>=30000)return;
  const [x,y]=toXY(latitude,longitude);
  if(!Number.isFinite(x)||!Number.isFinite(y))return;
  session.latest=time;
+ privateView=true;
  const inside=x>=ALLB[0]&&x<=ALLB[2]&&y>=ALLB[1]&&y<=ALLB[3];
- gps={x,y,acc:accuracy,time,inside,last:false,tract:inside?tractAt(x,y):-1};
- // A delayed fix must not take over a measurement or undo browsing.
- if(session.center&&now-time<=5000){
-  const c=session.center;
-  if(!meas&&inside&&c[0]===s&&c[1]===ox&&c[2]===oy&&
-   (sx(x)<0||sx(x)>W||sy(y)<0||sy(y)>Hh)){home=null;ox=W/2-x*s;oy=Hh/2-y*s}
-  session.center=null;
- }
+ gps={x,y,acc:accuracy,time,fixAt:tick-Math.max(0,now-time),inside,last:false,tract:inside?tractAt(x,y):-1};
+ // Check the requested camera before laying out the new location status.
+ // Only the first fresh fix may move it, and only if the user has not moved it.
+ const c=session.center;
+ const reveal=c&&now-time<=5000&&!meas&&inside&&c[0]===s&&c[1]===ox&&c[2]===oy;
+ if(now-time<=5000)session.center=null;
  ageGps(session);
+ if(reveal)uncoverPoint(sx(x),sy(y),true);
 }
 function startGps(center){
  if(!gpsWanted||gpsSession||document.hidden)return;
@@ -971,7 +985,8 @@ function startGps(center){
   gpsStatus('Off','Location is unavailable in this browser.');
   return;
  }
- const session={watch:null,timer:null,permission:null,latest:-Infinity,earliest:Date.now()-(center?5000:0),center:center?[s,ox,oy]:null};
+ const now=Date.now();
+ const session={watch:null,timer:null,permission:null,latest:-Infinity,earliest:now-(center?5000:0),clockOffset:now-performance.now(),center:center?[s,ox,oy]:null};
  gpsSession=session;
  gpsStatus('Finding','Looking for your location…');
  session.timer=setTimeout(()=>{
@@ -998,7 +1013,7 @@ function startGps(center){
 }
 $('zg').onclick=()=>{
  if(gpsWanted){gpsWanted=false;endGps();gpsStatus('','');return}
- privateView=true;gpsWanted=true;startGps(true);
+ gpsWanted=true;startGps(true);
 };
 function pauseGps(){
  if(!gpsWanted)return;
@@ -1693,7 +1708,7 @@ $('share').onclick=()=>{
  $('shareResult').textContent='';
  $('shareNative').hidden=typeof navigator.share!=='function';
  $('shareNote').textContent=(new URLSearchParams(link.slice(1)).has('view')?
-  'Includes this map area, photo and layers.':privateView?
+  'Includes this map area, photo and layers.':(gpsWanted||privateView)?
   'Includes the selected photo and layers, without your map center or zoom.':'Includes the selected photo and layers.')+
   '\u00a0 Your location and measurements stay private.';
  if(shareDialog.showModal)shareDialog.showModal();else shareDialog.setAttribute('open','');

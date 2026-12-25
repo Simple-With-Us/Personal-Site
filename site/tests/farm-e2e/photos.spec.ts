@@ -83,6 +83,8 @@ test("a missing photo keeps Retry clear of the key, scale and full screen in lan
   await page.goto("/#photo=feb");
   const retry = page.locator("#retryPhoto");
   await expect(retry).toBeVisible();
+  await expect(page.locator("#photoIssue")).toHaveText("Photo failed");
+  await expect(page.locator("#photoIssue")).toBeVisible();
   expect(await retry.evaluate(button => {
     const rect = button.getBoundingClientRect();
     const center = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -116,6 +118,16 @@ test("January detail loads only at close zoom and can recover over the base phot
     "zoom(6 / s);ox=W/2-s*D.tracts[2].x;oy=Hh/2-s*D.tracts[2].y;paint()"
   ));
   await expect(page.locator("#photoState")).toBeVisible();
+  await expect(page.locator("#photoMessage")).toHaveText("Some photo detail is missing.");
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect(page.locator("#photoIssue")).toHaveText("Detail missing");
+  await expect(page.locator("#retryPhoto")).toHaveAccessibleDescription("Some photo detail is missing.");
+  expect(await page.locator("#photoIssue").evaluate(label => {
+    const rect = label.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return rect.height <= 21 && label.scrollWidth <= label.clientWidth && hit?.id === "retryPhoto";
+  })).toBe(true);
+  await expect(page.locator("#photoIssue")).toBeVisible();
   expect(await page.evaluate(() => globalThis.eval("imgs.jan[0].i.naturalWidth"))).toBe(64);
   await page.locator("#retryPhoto").click();
   await expect.poll(() => page.evaluate(() => globalThis.eval(

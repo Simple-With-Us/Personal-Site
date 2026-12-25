@@ -400,10 +400,11 @@ function layOver(id,a){
 }
 // A failed piece stays failed until Retry or a date change.  Panning and
 // repainting never start an automatic retry loop.
-function photoStatus(message=''){
+function photoStatus(message='',detail=false){
  const status=$('photoState');
  status.hidden=!message;
  $('photoMessage').textContent=message;
+ $('photoIssue').textContent=message?(detail?'Detail missing':'Photo failed'):'';
  status.title=message;
 }
 function releasePiece(t){
@@ -439,7 +440,7 @@ function loadPhotoPiece(t,src,id){
   releasePiece(t);t.failed=true;
   if(!t.u)t.retrySrc=src;
   const missing=imgs[id]?.some(o=>o.main&&o.failed);
-  photoStatus(missing?'Photo unavailable.':'Some photo detail is missing.');
+  photoStatus(missing?'Photo unavailable.':'Some photo detail is missing.',!missing);
   draw();
  };
  i.onload=()=>{

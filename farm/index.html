@@ -188,6 +188,7 @@ body.full #gpsFull:not(:empty){display:block;max-width:260px;padding:4px 8px;bor
 #ph{pointer-events:auto;background:#fff;border-radius:10px;box-shadow:0 1px 5px #0005;padding:4px 14px;max-width:100%}
 #ph label,.dates label{display:grid;grid-template-columns:50px minmax(0,1fr);column-gap:8px;white-space:nowrap;align-items:center;font-size:13.5px;color:var(--ink)}#ph label{height:41px}#ph label+label{border-top:1px solid #d9ddd6}#ph select,.dates select{font-size:14px;font-weight:600;min-width:0}#ph select{border-color:transparent;padding:0 20px 0 6px;background-position:right 0 center;width:100%;max-width:100%}#ph select.off,.dates select.off{color:var(--mut);font-weight:400}#ph select:focus-visible{outline:2px solid #17694e;outline-offset:-2px}.dates label{grid-template-columns:minmax(56px,max-content) minmax(0,1fr)}.dates{margin:4px 0 14px;display:grid;gap:8px}.dates select{height:44px;font-size:16px}#ph select option{background:#fff;color:#222;font-weight:400}
 #photoState{pointer-events:auto;background:white;color:var(--ink);display:flex;align-items:center;gap:8px;max-width:var(--pw);padding:4px 8px 4px 12px;border-radius:10px;font-size:14px}
+#photoIssue{display:none}
 #retryPhoto{border:0;background:transparent;color:var(--acc);padding:0 10px;min-height:44px;font:inherit;font-weight:600;cursor:pointer}
 #phn{color:#fff;font-size:12.5px;max-width:300px}#phn:not(:empty){background:#1b1f1ae6;border-radius:8px;padding:5px 10px}
 #sc{position:absolute;left:var(--il);bottom:var(--ib);background:#1b1f1ae6;color:#fff;border-radius:8px;padding:5px 10px 7px;font-size:12.5px;line-height:1.3;display:flex;gap:14px;align-items:flex-end;pointer-events:none}
@@ -440,10 +441,10 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #tl:has(>#photoState:not([hidden])) #phn:not(:empty){max-width:calc(100% - 104px);max-height:80px;padding:4px 6px;overflow:auto;pointer-events:auto;font-size:12px;line-height:1.2}
 }
 @media(max-height:500px){
- #tl>#photoState{width:max-content;padding:0;background:#fff3dc}
+ #tl>#photoState{display:grid;width:max-content;grid-template-columns:94px;gap:0;padding:0;background:#fff3dc}
  #tl>#photoState #photoMessage{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
- #tl>#photoState #retryPhoto{font-size:13px;padding:0 6px;max-width:96px;color:#764000}
- #tl>#photoState #retryPhoto::after{content:" Photo"}
+ #tl>#photoState #photoIssue{display:block;grid-area:1/1;align-self:start;padding:5px 2px 0;font-size:12px;line-height:15px;text-align:center;pointer-events:none}
+ #tl>#photoState #retryPhoto{grid-area:1/1;padding:16px 2px 0;font-size:13px;color:#764000}
 }
 @media(max-height:500px) and (max-width:700px){
  #map:not(.measuring) #msg{left:var(--il);right:auto;top:calc(var(--it) + var(--ph,48px) + 8px);max-width:var(--pw);overflow-wrap:anywhere}
@@ -501,7 +502,7 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
   <canvas id="c" tabindex="0" aria-label="Map of the farm.  Drag to move, scroll or pinch to zoom, arrow keys to move, plus and minus to zoom, Enter to inspect center."></canvas>
   <div id="tl"><div id="ph" role="group" aria-label="dates"></div><div id="phn"></div>
    <span id="gpsFull" aria-hidden="true"></span>
-   <div id="photoState" hidden><span id="photoMessage" role="status"></span><button id="retryPhoto" aria-describedby="photoMessage">Retry</button></div>
+   <div id="photoState" hidden><span id="photoMessage" role="status"></span><span id="photoIssue" aria-hidden="true"></span><button id="retryPhoto" aria-describedby="photoMessage">Retry</button></div>
   </div>
   <div id="zc">
    <button id="zi" aria-label="zoom in" title="zoom in">+</button>

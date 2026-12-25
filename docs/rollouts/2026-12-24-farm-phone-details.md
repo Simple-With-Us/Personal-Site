@@ -10,7 +10,7 @@ At 320 × 568, a card can show only a few lines.  More opens a full record with
 
 Selecting a tract now puts its dated figures above the tables.  All Tracts returns to the selected row.  Fit Farm clears the selection.  The December view separates estimates from dots and explains why stand density uses only part of the tract estimate.  The underlying data stays the same.
 
-On short screens the selected tract and All Tracts stay visible together.  A selected cluster stays visible when the phone turns back after closing Layers.  Shared cluster links keep the number clear of the card.  Tract links keep the chosen center and zoom even when the tract label falls outside that view.
+On short screens the selected tract and All Tracts stay visible together.  A selected cluster stays visible when the phone turns back after closing Layers.  Shared cluster links retain the requested zoom on phones and larger screens.  If the number would be hidden or outside the view, the map moves only far enough to reveal it.  A visible number leaves the shared center unchanged.  Tract links keep the chosen center and zoom even when the tract label falls outside that view.
 
 ## Checks
 

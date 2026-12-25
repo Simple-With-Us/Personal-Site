@@ -685,10 +685,10 @@ let cardBack=null,cardScroll=0,cardPoint=null,cardCamera=null;
 function posLine(la,lo){const t=la.toFixed(6)+', '+lo.toFixed(6);return'<p class="mut" style="margin:8px 0 6px">'+t+'</p><button class="btn" data-copy="'+t+'">Copy Position</button><a class="btn" target="_blank" rel="noopener" href="'+gmap(la,lo)+'">Open in Google Maps</a>'}
 // Move only enough to uncover the marker. Honor a deliberate pan or zoom.
 function revealCardPoint(){
- if(!cardPoint||!phone()||!card.offsetWidth)return;
+ if(!cardPoint||!card.offsetWidth||(!phone()&&selSpot<0))return;
  const {left,top}=map.getBoundingClientRect(),pad=14;
  const x=sx(cardPoint[0]),y=sy(cardPoint[1]);
- const boxes=['card','ph','phn','photoState','gpsFull','zc','msg'].map($)
+ const boxes=['card','ph','phn','photoState','gpsFull','zc','msg','ml','full','sc'].map($)
   .filter(e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility==='visible')
   .map(e=>{
    const r=e.getBoundingClientRect();
@@ -1532,21 +1532,10 @@ function restoreView(q){
  else if(Number.isInteger(tract)&&tract>=0&&tract<D.tracts.length)goTract(tract);
  else fit(ALLB,phone()?10:20);
  if(camera){
-  // A tract can be shared at any zoom, even far from its label. Only a
-  // shared cluster needs its number to stay clear of the card and controls.
-  const point=D.spots[selSpot];
-  const cx=W/2-x*z,cy=Hh/2-y*z;
-  if(point){
-   const px=cx+point.x*z,py=cy+point.y*z,m=map.getBoundingClientRect();
-   const obscured=[card,$('tl'),$('zc'),$('ml'),$('full')].some(el=>{
-    if(!el.offsetWidth||getComputedStyle(el).visibility!=='visible')return false;
-    const rect=el.getBoundingClientRect(),a=px+m.left,b=py+m.top;
-    return a>=rect.left-12&&a<=rect.right+12&&b>=rect.top-12&&b<=rect.bottom+12
-   });
-   if(obscured||px<12||px>W-12||py<12||py>Hh-12)return true
-  }
-  home=null;s=z;ox=cx;oy=cy;draw();
-  if(selSpot>=0)revealCardPoint();
+  // Apply the shared scale on every screen. Only a selected cluster needs
+  // a minimal pan when its number would be hidden at the requested center.
+  home=null;s=z;ox=W/2-x*z;oy=Hh/2-y*z;draw();
+  if(selSpot>=0)revealCardPoint()
  }
  return true;
 }

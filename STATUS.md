@@ -1,6 +1,6 @@
 # Status
 
-- 2026-12-24: Phone zoom keeps the selected cluster.  Full details, keyboard navigation and the selected tract summary are easier to reach.  See [phone and tract navigation](docs/rollouts/2026-12-24-farm-phone-details.md).
+- 2026-12-24: Phone zoom keeps the selected cluster.  Shared cluster links retain the saved zoom across screen sizes.  Full details, keyboard navigation and the selected tract summary are easier to reach.  See [phone and tract navigation](docs/rollouts/2026-12-24-farm-phone-details.md).
 
 - 2026-12-24: Farm builds reject incorrect cluster tracts and acreage.  Browser tests retry layout and selection checks.  See [cluster validation](docs/rollouts/2026-12-24-farm-cluster-outlines.md).
 

@@ -51,8 +51,9 @@ p{margin:0 0 9px}
 .kpi{background:var(--soft);border-radius:10px;padding:11px 12px}.kpis .kpi{padding:10px}.kpis .lab{font-size:13.5px;line-height:1.3;margin-top:3px}
 .kpi .big{font-size:23px;font-weight:700;line-height:1.1}
 .kpi .lab{font-weight:600}
-.row{display:grid;grid-template-columns:58px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--line)}
 .row>b{font-size:20px;line-height:1.15}
+.row>span{overflow-wrap:anywhere}
 .btn{font:inherit;font-size:13.5px;padding:8px 12px;border:1px solid #b9c2b5;border-radius:8px;background:#fff;cursor:pointer;color:var(--ink);text-decoration:none;display:inline-block;margin:3px 6px 3px 0}
 .btn:hover,.btn:focus-visible{background:var(--soft)}
 label.l{display:flex;gap:9px;align-items:center;padding:6px 0;cursor:pointer}
@@ -61,15 +62,15 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 .dot.x{position:relative}
 .dot.x:after{content:"";position:absolute;inset:-1px;background:linear-gradient(45deg,transparent 43%,#000 43%,#000 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,#000 43%,#000 57%,transparent 57%);border-radius:50%}
 .dot.hw{border-radius:4px;background-size:8px 8px;width:18px;height:18px}.lg .dot.hw{width:16px;height:16px}
-.dot.np{border-radius:4px;background:repeating-linear-gradient(135deg,#20261f 0 3px,#6d7d6b 3px 4.2px)}.lg.np{margin-top:8px}.lg.np .dot{width:16px;height:16px}.kpis.one{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dot.np{border-radius:4px;background:repeating-linear-gradient(135deg,#20261f 0 3px,#6d7d6b 3px 4.2px)}.lg.np{margin-top:8px}.lg.np .dot{width:16px;height:16px}.kpis.one{display:flex;flex-wrap:wrap}.kpis.one .kpi{flex:1 0 0}
 .dot.sv,.lg .dot.sv{border:0;border-radius:0;width:18px;height:18px;background-size:18px 18px}
 .pane .fg>span{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .rg{font-size:12px;font-weight:400;white-space:nowrap}
 /* Give the estimate and its coverage equal prominence. */
 .survey,.markTitle{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
 .survey span,.markTitle span{color:var(--mut);font-weight:400;font-size:14px}
-.estimates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0;font-variant-numeric:tabular-nums}
-.estimate{display:flex;flex-direction:column;align-items:start;gap:2px;background:#edf6f1;border-radius:12px;padding:12px;font-size:14px}
+.estimates{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;font-variant-numeric:tabular-nums}
+.estimate{flex:1 0 0;display:flex;flex-direction:column;align-items:start;gap:2px;background:#edf6f1;border-radius:12px;padding:12px;font-size:14px}
 .estimate.dead{background:#fcf1ec}
 .estimate span{color:var(--mut);font-size:13px}
 .estimate b{margin-top:5px;font-size:clamp(23px,6.6vw,27px);line-height:1.2;color:var(--acc);letter-spacing:-.025em}
@@ -82,12 +83,42 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 .countNotes summary{cursor:pointer;color:var(--acc);font-weight:600;line-height:1.4;padding:12px 0;min-height:44px}
 .countNotes summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .countNotes p{font-size:.94em}
+/* Keep the route into the full statistics beside the first overview. */
+.summaryIntro,.summaryHead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+.summaryIntro strong,.summaryIntro span{display:block}
+.summaryIntro strong{font-size:17px}
+.summaryIntro span{line-height:1.3}
+.summaryIntro+.estimates{margin-top:6px}
+.summaryJump{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 10px;border:0;border-radius:8px;background:#edf6f1;color:var(--acc);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.summaryJump:hover{background:#e2f0e9}
+.summaryJump::after,.summaryTopic>summary::after{content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 4px 0}
+.summaryJump.up::after,.summaryTopic[open]>summary::after{transform:rotate(225deg);margin:4px 2px 0 0}
+.summaryTopics{margin:18px 0 0;border-top:1px solid var(--line)}
+.summaryHead{padding:6px 0;gap:4px}
+.summaryHead .summaryJump{padding-inline:8px;gap:6px}
+#summary-statistics{margin:0;font-size:17px;line-height:1.25}
+.summaryTopic{border-top:1px solid var(--line)}
+.summaryTopic:last-child{border-bottom:1px solid var(--line)}
+.summaryTopic>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 3px;color:var(--ink);font-weight:650;line-height:1.35;cursor:pointer;list-style:none}
+.summaryTopic>summary::-webkit-details-marker{display:none}
+.summaryTopic>summary::after{color:var(--acc)}
+.summaryTopic>summary:hover{background:var(--soft)}
+.summaryTopic>div{padding:2px 0 12px}
+#summary-survival[open]>summary{position:sticky;top:0;z-index:1;background:#fff}
+@media(max-width:780px),(max-height:500px){
+ #summary-statistics,#b-statistics{scroll-margin-top:calc(var(--panel-nav-height,120px) + 10px)}
+ #summary-survival[open]>summary{top:var(--panel-nav-height,120px)}
+}
+
 
 .leg{display:flex;gap:0;margin:6px 0 2px}
 .leg span{flex:1;height:12px}
 .legl{display:flex;font-size:12px;color:var(--mut)}
 .legl span{flex:1}
 table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.tableScroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.tableHint:not([hidden]){display:block;padding:4px 0;color:var(--acc);font-weight:600;overflow-wrap:anywhere}
+.tableScroll tr:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 td,th{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
 th .dot{display:inline-block;margin-bottom:3px}th{font-weight:600;font-size:12.5px;color:var(--mut);vertical-align:bottom}
 td:first-child,th:first-child{text-align:left}
@@ -143,24 +174,21 @@ body:has(#detailSheet[open]){overflow:hidden}
 #zg small{font:600 10px/1.1 system-ui;white-space:nowrap;letter-spacing:-.02em}
 #zg:has(small:not(:empty)){padding:0}
 #gpsFull{overflow-wrap:anywhere}
+.measureHelp{display:none}
 #gpsStatus{margin:2px var(--in) 6px;padding:8px 10px;background:var(--soft);border-radius:8px;font-size:14px;color:var(--ink)}
 body.full #gpsFull:not(:empty){display:block;max-width:260px;padding:4px 8px;border-radius:6px;background:#1b1f1ae6;color:white;font-size:13px}
 #zc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tl{position:absolute;left:var(--il);top:var(--it);max-width:calc(100% - var(--il) - var(--ir) - 54px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
 #ph{pointer-events:auto;background:#fff;border-radius:10px;box-shadow:0 1px 5px #0005;padding:4px 14px;max-width:100%}
-#ph label,.dates label{display:grid;grid-template-columns:50px minmax(0,1fr);column-gap:8px;white-space:nowrap;align-items:center;font-size:13.5px;color:var(--ink)}#ph label{height:41px}#ph label+label{border-top:1px solid #d9ddd6}#ph select,.dates select{font-size:14px;font-weight:600;min-width:0}#ph select{border-color:transparent;padding:0 20px 0 6px;background-position:right 0 center;width:var(--sw,100%);max-width:100%}#ph select.off,.dates select.off{color:var(--mut);font-weight:400}#ph select:focus-visible{outline:2px solid #17694e;outline-offset:-2px}.dates label{grid-template-columns:56px minmax(0,1fr)}.dates{margin:4px 0 14px;display:grid;gap:8px}.dates select{height:44px;font-size:16px}#ph select option{background:#fff;color:#222;font-weight:400}
+#ph label,.dates label{display:grid;grid-template-columns:50px minmax(0,1fr);column-gap:8px;white-space:nowrap;align-items:center;font-size:13.5px;color:var(--ink)}#ph label{height:41px}#ph label+label{border-top:1px solid #d9ddd6}#ph select,.dates select{font-size:14px;font-weight:600;min-width:0}#ph select{border-color:transparent;padding:0 20px 0 6px;background-position:right 0 center;width:100%;max-width:100%}#ph select.off,.dates select.off{color:var(--mut);font-weight:400}#ph select:focus-visible{outline:2px solid #17694e;outline-offset:-2px}.dates label{grid-template-columns:minmax(56px,max-content) minmax(0,1fr)}.dates{margin:4px 0 14px;display:grid;gap:8px}.dates select{height:44px;font-size:16px}#ph select option{background:#fff;color:#222;font-weight:400}
 #photoState{pointer-events:auto;background:white;color:var(--ink);display:flex;align-items:center;gap:8px;max-width:var(--pw);padding:4px 8px 4px 12px;border-radius:10px;font-size:14px}
 #retryPhoto{border:0;background:transparent;color:var(--acc);padding:0 10px;min-height:44px;font:inherit;font-weight:600;cursor:pointer}
-#ph.stack{width:100%}
-#ph.stack label{display:block;position:relative}
-#ph.stack label span{position:absolute;left:6px;top:2px;color:var(--mut);font-size:11.5px;line-height:1.2;pointer-events:none}
-#ph.stack select{width:100%;padding-top:13px;letter-spacing:-.02em}
 #phn{color:#fff;font-size:12.5px;max-width:300px}#phn:not(:empty){background:#1b1f1ae6;border-radius:8px;padding:5px 10px}
 #sc{position:absolute;left:var(--il);bottom:var(--ib);background:#1b1f1ae6;color:#fff;border-radius:8px;padding:5px 10px 7px;font-size:12.5px;line-height:1.3;display:flex;gap:14px;align-items:flex-end;pointer-events:none}
 #sc i{display:block;height:4px;background:#fff;border-radius:1px;margin-top:3px}
 /* the layer list: a switch, a sample and a name, then its slider while it is on.  Everything to touch is 44px tall, and a slider never scrolls the list. */
 [hidden]{display:none!important}.tg,.or .tg{appearance:none;-webkit-appearance:none;flex:none;margin:0;width:44px;height:26px;border-radius:13px;background:#6d766a radial-gradient(circle at 50% 50%,#fff 9.5px,#fff0 10.5px) no-repeat -9px 0/44px 26px;cursor:pointer}.tg:checked{background-color:#17694e;background-position:9px 0}.tg:focus-visible{outline:2px solid #17694e;outline-offset:2px}
-.or{display:flex;align-items:center}.or label{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.nm{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;line-height:1.25;padding:3px 0}.nm small{white-space:nowrap;font-size:12.5px;color:#4b544e;font-variant-numeric:tabular-nums}[data-row=can] .nm small{white-space:normal}.nm i{display:inline-block;width:1px;height:12px;margin:0 7px;vertical-align:-1px;background:#7c867f;overflow:hidden;text-indent:3px}.or .dot{width:16px;height:16px}.or .dot.sv{width:18px;height:18px}
+.or{display:flex;align-items:center}.or label{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.nm{min-width:0;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;line-height:1.25;padding:3px 0}.nm small{font-size:12.5px;color:#4b544e;font-variant-numeric:tabular-nums}.nm i{display:inline-block;width:1px;height:12px;margin:0 7px;vertical-align:-1px;background:#7c867f;overflow:hidden;text-indent:3px}.or .dot{width:16px;height:16px}.or .dot.sv{width:18px;height:18px}
 .dot.ln{height:0;border:0;border-radius:0;box-shadow:0 0 0 1px #0009}.dot.tx{border:0;border-radius:4px;background:#333;color:#fff;font:700 12px/16px system-ui,sans-serif;text-align:center}
 .ib{flex:none;width:44px;height:44px;margin-right:-10px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}.ib b{width:20px;height:20px;border-radius:50%;border:1.5px solid #6d766a;color:#4b544e;font:600 13px/17px Georgia,serif}.ib[aria-expanded=true] b{background:#17694e;border-color:#17694e;color:#fff}.nt,.pane .nt{margin:0 0 8px;padding:9px 11px;background:var(--soft);border-radius:8px;font-size:13.5px;line-height:1.4;color:#3d463b}
 .ts{display:flex;align-items:center;height:44px;gap:3px}.ts i{flex:none;width:14px;height:14px;border-radius:50%;border:1.5px solid #17694e;background:#17694e}.ts .st{background:none;border-color:#17694e8c}.ts input{flex:1;min-width:0;appearance:none;-webkit-appearance:none;height:44px;margin:0 -6px;background:none;cursor:pointer;touch-action:none}
@@ -235,10 +263,6 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #full{font-size:0;gap:0;padding:0;width:48px;justify-content:center}
  #ml{padding:0;bottom:var(--ib);max-width:calc(100% - var(--il) - var(--ir));max-height:calc(100% - var(--it) - var(--ib));overflow:auto;overscroll-behavior:contain;z-index:6}
  #ml.min{right:calc(var(--ir) + 56px)}
- #ml.min #keyContent{display:none}
- #mk{display:block;position:sticky;top:0;width:100%;min-width:52px;min-height:48px;padding:0 14px;background:white;border:0;font:600 15px/1 system-ui;color:#17694e;cursor:pointer}
- #ml:not(.min) #mk{border-bottom:1px solid #dfe6de;text-align:right}
- #keyContent{padding:12px 14px;font-size:14px;max-width:310px;overflow-wrap:anywhere}
  #ml .legl{font-size:13px}
  body.sheet #card{display:none!important}
  body:not(.sheet) #map:has(#card[style*="block"]) :is(#ml,#sc,#full),#map.measuring :is(#ml,#sc,#full){display:none}
@@ -251,6 +275,7 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #card .more:hover,#card .more:focus-visible{background:var(--soft)}
  /* Reuse the date box's corner for the ruler so the center remains tappable. */
  #map.measuring #tl{visibility:hidden}
+ #map.measuring.gpsDenied .measureHelp{display:block;margin-top:6px;line-height:1.3}
  body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 44px),calc(var(--date-height,142px) + 239px))}
  #map.measuring #msg{top:var(--it);bottom:auto;left:var(--il);right:auto;margin:0;max-width:min(255px,calc(100% - var(--il) - var(--ir) - 54px));max-height:calc(100% - var(--it) - var(--ib));overflow:auto}
  #map.measuring #msg .fg>span{white-space:normal}
@@ -259,20 +284,27 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
 /* on the smallest phones the open panel and the date box do not both fit beside the farm */
 @media(max-width:359px),(max-height:500px) and (max-width:759px){body.sheet #tl{display:none}}
 @media(max-height:500px) and (min-width:760px){#card{left:calc(var(--il) + var(--pw,280px) + 12px)}}
-/* Leave room for the selected tract below a short landscape map. */
+/* Keep every tab in the same place. Reserve the return button's space
+   and wrap the two groups separately when larger text needs more room. */
 @media(max-height:500px) and (min-width:550px){
- #side:has(#p-tracts.on #td:not(:empty)) #panelNav{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
-  &::before{display:none}
-  & #top{margin:0;padding:2px 6px 0 12px;min-height:48px;gap:4px}
-  & #top h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  & #tabs{margin:0;padding:0 12px 0 4px;gap:10px}
-  & #tabs button{font-size:14px}
-  & #gpsStatus{grid-column:1/-1;grid-row:2}
- }
+ #side #panelNav{display:flex;flex-wrap:wrap;align-items:center}
+ #panelNav::before{display:none}
+ /* Let the title use two lines before moving the tabs below it. */
+ #panelNav #top{margin:0;padding:2px 6px 0 12px;min-height:48px;gap:4px;flex:1 1 min-content;min-width:min-content}
+ #panelNav #top h1{font-size:17px;line-height:1.15;text-wrap:balance}
+ #panelNav #tomap{display:flex;flex:none}
+ body:not(.read) #tomap{visibility:hidden}
+ #panelNav #tabs{margin:0 0 0 auto;padding:0 12px 0 4px;gap:0 10px;max-width:100%;flex-wrap:wrap}
+ #panelNav #tabs button{font-size:14px}
+ #panelNav #gpsStatus{order:1;flex:1 0 calc(100% - 2 * var(--in))}
+}
+@media(max-height:500px) and (min-width:550px) and (max-width:619px){
+ #panelNav #top h1{font-size:15px}
+ #panelNav #tabs{column-gap:5px}
+ #panelNav #tomap{padding:0;justify-content:center;gap:0;font-size:0;width:44px}
 }
 @media(max-height:350px) and (min-width:550px){
- #p-tracts:has(#td:not(:empty)){padding-top:0}
+ #p-tracts:has(#td:not(:empty)),#p-sum:has(.summaryIntro){padding-top:0}
  #td .kpi{padding-top:0}
 }
 /* Keep the title the same height when Back to Map appears while scrolling. */
@@ -296,7 +328,12 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
 .clusterResults{display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:50px;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
 #clusterReset{flex:none;padding:0;background:none;color:var(--acc);border:none;min-height:44px;cursor:pointer;font:inherit;font-weight:600}
 #clusterReset:is(:focus-visible,:hover){text-decoration:underline}
-#clusterTable{table-layout:fixed}
+/* Keep the headings pinned to the page unless the table needs its own scroll area. */
+#p-spots .tableScroll:not([tabindex]){overflow:visible}
+#p-spots .tableScroll[tabindex]{max-height:70dvh}
+#p-spots .tableScroll[tabindex] #clusterTable th{top:0}
+#p-spots .tableScroll[tabindex] tr.s{scroll-margin-top:calc(var(--head-height,0px) + 8px)}
+#clusterTable td{white-space:nowrap}
 #clusterTable th:nth-child(1){width:14%}
 #clusterTable th:nth-child(2){width:18%}
 #clusterTable th:nth-child(3){width:21%}
@@ -325,9 +362,9 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 @media(max-width:780px) and (min-height:501px){
  /* The warning shares the photo row without changing the map or card height. */
  #ph{position:relative}
- #ph:has(#photoState:not([hidden])) .po{width:calc(100% - 88px);font-size:13px;gap:4px;padding:0}
+ #ph:has(#photoState:not([hidden])) .po{width:calc(100% - 100px);font-size:13px;gap:4px;padding:0 10px}
  #ph:has(#photoState:not([hidden])) .po svg{display:none}
- #ph #photoState{position:absolute;bottom:4px;right:6px;padding:0;background:#fff3dc}
+ #ph #photoState{position:absolute;bottom:2px;right:6px;padding:0;background:#fff3dc}
  #ph #photoMessage{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  #ph #retryPhoto{padding:0 4px;width:86px;color:#764000;font-size:13px}
  #card.hasPoint{max-height:max(110px,calc(100% - var(--tl,142px) - 100px))}
@@ -340,6 +377,67 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #ph label{min-height:44px}
  #msg button{min-width:44px;min-height:44px}
  #p-tracts tr.s td{height:44px}
+}
+/* On a short map, keep the lower buttons with the scale and leave the right side for the farm. */
+@media(max-height:500px) and (max-width:639px){
+ #sc{gap:7px;padding-inline:7px}
+ #ml.min{left:calc(var(--il) + 128px);right:auto}
+ #full{left:calc(var(--il) + 191px);right:auto}
+}
+/* The key can collapse on a phone or beside a wide reading pane. */
+@media screen{
+ #ml:has(#mk:not([hidden])){padding:0;max-width:calc(100% - var(--il) - var(--ir));z-index:6;overscroll-behavior:contain}
+ #ml.min #keyContent{display:none}
+ #mk:not([hidden]){display:block;position:sticky;top:0;width:100%;min-width:52px;min-height:48px;padding:0 14px;background:white;border:0;font:600 15px/1 system-ui;color:#17694e;cursor:pointer}
+ #ml:not(.min) #mk:not([hidden]){border-bottom:1px solid #dfe6de;text-align:right}
+ #mk:not([hidden])+#keyContent{padding:12px 14px;font-size:14px;max-width:310px;overflow-wrap:anywhere}
+}
+/* Date pickers keep their native controls and give the map a shorter toolbar. */
+#tl{width:304px;container-type:inline-size}
+#ph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;padding:0}
+#ph label.dateChoice{position:relative;display:grid;grid-template-columns:minmax(0,1fr);height:48px;min-width:0;padding:0 10px;cursor:pointer}
+#ph label.dateChoice+label{border-top:0;border-left:1px solid var(--line)}
+#ph .dateFace{position:relative;display:grid;align-content:center;gap:2px;min-width:0;pointer-events:none}
+#ph .dateCaption{color:#4b544e;font-size:11px;line-height:1.15;white-space:normal;padding-right:10px}
+#ph .dateValue{color:var(--ink);font-size:14px;font-weight:650;line-height:1.15}
+#ph .dateChoice:has(select.off) .dateValue{color:var(--mut);font-weight:550}
+#ph .dateFace::after{content:"";position:absolute;top:3px;right:2px;width:5px;height:5px;border-right:1.5px solid #5a6258;border-bottom:1.5px solid #5a6258;transform:rotate(45deg)}
+#ph .dateChoice select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
+#ph .dateChoice:has(select:focus-visible){outline:2px solid #17694e;outline-offset:-3px;border-radius:8px}
+#ph .po,#ph .po.hot{grid-column:1/-1;width:100%;height:48px;margin:0;padding:0 10px;border-radius:0 0 10px 10px}
+@media(max-width:780px) and (min-height:501px){#tl{width:232px}}
+@media(max-height:500px){#tl{width:272px}}
+@media(min-width:781px),(max-height:500px){
+ @container(min-width:236px){
+  #ph{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(64px,.82fr)}
+  #ph label.dateChoice{padding:0 7px}
+  #ph .dateCaption{font-size:10.5px}
+  #ph .dateValue{font-size:13px}
+  #ph .po,#ph .po.hot{grid-column:auto;display:flex;flex-direction:column;justify-content:center;gap:2px;line-height:1.05;padding:2px 3px;border-top:0;border-left:1px solid var(--line);border-radius:0 10px 10px 0;text-align:center;font-size:11px}
+  #ph .po svg{width:17px;height:17px;flex:none}
+ }
+}
+/* A short, narrow window needs a single row of dates and a column of map tools. */
+@media(max-height:500px) and (max-width:472px){
+ #zc{grid-auto-flow:row}
+ #tl>#photoState{padding:0;background:#fff3dc}
+ #tl>#photoState #photoMessage{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #tl>#photoState #retryPhoto{font-size:13px;color:#764000}
+ #tl>#photoState #retryPhoto::after{content:" Photo"}
+ #tl{width:272px;max-width:calc(100% - var(--il) - var(--ir) - 56px)}
+ body:not(.full) #map{height:min(calc(100svh - 24px),max(320px,64svh))}
+ body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 24px),calc(var(--date-height,142px) + 215px))}
+ #ph label.dateChoice{padding:0 6px}
+ #ph .dateValue{font-size:12px}
+ #ph .dateCaption{font-size:10px}
+ #map.measuring #msg{max-width:calc(100% - var(--il) - var(--ir) - 54px)}
+}
+@media(max-height:500px) and (max-width:700px){
+ #map:not(.measuring) #msg{left:var(--il);right:auto;top:calc(var(--it) + var(--ph,48px) + 8px);max-width:var(--pw);overflow-wrap:anywhere}
+}
+@media(max-height:359px) and (max-width:472px){
+ #tl:has(>#photoState:not([hidden])){--retry-space:52px}
+ #phn:not(:empty){width:clamp(110px,calc(100vw - 214px),205px);font-size:12px;line-height:1.2;padding:3px 6px;max-height:calc(100svh - var(--it) - var(--ib) - 122px - var(--retry-space,0px));overflow:auto;pointer-events:auto}
 }
 #paper,#printHeading,#printScope{display:none}
 @page{size:landscape;margin:0.3in}
@@ -402,6 +500,7 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
   </div>
   <button id="full" aria-pressed="false"></button>
   <div id="msg" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="hiddenOverlays" hidden>Overlays are hidden.&#160; Choose Show Overlays to restore the selected date and layers.</div>
   <div id="ann" class="sr" aria-live="polite" aria-atomic="true"></div>
   <div id="tip"></div>
   <div id="cardKeys" class="sr">Use arrow keys to pan and + or − to zoom.&#160; Tab to use the details, or press Escape to return.</div>

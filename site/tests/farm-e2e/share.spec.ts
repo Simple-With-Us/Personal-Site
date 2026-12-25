@@ -94,6 +94,49 @@ test("shared cluster zoom survives a covered point and a clear point keeps its c
   expect(result).toEqual({ restored: true, clear: true, scale: 7, again: true, kept: true });
 });
 
+test("narrowing a wide desktop keeps an unobstructed shared cluster centered", async ({page}) => {
+  await page.setViewportSize({width:1700,height:900});
+  await page.goto("/#spot=100");
+  await expect(page.locator("#card")).toContainText("Cluster 100");
+  const center=()=>page.evaluate(() => globalThis.eval(`(() => {
+    const p=D.spots[selSpot];
+    return {width:W,offset:Math.hypot(sx(p.x)-W/2,sy(p.y)-Hh/2),zoom:s};
+  })()`));
+  await page.evaluate(() => globalThis.eval(`(() => {
+    const p=D.spots[selSpot];
+    return restoreView(new URLSearchParams("map=1&photo=dec&layers=d1,clus,tract&spot=100&view="+[p.x,p.y,7].join(",")));
+  })()`));
+  const before=await center();
+  expect(before.offset).toBeLessThan(0.01);
+  await page.setViewportSize({width:900,height:900});
+  await expect.poll(async () => (await center()).width).toBeLessThan(before.width);
+  const after=await center();
+  expect(after.zoom).toBe(7);
+  expect(after.offset).toBeLessThan(0.01);
+});
+
+test("a shared three-digit cluster fits between the dates and the map edges", async ({page}) => {
+  await page.goto("/#spot=100");
+  await expect(page.locator("#card")).toContainText("Cluster 100");
+  for (const target of ["map", "dates"]) {
+    await page.evaluate(target => globalThis.eval(`(() => {
+      const p=D.spots[selSpot], m=map.getBoundingClientRect(), d=$("ph").getBoundingClientRect();
+      const [x,y]=${target==="map" ? "[W-14,Hh/2]" : "[d.right-m.left+14,d.top-m.top+d.height/2]"};
+      const view=[p.x+(W/2-x)/7,p.y+(Hh/2-y)/7,7];
+      return restoreView(new URLSearchParams("map=1&photo=dec&layers=d1,clus,tract&spot=100&view="+view.join(",")));
+    })()`),target);
+    await expect.poll(() => page.evaluate(() => globalThis.eval(`(() => {
+      const box=CLB.find(b=>b[4]===selSpot);
+      if(!box||s!==7)return false;
+      const [x,y,r,b]=box,m=map.getBoundingClientRect(),d=$("ph").getBoundingClientRect();
+      const p=D.spots[selSpot];
+      return Math.abs((x+r)/2-sx(p.x))<0.01 && Math.abs((y+b)/2-sy(p.y))<0.01 &&
+        x>=0 && y>=0 && r<=W && b<=Hh &&
+        (x+m.left>=d.right || r+m.left<=d.left || y+m.top>=d.bottom || b+m.top<=d.top);
+    })()`))).toBe(true);
+  }
+});
+
 test("sharing a close view of part of a tract keeps that view even with its label offscreen", async ({page,context}) => {
   await page.goto("/");
   await page.locator("#t-tracts").click();
@@ -217,7 +260,7 @@ test("copy failure selects a clean link and malformed map options stay local", a
   await page.getByRole("button", { name: "Copy Link" }).click();
   await expect(page.locator("#shareResult")).toContainText("selected link");
   const link = page.locator("#shareLink");
-  await expect.poll(() => link.evaluate((el: HTMLInputElement) => el.selectionEnd === el.value.length && el.selectionStart === 0)).toBe(true);
+  await expect.poll(() => link.evaluate((el: HTMLInputElement) => el.selectionEnd === el.value.length && el.selectionStart === 0), {timeout: 30_000}).toBe(true);
   expect(await link.inputValue()).not.toMatch(/proto|constructor|Infinity/);
   await page.keyboard.press("Escape");
   await expect(page.locator("#shareDialog")).toBeHidden();

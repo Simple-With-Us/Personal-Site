@@ -1,5 +1,19 @@
 # Status
 
+- 2026-12-25: Compact farm windows keep the date controls apart and the reading panel within reach.  Green numbered badges replace overlapping tract names.  See [farm summary navigation](docs/rollouts/2026-12-25-farm-summary-navigation.md).
+
+- 2026-12-25: The farm map identifies the state's January 2018 source date and distinguishes regional elevation accuracy from conditions at a specific spot.  See [photo and elevation sources](docs/rollouts/2026-12-25-farm-survey-sources.md).
+
+- 2026-12-25: The farm map uncovers the first on-farm location even after an outside reading.  It ignores malformed positions, clears the marker on an unreadable error and keeps retry instructions visible during measurement.  See [location and sharing](docs/rollouts/2026-12-24-farm-location.md).
+
+- 2026-12-25: Wider farm tables scroll within their reading panel at large text sizes.  On narrow phones, pine estimates and layer labels wrap to keep numbers and controls legible.  See [reading wide tables](docs/rollouts/2026-12-25-farm-readable-tables.md).
+
+- 2026-12-25: The December farm Summary has a Statistics shortcut, a note on the Tract 2 follow-up and clearer photo detail labels.  Open topics survive date changes, and landscape tabs stay in place even with wider fonts.  See [farm summary navigation](docs/rollouts/2026-12-25-farm-summary-navigation.md).
+
+- 2026-12-25: The farm map now fits both date pickers side by side and explains how much detail the early 2024 photo shows.  See [photo and overlay controls](docs/rollouts/2026-12-25-farm-date-controls.md).
+
+- 2026-12-25: The farm build now rejects a numeric tract identifier that would hide a cluster in the filter.  Browser checks cover printed map markings and label clearance.  See [cluster and map checks](docs/rollouts/2026-12-24-farm-cluster-outlines.md).
+
 - 2026-12-24: Phone zoom keeps the selected cluster.  Shared cluster links retain the saved zoom across screen sizes.  Full details, keyboard navigation and the selected tract summary are easier to reach.  See [phone and tract navigation](docs/rollouts/2026-12-24-farm-phone-details.md).
 
 - 2026-12-24: Farm builds reject incorrect cluster tracts and acreage.  Browser tests retry layout and selection checks.  See [cluster validation](docs/rollouts/2026-12-24-farm-cluster-outlines.md).

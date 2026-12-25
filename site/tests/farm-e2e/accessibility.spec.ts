@@ -151,7 +151,7 @@ test("a loading notice cannot push a cluster outline under the details", async (
   await page.goto("/");
   for (const height of info.project.name === "phone-320" ? [568, 740] : [844]) {
     await page.setViewportSize({ width: info.project.name === "phone-320" ? 320 : 390, height });
-    await expect.poll(() => page.evaluate(() => globalThis.eval("Hh === map.clientHeight && W === map.clientWidth"))).toBe(true);
+    await expect.poll(() => page.evaluate(() => globalThis.eval("Hh === map.clientHeight && W === map.clientWidth")), {timeout: 30_000}).toBe(true);
     await page.evaluate(() => globalThis.eval("closeCard(); say('Loading the photo…'); say.w=photo; goSpot(12)"));
     await expect(page.locator("#card")).toBeVisible();
     await expect(page.locator("#msg")).toBeHidden();

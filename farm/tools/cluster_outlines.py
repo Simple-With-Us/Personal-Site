@@ -54,7 +54,8 @@ def selftest():
     """Checks the tool on the dots of pack.example().  Prints the checks that fail and returns how many did."""
     import tempfile
     t, full, mid, near, far = pack.example()
-    covers = round(abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(full, full[1:]))) / 2 / pack.ACRE, 2)   # the acres of the cluster's whole outline
+    raw = pack.grow(pack.hull([(float(r['x']), float(r['y'])) for r in t if r['cluster'] == '7']), pack.PAD)
+    covers = round(abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(raw, raw[1:] + raw[:1]))) / 2 / pack.ACRE, 2)
     row, n, bad = {'number': 7, 'tract': '1', 'acres': covers, 'likely': 5, 'possible_inside': 2}, 0, []
     def ok(name, cond):
         nonlocal n

@@ -6,13 +6,13 @@ The existing Canopy Height table counts the ground in one-meter cells.  Tract 5
 
 ## Browser Tests
 
-The layout and sharing tests retry their assertions as the viewport settles and the browser selects a link.  They check the result after resizing, opening a dialog or failing to copy a link.
+The layout and sharing tests retry their assertions as the viewport settles and the browser selects a link.  Allow up to 30 seconds for the canvas to catch up with the new size, tile loading to settle or the browser to select a link.  Check the whole label area after Fit Farm, the position when the height note arrives and the printed scale bar and north indicator in the bitmap.
 
 ## Checks
 
-- `python3 farm/pack.py --selftest` runs 23 synthetic checks.  The build rejects a damaged outline even if its counts still match.  It rejects missing and invalid cluster memberships, duplicate IDs, missing rows, incorrect member counts and an incorrect number of possible dots inside a ring.  A cluster must also lie in the stated tract.  Compute its area using the unrounded outline and the original 4,046.856 square meters per acre, then round the result to two decimals.  Rounding the corner coordinates first can change the last digit.
+- `python3 farm/pack.py --selftest` runs 24 synthetic checks.  The build rejects a damaged outline even if its counts still match.  It rejects missing and invalid cluster memberships, duplicate IDs, missing rows, incorrect member counts and an incorrect number of possible dots inside a ring.  A cluster must lie in the stated tract.  The tract number must be a quoted string to match the browser’s filter.  Compute its area using the unrounded outline and the original 4,046.856 square meters per acre, then round the result to two decimals.  Rounding the corner coordinates first can change the last digit.
 - `python3 farm/tools/cluster_outlines.py --selftest` runs those checks and nine more for the file helper.
-- One made-up outline sits where a written point tips the rounding:  its acres read before writing pass, and the hundredth of its written points is named.  Two real rows sit there, and only the real file showed it before.
+- One test outline measures 0.83 acres before its coordinates are rounded and 0.82 acres afterward.  The build accepts only 0.83.  The file helper rewrites outlines alone.  Check tract assignments and correct the stored tract or acreage separately.
 - The Playwright build runs both selftests before assembling its page.  Changes to these checks run locally and in the browser job in CI.
 - `python3 farm/tools/cluster_outlines.py check` compares the stored outlines with their marked trees.  The shape is a convex hull with a four-meter margin, rounded to two decimal places.  A stored vertex has to equal the calculated value.
 - The packer compares canopy acres with the tract area.  The observed difference is at most 0.1 acre.  A quarter-acre tolerance catches a swapped pair of neighboring tracts whose areas differ by 0.4 acre.

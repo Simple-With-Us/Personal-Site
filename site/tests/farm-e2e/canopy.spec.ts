@@ -222,9 +222,12 @@ test("a height note arriving after zoom keeps the same ground under a finger", a
   });
   await page.evaluate(() => (0, eval)("goTract(4)"));
   const before = await snapshot();
+  const note = page.locator("#phn");
+  const oldHeight = await note.evaluate(el => el.clientHeight);
   release();
   await heightsReady(page);
   await expect(page.locator("#phn")).toHaveText("The canopy heights are from Winter 2017.");
+  expect(await note.evaluate(el => el.clientHeight)).toBeGreaterThan(oldHeight);
   expect(await snapshot()).toEqual(before);
   expect(faults).toEqual([]);
 });

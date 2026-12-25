@@ -1,6 +1,6 @@
 # Farm Map Photo Loading
 
-The map can now open a small overview for the selected date and retrieve the original detail as you zoom in.  At most six detail requests run at once.  Changing photos releases the preceding images and cancels outstanding loads.  The map clears the previous scene before showing a different date.  A message with **Retry** identifies an unavailable photo or missing detail.
+The map can now open a small overview for the selected date and retrieve the original detail as you zoom in or when a high-resolution display needs it at the initial scale.  Up to six pieces load at once.  Each has 150 seconds to finish on a weak connection.  After a timeout, the page limits new work to two pieces at a time.  Changing photos releases the preceding images and cancels outstanding loads.  The map clears the previous scene before showing a different date.  A message with **Retry** identifies an unavailable photo or missing detail.  Retry keeps usable photos and fetches only missing pieces.
 
 ## Preparing an Edition
 

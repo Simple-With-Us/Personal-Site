@@ -409,6 +409,9 @@ function forgetPhoto(id){
  imgs[id].forEach(releasePiece);
  delete imgs[id];
 }
+// At 300 kbps six large pieces can share the connection for over a minute.
+const PHOTO_TIMEOUT=150000;
+let detailLimit=6;
 function loadPhotoPiece(t,src,id){
  const i=t.i=new Image();
  const finish=()=>{
@@ -420,9 +423,11 @@ function loadPhotoPiece(t,src,id){
   }
   return true;
  };
- const failed=()=>{
+ const failed=(timeout=false)=>{
   if(!finish())return;
+  if(timeout)detailLimit=2;
   releasePiece(t);t.failed=true;
+  if(!t.u)t.retrySrc=src;
   const missing=imgs[id]?.some(o=>o.main&&o.failed);
   photoStatus(missing?'Photo unavailable.':'Some photo detail is missing.');
   draw();
@@ -432,12 +437,22 @@ function loadPhotoPiece(t,src,id){
   if(t.mask)t.m=blank(i,t);
   draw();
  };
- i.onerror=failed;
- t.timer=setTimeout(failed,20000);
+ i.onerror=()=>failed();
+ t.timer=setTimeout(()=>failed(true),PHOTO_TIMEOUT);
  i.src=src;
 }
 $('retryPhoto').onclick=()=>{
- forgetPhoto(photo);photoStatus();tilesOf(photo);draw();
+ photoStatus();
+ for(const t of imgs[photo]||[]){
+  if(!t.failed)continue;
+  t.failed=false;
+  // Detail pieces rejoin the visible queue. Keep every successful image.
+  if(t.u)continue;
+  if(t.main)cv.setAttribute('aria-busy','true');
+  const src=t.retrySrc;delete t.retrySrc;
+  loadPhotoPiece(t,src,photo);
+ }
+ draw();
  $('ph').querySelector('[data-s=photo]').focus({preventScroll:true});
 };
 function overview(p,src,rect,mask){
@@ -466,13 +481,13 @@ function sharpen(){
    if(!t.i.complete)pending++;
   }else if(!t.i.complete||++spare>8)releasePiece(t);
  }
- if(pending>=6)return;
+ if(pending>=detailLimit)return;
  // Start near the center, interleaving original and sharper coverage.
  // Otherwise the entire base grid can queue ahead of the point in view.
  const waiting=pieces.filter(t=>t.u&&!t.i&&!t.failed&&detailVisible(t,z));
  const distance=t=>(sx(t.x+t.w/2)-W/2)**2+(sy(t.y+t.h/2)-Hh/2)**2;
  waiting.sort((a,b)=>distance(a)-distance(b));
- for(const t of waiting.slice(0,6-pending))loadPhotoPiece(t,t.u,photo);
+ for(const t of waiting.slice(0,detailLimit-pending))loadPhotoPiece(t,t.u,photo);
 }
 function tilesOf(id){
  if(imgs[id])return imgs[id];
@@ -480,7 +495,7 @@ function tilesOf(id){
  const p=D.photos.find(p=>p.id===id),o=p?.overview;
  if(o){
   const a=overview(p,o.src,[0,0,o.w,o.h],true);
-  for(const t of p.tiles)a.push({x:t.x,y:t.y,w:t.w,h:t.h,u:t.src,mask:true,at:1.3,zoomed:true});
+  for(const t of p.tiles)a.push({x:t.x,y:t.y,w:t.w,h:t.h,u:t.src,mask:true,at:.9});
   return imgs[id]=layOver(id,a);
  }
  // Also open earlier single-file editions and the photo-free test map.

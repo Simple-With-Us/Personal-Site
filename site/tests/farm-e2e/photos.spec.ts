@@ -55,6 +55,76 @@ test("a photo warning cannot move a canopy reading under a finger", async ({ pag
   expect(await camera()).toEqual(start);
 });
 
+test("a high-density fitted view requests full detail without a manual zoom", async ({ browser }, info) => {
+  test.skip(info.project.name !== "desktop", "Dedicated high-density desktop context.");
+  const page = await browser.newPage({ viewport: { width: 2560, height: 1440 }, deviceScaleFactor: 2 });
+  try {
+    const files = await installLayers(page);
+    await page.goto("/");
+    await expect.poll(() => files.some((file) => file.endsWith(".jpg"))).toBe(true);
+    expect(await page.evaluate(() => globalThis.eval("home != null"))).toBe(true);
+    expect(files[0]).toBe("dec.webp");
+  } finally {
+    await page.close();
+  }
+});
+
+test("Retry keeps the loaded overview and successful detail pieces", async ({ page }) => {
+  const files = await installLayers(page);
+  let failed = "";
+  await page.route("**/photos/base/*.jpg", async (route) => {
+    failed = route.request().url().split("/").pop()!;
+    await route.abort();
+  }, { times: 1 });
+  await page.goto("/");
+  await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
+  await page.evaluate(() => globalThis.eval("zoom(14)"));
+  const retry = page.getByRole("button", { name: "Retry" });
+  await expect(retry).toBeVisible();
+  await page.waitForFunction(() => globalThis.eval(
+    "imgs.dec.some(t=>t.u&&t.i?.naturalWidth)&&imgs.dec.every(t=>!t.u||!detailVisible(t,s*devicePixelRatio)||t.failed||t.i?.naturalWidth)"
+  ));
+  const good = files.slice();
+  const retained = await page.evaluateHandle(() => globalThis.eval(
+    "imgs.dec.filter(t=>t.i?.naturalWidth).map(t=>t.i)"
+  ));
+  await retry.click();
+  await expect.poll(() => files.includes(failed)).toBe(true);
+  await expect(page.locator("#photoState")).toBeHidden();
+  expect(files).toEqual([...good, failed]);
+  expect(await page.evaluate((good) => good.every((img: HTMLImageElement) =>
+    globalThis.eval("imgs.dec.map(t=>t.i)").includes(img)), retained)).toBe(true);
+  await retained.dispose();
+});
+
+test("a weak connection gets time to finish and fewer requests after a timeout", async ({ page }) => {
+  await installLayers(page);
+  await page.clock.install();
+  await page.goto("/");
+  await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
+  let release!: () => void;
+  const gate = new Promise<void>((done) => { release = done; });
+  await page.route("**/photos/base/*.jpg", async (route) => {
+    await gate;
+    await route.fallback();
+  });
+  const pending = () => page.evaluate(() => globalThis.eval(
+    "imgs.dec.filter(t=>t.u&&t.i&&!t.i.complete).length"
+  ) as number);
+  try {
+    await page.evaluate(() => globalThis.eval("zoom(7)"));
+    await expect.poll(pending).toBeGreaterThan(2);
+    await page.clock.fastForward(50_000);
+    await expect(page.locator("#photoState")).toBeHidden();
+    await page.clock.fastForward(130_000);
+    await expect(page.locator("#photoState")).toBeVisible();
+    await page.locator("#retryPhoto").click();
+    await expect.poll(pending).toBe(2);
+  } finally {
+    release();
+  }
+});
+
 function photoPicker(page: Page) {
   return page.locator('#ph select[data-s="photo"]');
 }

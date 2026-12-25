@@ -235,6 +235,7 @@ def selftest():
         ('three corners are too few', five(r=ring[:3] + ring[:1]) == outline),
         ('a point off the map or not finite is named', all(five(r=[[x, 10]] + ring[1:-1] + [[x, 10]]) == outline for x in (-1, 2017, float('nan'), float('inf'), True))),
         ('words shaped like a position are named', all(five(how=t) == ['change 5: how holds digits that read like a position'] for t in ('at 12.3456', 'at 123.4 east', '5\u00b0 up', 'at 40, 90', 'at 123456'))),
+        ('markup in the words is named', all(five(**{k: t}) == [f'change 5: {k} holds <, > or &'] for k in ('title', 'how', 'when') for t in ('<b>Pit', 'a > b', 'Dug &amp; filled'))),
         ('a key that is not for the page is named', five(sure=1) == ['change 5: needs tract, title, how, when and r, and nothing else']),
     ]
     bad = [name for name, good in checks if not good]
@@ -340,6 +341,8 @@ def ground_faults(items):
             if not isinstance(t, str) or not t.strip() or len(t) > 90: faults.append(f'change {n}: {k} must be words, 90 characters at most')
             elif re.search(r'\d\.\d{2}|\d{3}\.\d|\u00b0|\d\s*,\s*-?\d', t) or any(not (re.fullmatch(r'20\d\d', m[0]) or t[m.end():].startswith(' sq ft') and len(m[0]) == 4) for m in re.finditer(r'\d{4,}', t)):
                 faults.append(f'change {n}: {k} holds digits that read like a position')
+            # the page puts these words straight into its card
+            elif re.search('[<>&]', t): faults.append(f'change {n}: {k} holds <, > or &')
         r = c['r']
         if not (isinstance(r, list) and len(r) >= 5 and r[0] == r[-1] and all(isinstance(p, list) and len(p) == 2 and all(num(v) for v in p) and 0 <= p[0] <= FRAME[0] and 0 <= p[1] <= FRAME[1] for p in r)):
             faults.append(f'change {n}: outline must be a closed ring of at least four x, y points inside the map')

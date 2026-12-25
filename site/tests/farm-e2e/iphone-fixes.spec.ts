@@ -185,9 +185,17 @@ test("a canopy height that arrives late never hides the tree, and never moves a 
     const gate = new Promise<void>(done => { release = done; });
     await page.route("**/tree-heights.json*", async route => { await gate; await route.continue(); });
     await open(page, 430, 932);
-    await enlarge(page, 2);
+    // At 200% some fonts bring the card to its full height, and then it scrolls instead of growing.
+    await enlarge(page, 1.5);
     await run(page, "(()=>{const i=K.indexOf(1);moved=1;home=null;s=9;ox=W/2-X[i]/10*s;oy=Hh*.6-Y[i]/10*s;sel=i;treeCard(i);draw()})()");
     await expect(page.locator("#card .canopyHere")).toContainText("…");
+    // Only just wide enough for "…", so the height takes another line in every font.
+    await page.locator("#card .canopyHere").evaluate((e: HTMLElement) => {
+      e.style.display = "inline-block";
+      e.style.whiteSpace = "nowrap";
+      e.style.maxWidth = Math.ceil(e.getBoundingClientRect().width) + 1 + "px";
+      e.style.whiteSpace = "normal";
+    });
     await expect.poll(async () => (await look(page)).tree).toBe(true);
     const height = () => page.locator("#card").evaluate(e => e.offsetHeight), before = await height();
     if (moved) await run(page, "(()=>{ox-=40;oy+=6;draw()})()");
@@ -200,6 +208,32 @@ test("a canopy height that arrives late never hides the tree, and never moves a 
     } else await expect.poll(async () => (await look(page)).tree).toBe(true);
     await page.unroute("**/tree-heights.json*");
   }
+});
+
+// Safari lays the page out at half its width for 200% text:  440 and 390 become 220 and 195.
+for (const [width, height] of [[220, 395], [195, 330]]) {
+  test(`every button of a card is on the screen with Safari's 200% text, ${width} × ${height}`, async ({ page }) => {
+    await open(page, width, height);
+    for (const kind of [...Object.keys(TREES), "cluster"]) {
+      await openCard(page, kind);
+      const out = await page.locator("#card").evaluate(card => {
+        const map = document.getElementById("map")!.getBoundingClientRect();
+        return [card, ...Array.from(card.querySelectorAll(".x,.more,.go .btn,h3"))].filter(e => {
+          const r = e.getBoundingClientRect();
+          return r.width && (r.left < map.left - .5 || r.right > map.right + .5);
+        }).map(e => e.className || e.tagName);
+      });
+      expect(out, kind).toEqual([]);
+    }
+  });
+}
+
+test("a long press on the map can select the card's words but no label over the map", async ({ page }) => {
+  await open(page, 390, 844);
+  await openCard(page, "live pine");
+  const select = (css: string) => page.locator(css).first().evaluate(e => getComputedStyle(e).userSelect);
+  for (const css of ["#c", "#ph label", "#sc", "#ml"]) expect(await select(css), css).toBe("none");
+  for (const css of ["#card h3", "#card p"]) expect(await select(css), css).toBe("text");
 });
 
 test("text made larger while a card is open brings up the arrow", async ({ page }) => {
@@ -289,6 +323,21 @@ test("a turn that arrives in steps ends with the whole farm in view", async ({ p
     await resize(page, 390, 844);
     expectSame(await view(page), own);
   }
+});
+
+test("a view chosen after a turn keeps its size when only the height changes", async ({ page }) => {
+  await open(page, 390, 844);
+  await drag(page, 6, 4);
+  await resize(page, 844, 390);
+  expect((await view(page)).whole).toBe(true);
+  await run(page, "zoom(1.02,W/2,Hh/2)");
+  const own = await view(page);
+  for (const height of [384, 340, 300]) {
+    await resize(page, 844, height);
+    expectSameGround(await view(page), own);
+  }
+  await resize(page, 844, 390);
+  expectSame(await view(page), own);
 });
 
 test("bars and a keyboard change the height without drawing the farm again", async ({ page }) => {

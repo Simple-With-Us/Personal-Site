@@ -261,6 +261,21 @@ test("the map asks three times on its own, then waits for the visitor to move", 
   await expect.poll(async () => { await page.clock.runFor(5); return redder(await colorAt(page, -120, 900)); }).toBe(true);
 });
 
+test("dragging the map during a wait asks for nothing until the wait is over", async ({ page }) => {
+  const { state, reach } = await failing(page);
+  await lookAt(page, -120, 900);
+  await reach(1);
+  for (let n = 1; n <= 20; n += 1) {
+    await lookAt(page, -120 - n, 900);
+    await page.clock.runFor(100);
+  }
+  expect(state.tried).toBe(1);
+  await page.clock.runFor(2_000);
+  await reach(2);
+  await page.clock.runFor(1_000);
+  expect(state.tried).toBe(2);
+});
+
 test("choosing another date ends the wait for land that failed", async ({ page }) => {
   const { state, reach } = await failing(page);
   await lookAt(page, -120, 900);

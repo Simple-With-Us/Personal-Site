@@ -96,7 +96,7 @@ test("the layer is off at first, and its switch and slider draw and hide five ou
 
   await page.locator('#p-lay [data-i="chg"]').click();
   await expect(page.locator("#p-lay [data-row=chg] .nt")).toHaveText(
-    /^Open ground only, because cameras can’t see the ground under trees\.\s+Changes under ~1\.5 ft are left out, because they could be survey error\.\s+Photos from before and after show these places too\.$/,
+    /^Open ground only, because cameras can’t see the ground under trees\.\s+Changes under ~1\.5 ft are left out, because they could be survey error\.\s+Photos from before and after show these places too\.\s+One more possible place, in Tract 6, was too unsure to show\.$/,
   );
   await page.locator('#p-lay [data-tr="chg"]').fill("100");
   expect(await inked(page, true)).toEqual(NO);
@@ -133,6 +133,40 @@ test("with the page's own layers on, a tap on a small outline still opens its ca
       await expect(page.locator("#card h3")).toHaveText(words[0]);
     }
   }
+});
+
+test("a tap just outside an edge still opens the card, unless a tree was tapped", async ({ page, hasTouch }) => {
+  await page.goto(ONLY);
+  for (const [i, words] of CARDS.entries()) {
+    await aim(page, i);
+    // 5 px straight out from the edge that lies nearest to the top, brought to the middle of the map
+    const at = (await page.evaluate(i => globalThis.eval(`(() => {
+      const P = chgAt(D.changes[${i}]).P, k = P.slice(1).map((p, j) => [(p[1] + P[j][1]) / 2, j + 1]).sort((a, b) => a[0] - b[0])[0][1];
+      const [a, b] = P[k - 1], [d, e] = P[k], n = Math.hypot(d - a, e - b), up = d > a ? 1 : -1;
+      const x = (a + d) / 2 + up * 5 * (e - b) / n, y = (b + e) / 2 - up * 5 * (d - a) / n, box = cv.getBoundingClientRect();
+      let inn = false;
+      P.slice(1).forEach((p, j) => { const [a, b] = P[j]; if (b > y !== p[1] > y && x < (p[0] - a) * (y - b) / (p[1] - b) + a) inn = !inn; });
+      const tree = chgPick(x, y, false, 0, 0);
+      ox += W / 2 - x; oy += Hh / 2 - y; paint();
+      return { x: box.left + W / 2, y: box.top + Hh / 2, inn, tree };
+    })()`), i)) as { x: number; y: number; inn: boolean; tree: unknown };
+    expect(at.inn, "the spot is outside " + words[0]).toBe(false);
+    expect(at.tree, "a tapped tree keeps the tap near " + words[0]).toBe(null);
+    await press(page, at, hasTouch);
+    await expect(page.locator("#card h3")).toHaveText(words[0]);
+  }
+});
+
+test("data from before this layer leaves the row out and the page working", async ({ page }) => {
+  await page.addInitScript(() => {
+    let data: Record<string, unknown> | undefined;
+    Object.defineProperty(window, "FARM_DATA", { get: () => data, set: v => { delete v.changes; data = v; } });
+  });
+  await page.goto(ONLY);
+  await page.locator("#t-lay").click();
+  await expect(page.locator("#p-lay [data-ov=hill]")).toBeVisible();
+  await expect(page.locator(CHECK)).toHaveCount(0);
+  await page.evaluate(() => globalThis.eval("paint()"));
 });
 
 test("a tap away from an outline, or with the layer off, opens nothing", async ({ page, hasTouch }) => {

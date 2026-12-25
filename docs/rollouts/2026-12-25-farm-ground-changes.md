@@ -17,9 +17,10 @@ Lane: `claude-ps-157-farm-ground-changes`, branch `claude/ps-157-farm-ground-cha
 
 ## Verification
 
-`site/tests/farm-e2e/ground-changes.spec.ts` reads the drawn pixels on each of the five outlines, taps each one and reads its card, and covers the shared link, Photo Only, print, the keyboard and the 320 px width.  `summary.spec.ts` covers the two wording changes.  `python3 -B farm/pack.py --selftest` covers the data check.  Whole farm suite:  desktop 205 passed, phone-390 243, phone-320 209, none failed.  These counts include the iPhone fixes.  Lint and types were clean.
+`site/tests/farm-e2e/ground-changes.spec.ts` reads the drawn pixels on each of the five outlines, taps each one and reads its card, and covers the shared link, Photo Only, print, the keyboard and the 320 px width.  `summary.spec.ts` covers the two wording changes.  `python3 -B farm/pack.py --selftest` covers the data check.  Whole farm suite:  desktop 208 passed, phone-390 250, phone-320 212, none failed.  These counts include the iPhone fixes.  Lint and types were clean.
 
 ## Not done
 
 - Nothing was measured on the ground.
+- A sixth place, in Tract 6, is left out and the layer's note says so.  It lies under trees.  One surface shows it ~2 ft lower, and two others don't.
 - A tree drawn to size under the pointer still opens the tree's card.  Zoomed out, a tap inside an outline opens the place's card, not a dot's.

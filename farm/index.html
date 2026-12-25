@@ -156,6 +156,8 @@ canvas:focus{outline:none}
 canvas:focus-visible{outline:3px solid #ffe58a;outline-offset:-3px}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 canvas.meas{cursor:crosshair}
+/* a long press on the map would select the nearest label on an iPhone */
+#map{-webkit-user-select:none;user-select:none}#card{-webkit-user-select:text;user-select:text}
 #tip{position:absolute;pointer-events:none;background:#fff;padding:6px 9px;border-radius:6px;box-shadow:0 2px 10px #0006;font-size:13px;display:none;max-width:230px}
 #card{position:absolute;left:var(--il);bottom:64px;width:min(310px,calc(100% - 2*var(--in)));background:#fff;border-radius:12px;padding:13px 15px;box-shadow:0 4px 18px #0007;display:none;font-size:14px}
 #card .more{display:none}.cardTop{display:contents}.at{margin:8px 0 6px}
@@ -320,7 +322,7 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #map.measuring #msg{top:var(--it);bottom:auto;left:var(--il);right:auto;margin:0;max-width:min(255px,calc(100% - var(--il) - var(--ir) - 54px));max-height:calc(100% - var(--it) - var(--ib));overflow:auto}
  #map.measuring #msg .fg>span{white-space:normal}
 }
-@media(max-height:500px){#map{height:60vh;height:max(220px,60svh)}#zc{grid-auto-flow:column}#side{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}#top,#tabs,.pane{max-width:760px;margin:0 auto}:is(#msg,#detailCue){left:calc(var(--il) + var(--pw,280px) + 12px);right:calc(var(--ir) + 209px);top:var(--it)}#tl{flex-direction:row;max-width:calc(100% - var(--il) - var(--ir) - 209px)}#tp,body.full #tp{left:auto;top:0;width:min(350px,46vw);height:auto;border-radius:16px 0 0 16px;padding-bottom:0;padding-right:env(safe-area-inset-right)}body.sheet #zc{display:none}body.sheet #msg{right:calc(var(--sr,0px) + 14px)}body.sheet #tl{max-width:calc(100% - var(--il) - var(--sr,0px) - 14px)}#ph{flex:none}#map:has(#msg[style*="block"]) #phn{visibility:hidden}#card{right:auto;width:290px;max-height:calc(100% - 28px);overflow:auto}}
+@media(max-height:500px){#map{height:60vh;height:max(220px,60svh)}#zc{grid-auto-flow:column}#side{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}#top,#tabs,.pane{max-width:760px;margin:0 auto}:is(#msg,#detailCue){left:calc(var(--il) + var(--pw,280px) + 12px);right:calc(var(--ir) + 209px);top:var(--it)}#tl{flex-direction:row;max-width:calc(100% - var(--il) - var(--ir) - 209px)}#tp,body.full #tp{left:auto;top:0;width:min(350px,46vw);height:auto;border-radius:16px 0 0 16px;padding-bottom:0;padding-right:env(safe-area-inset-right)}body.sheet #zc{display:none}body.sheet #msg{right:calc(var(--sr,0px) + 14px)}body.sheet #tl{max-width:calc(100% - var(--il) - var(--sr,0px) - 14px)}#ph{flex:none}#map:has(#msg[style*="block"]) #phn{visibility:hidden}#card{right:auto;width:min(290px,calc(100% - var(--il) - var(--ir)));max-height:calc(100% - 28px);overflow:auto}}
 /* on the smallest phones the open panel and the date box do not both fit beside the farm */
 @media(max-width:359px),(max-height:500px) and (max-width:759px){body.sheet #tl{display:none}}
 @media(max-height:500px) and (min-width:760px){#card{left:calc(var(--il) + var(--pw,280px) + 12px)}}

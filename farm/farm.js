@@ -369,6 +369,8 @@ function shadePaint(q){if(!HW||!HW.ready){hwLoad();return}const S=HW.s;if(S.widt
 
 // ---- what the January 2022 photo shows at each possible dead pine: 1 not green, 2 green, 3 unclear
 let clus=false,CLB=[];
+const CLUSTER_FONT='700 14px "Segoe UI",sans-serif';
+const clusterHalfWidth=n=>g.measureText(String(n)).width/2+4;
 const RD={jan:{when:'January 2022',g:u8(D.g),cat:[2,1,3],draw:[2,3,1],on:[0,1,1,1],w:[0,{name:'not green',col:'#ff4fd8'},{name:'green',col:'#4dff88'},{name:'unclear',col:'#c9d2dc'}]},
  feb:{when:'February 2026',no:5,g:u8(D.f),cat:[1,2,3,4,5],draw:[5,4,1,3,2],on:[0,1,1,1,1,1],w:[0,{name:'green',col:'#4dff88'},{name:'bare',col:'#ff4fd8'},{name:'brown',col:'#ffb000'},{name:'unclear',col:'#c9d2dc'},{name:'no usable photo',short:'no photo',col:'#7f8b98'}]}};
 // a spot with no usable photo was not read, so it is counted apart
@@ -627,11 +629,11 @@ function paint(keepMarkers=false){
  // water lies over the dots, which would hide its lines
  watPaint();
  // cluster outlines and numbers, from the December 2026 dots; numbers that would overlap wait until you zoom in
- CLB=[];if(yr==='dec'&&(clus||selSpot>=0))layer('clus',()=>{const F13='700 14px "Segoe UI",sans-serif',L=D.spots.map((p,i)=>i).filter(i=>clus&&i!==selSpot);if(selSpot>=0)L.push(selSpot);
+ CLB=[];if(yr==='dec'&&(clus||selSpot>=0))layer('clus',()=>{const L=D.spots.map((p,i)=>i).filter(i=>clus&&i!==selSpot);if(selSpot>=0)L.push(selSpot);
   for(const i of L){const p=D.spots[i],hit=i===selSpot;ring(p.r);g.lineWidth=hit?6:4;g.strokeStyle='#000a';g.stroke();g.lineWidth=hit?3:1.8;g.strokeStyle=hit?'#fff':'#ffd9c9';g.stroke()}
-  g.font=F13;const used=(lineOn.names?D.tracts:[]).map(p=>[sx(p.x)-26,sy(p.y)-14,sx(p.x)+30,sy(p.y)+5]);
-  for(const i of L.reverse().sort((a,b)=>(b===selSpot)-(a===selSpot)||a-b)){const p=D.spots[i],w=g.measureText(String(p.n)).width/2+4,x=sx(p.x),y=sy(p.y),b=[x-w,y-10,x+w,y+10,i];
-   if(b[2]<0||b[0]>W||b[3]<0||b[1]>Hh||i!==selSpot&&used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))continue;used.push(b);CLB.push(b);label(String(p.n),x-w+4,y+5,F13)}});
+  g.font=CLUSTER_FONT;const used=(lineOn.names?D.tracts:[]).map(p=>[sx(p.x)-26,sy(p.y)-14,sx(p.x)+30,sy(p.y)+5]);
+  for(const i of L.reverse().sort((a,b)=>(b===selSpot)-(a===selSpot)||a-b)){const p=D.spots[i],w=clusterHalfWidth(p.n),x=sx(p.x),y=sy(p.y),b=[x-w,y-10,x+w,y+10,i];
+   if(b[2]<0||b[0]>W||b[3]<0||b[1]>Hh||i!==selSpot&&used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))continue;used.push(b);CLB.push(b);label(String(p.n),x-w+4,y+5,CLUSTER_FONT)}});
  if(lineOn.names)layer('names',()=>{for(const p of D.tracts)label(p.n,sx(p.x)-24,sy(p.y),'700 14px "Segoe UI",sans-serif')});
  // A moving camera should never copy pixels on each pan. Capture a patch
  // only for a marker repaint, or record that the map has no markers to erase.
@@ -698,24 +700,30 @@ function posLine(la,lo){const t=la.toFixed(6)+', '+lo.toFixed(6);return'<p class
 // Move only enough to uncover the marker. Honor a deliberate pan or zoom.
 function revealCardPoint(){
  if(!cardPoint||!card.offsetWidth||(!phone()&&selSpot<0))return;
- uncoverPoint(sx(cardPoint[0]),sy(cardPoint[1]));
+ let padX=14;
+ if(selSpot>=0){
+  g.save();g.font=CLUSTER_FONT;
+  padX=Math.max(padX,Math.ceil(clusterHalfWidth(D.spots[selSpot].n)));
+  g.restore()
+ }
+ uncoverPoint(sx(cardPoint[0]),sy(cardPoint[1]),false,padX);
  cardCamera=[ox,oy,s];
 }
-function uncoverPoint(px,py,centerOutside=false){
- const {left,top}=map.getBoundingClientRect(),pad=14;
+function uncoverPoint(px,py,centerOutside=false,padX=14){
+ const {left,top}=map.getBoundingClientRect(),padY=14;
  const center=centerOutside&&(px<0||px>W||py<0||py>Hh);
  const x=center?W/2:px,y=center?Hh/2:py;
  const boxes=['card','ph','phn','photoState','gpsFull','zc','msg','ml','full','sc','tp'].map($)
   .filter(e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility==='visible')
   .map(e=>{
    const r=e.getBoundingClientRect();
-   return [r.left-left-pad,r.top-top-pad,r.right-left+pad,r.bottom-top+pad]
+   return [r.left-left-padX,r.top-top-padY,r.right-left+padX,r.bottom-top+padY]
   });
- const xs=[x,pad,W-pad,...boxes.flatMap(r=>[r[0],r[2]])];
- const ys=[y,pad,Hh-pad,...boxes.flatMap(r=>[r[1],r[3]])];
+ const xs=[x,padX,W-padX,...boxes.flatMap(r=>[r[0],r[2]])];
+ const ys=[y,padY,Hh-padY,...boxes.flatMap(r=>[r[1],r[3]])];
  let best=null,dist=Infinity;
  for(const a of xs)for(const b of ys){
-  if(a<pad||a>W-pad||b<pad||b>Hh-pad)continue;
+  if(a<padX||a>W-padX||b<padY||b>Hh-padY)continue;
   const d=(a-x)**2+(b-y)**2;
   if(d>=dist||boxes.some(([l,t,r,f])=>a>l&&a<r&&b>t&&b<f))continue;
   best=[a,b];dist=d
@@ -1145,6 +1153,9 @@ function resized(){
  // Keep an automatically placed cluster visible across successive rotations.
  // A user who deliberately panned or zoomed keeps their own center instead.
  const anchored=selSpot>=0&&cardCamera&&cardCamera[0]===ox&&cardCamera[1]===oy&&cardCamera[2]===s;
+ // size() synchronizes the controls before the new center is known.
+ // Suspend the old anchor until the canvas and camera agree.
+ if(anchored)cardCamera=null;
  size();
  if(home!=null||!moved)fit(ALLB,phone()?10:20);
  else{

@@ -10,7 +10,7 @@ In full screen, the whole-farm view makes room if a longer location message woul
 
 ## Finding the Marker
 
-The first fresh in-bounds reading can move the map just enough to uncover the marker behind a control.  A marker beyond the visible map is brought toward the center.  The zoom stays the same.  Later readings never follow you automatically.  You can keep measuring or move the map while waiting.  If access is blocked during full-screen measurement on a phone, the ruler shows how to retry.
+The first fresh in-bounds reading can move the map just enough to uncover the marker behind a control.  A reading outside the farm does not use up that opportunity.  The map waits if you are measuring, and manual navigation still cancels the move.  A marker beyond the visible map is brought toward the center.  The zoom stays the same.  Later readings never follow you automatically.  You can keep measuring or move the map while waiting.  If access is blocked during full-screen measurement on a phone, the ruler shows how to retry.
 
 While a request is active, Share leaves out the center and zoom.  If the browser denies the first request before giving a position, the original public view can be shared again.  After any valid position, including one outside the farm, Share keeps omitting the view until you turn location off and tap Whole Farm.
 
@@ -18,6 +18,6 @@ Elapsed time limits how long the marker can stay visible even when the device cl
 
 ## Checks
 
-Cover a synthetic first fix with the photo picker and check that the dot becomes visible.  Pan it back under the picker and verify that further readings leave the map alone.  Check denial before and after a valid reading, retry while measuring, clock rollback and callback ordering across foreground sessions.
+Start with an outside reading and a follow-up hidden under the photo picker.  Check that the first reading leaves the view in place and the second uncovers the dot.  Also try missing, out-of-range and unreadable position fields and verify that the watch still accepts the next valid fix.  Pan it back under the picker and verify that further readings leave the map alone.  Check denial before and after a valid reading, retry while measuring, clock rollback and callback ordering across foreground sessions.
 
 The farm browser suite provides synthetic positions and a controlled clock for expiry, a reported radius of zero, low precision, invalid or late readings, permission changes, temporary failures, foreground return, measurements and camera stability.  Repeat on a physical phone for GPS quality, performance under tree cover, battery use and system permission dialogs.

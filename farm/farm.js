@@ -729,6 +729,7 @@ function uncoverPoint(px,py,centerOutside=false,padX=14){
   best=[a,b];dist=d
  }
  if(best&&(center||dist>0)){home=null;ox+=best[0]-px;oy+=best[1]-py;draw()}
+ return !!best
 }
 // Keep the same Retry control when switching between details and the map.
 const photoAlert=$('photoState');
@@ -960,9 +961,23 @@ function ageGps(session){
  }
  drawMarkers();
 }
+// Read the browser's position once.  Only validated numbers may affect the watch or map.
+function readPosition(p){
+ try{
+  if(!p||typeof p!=='object')return;
+  const {coords,timestamp:time}=p;
+  if(!coords||typeof coords!=='object')return;
+  const {latitude,longitude,accuracy}=coords;
+  if(![latitude,longitude,accuracy,time].every(Number.isFinite)||Math.abs(latitude)>90||
+     Math.abs(longitude)>180||accuracy<0||time<0)return;
+  return {latitude,longitude,accuracy,time}
+ }catch{return} // A browser position getter may be unavailable.
+}
 function receiveGps(session,p){
- if(gpsSession!==session||!p||!p.coords)return;
- const {latitude,longitude,accuracy}=p.coords,time=p.timestamp,now=Date.now(),tick=performance.now();
+ if(gpsSession!==session)return;
+ const fix=readPosition(p);
+ if(!fix)return;
+ const {latitude,longitude,accuracy,time}=fix,now=Date.now(),tick=performance.now();
  const clockOffset=now-tick;
  // After a wall-clock rollback, older and newer timestamps can overlap.
  // Start an uncached watch so queued callbacks from the old clock cannot be reused.
@@ -970,8 +985,7 @@ function receiveGps(session,p){
   endGps();startGps(false);return
  }
  session.clockOffset=Math.max(session.clockOffset,clockOffset);
- if(![latitude,longitude,accuracy,time].every(Number.isFinite)||Math.abs(latitude)>90||Math.abs(longitude)>180||
-  accuracy<0||time<=session.latest||time<session.earliest||time>now+1000||now-time>=30000)return;
+ if(time<=session.latest||time<session.earliest||time>now+1000||now-time>=30000)return;
  const [x,y]=toXY(latitude,longitude);
  if(!Number.isFinite(x)||!Number.isFinite(y))return;
  session.latest=time;
@@ -979,12 +993,11 @@ function receiveGps(session,p){
  const inside=x>=ALLB[0]&&x<=ALLB[2]&&y>=ALLB[1]&&y<=ALLB[3];
  gps={x,y,acc:accuracy,time,fixAt:tick-Math.max(0,now-time),inside,last:false,tract:inside?tractAt(x,y):-1};
  // Check the requested camera before laying out the new location status.
- // Only the first fresh fix may move it, and only if the user has not moved it.
+ // Wait for a fresh in-bounds fix and a clear spot.  User navigation cancels the request.
  const c=session.center;
  const reveal=c&&now-time<=5000&&!meas&&inside&&c[0]===s&&c[1]===ox&&c[2]===oy;
- if(now-time<=5000)session.center=null;
  ageGps(session);
- if(reveal)uncoverPoint(sx(x),sy(y),true);
+ if(reveal&&uncoverPoint(sx(x),sy(y),true))session.center=null;
 }
 function startGps(center){
  if(!gpsWanted||gpsSession||document.hidden)return;

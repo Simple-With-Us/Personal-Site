@@ -2,7 +2,7 @@
 
 - 2026-12-25: The farm map identifies the state's January 2018 source date and distinguishes regional elevation accuracy from conditions at a specific spot.  See [photo and elevation sources](docs/rollouts/2026-12-25-farm-survey-sources.md).
 
-- 2026-12-25: The farm map brings a first location marker out from behind controls and keeps retry instructions visible during measurement.  See [location and sharing](docs/rollouts/2026-12-24-farm-location.md).
+- 2026-12-25: The farm map uncovers the first on-farm location even after an outside reading.  It ignores malformed positions and keeps retry instructions visible during measurement.  See [location and sharing](docs/rollouts/2026-12-24-farm-location.md).
 
 - 2026-12-25: Wider farm tables scroll within their reading panel at large text sizes.  On narrow phones, pine estimates and layer labels wrap to keep numbers and controls legible.  See [reading wide tables](docs/rollouts/2026-12-25-farm-readable-tables.md).
 

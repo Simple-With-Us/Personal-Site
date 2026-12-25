@@ -246,6 +246,27 @@ test("a rollback while acquiring replaces the watch and excludes callbacks from 
   expect(await page.evaluate(() => window.locationTest.cleared)).toEqual([0, 1, 2]);
 });
 
+test("malformed position objects leave the first fix and the public camera untouched", async ({page}) => {
+  await page.locator("#zg").click();
+  const result = await page.evaluate(() => {
+    const {ok} = window.locationTest.watches[0];
+    const valid = {latitude: 30, longitude: -90, accuracy: 10};
+    const timestamp = Date.now();
+    const before = globalThis.eval("[ox,oy,s,privateView,gpsSession.latest,gpsSession.center]");
+    const bad = [
+      null, {}, {coords:null, timestamp}, {coords:valid}, {coords:valid, timestamp:"0"},
+      {coords:{...valid,latitude:91}, timestamp}, {coords:{...valid,longitude:-181}, timestamp},
+      {coords:{...valid,accuracy:"1"}, timestamp}, {get coords() {throw Error("unavailable");}},
+    ];
+    for (const item of bad) ok(item);
+    return {before,after:globalThis.eval("[ox,oy,s,privateView,gpsSession.latest,gpsSession.center]")};
+  });
+  expect(result.after).toEqual(result.before);
+  expect(await marker(page)).toBeNull();
+  await fix(page,0);
+  expect(await marker(page)).toEqual({accuracy:8,last:false});
+});
+
 test("rejects malformed, future and out-of-order fixes and recovers after temporary failure", async ({page}) => {
   await page.locator("#zg").click();
   for (const invalid of [{accuracy: -1}, {accuracy: Infinity}, {age: -1001}, {invalidCoordinate: true}, {age: 31000}]) {
@@ -392,6 +413,11 @@ test("a first in-bounds fix clears the date picker without following later fixes
   await positionBehindDates();
   expect(await atPoint()).toBe("ph");
   await page.locator("#zg").click();
+  const initial = await camera();
+  await fix(page,0,{outside:true});
+  await expect(page.locator("#gpsStatus")).toContainText("outside mapped tract bounds");
+  expect(await camera()).toEqual(initial);
+  await page.clock.runFor(250);
   await fix(page,0);
   expect(await atPoint()).toBe("c");
   expect((await camera())[2]).toBe(4);

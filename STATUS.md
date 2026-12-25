@@ -1,5 +1,9 @@
 # Status
 
+- 2026-12-25: Wider farm tables scroll within their reading panel at large text sizes.  See [reading wide tables](docs/rollouts/2026-12-25-farm-readable-tables.md).
+
+- 2026-12-25: The December farm Summary has a Statistics shortcut, a note on the Tract 2 follow-up and clearer photo detail labels.  Open topics survive date changes, and landscape tabs stay in place.  See [farm summary navigation](docs/rollouts/2026-12-25-farm-summary-navigation.md).
+
 - 2026-12-25: The farm map now fits both date pickers side by side and explains how much detail the early 2024 photo shows.  See [photo and overlay controls](docs/rollouts/2026-12-25-farm-date-controls.md).
 
 - 2026-12-25: The farm build now rejects a numeric tract identifier that would hide a cluster in the filter.  Browser checks cover printed map markings and label clearance.  See [cluster and map checks](docs/rollouts/2026-12-24-farm-cluster-outlines.md).

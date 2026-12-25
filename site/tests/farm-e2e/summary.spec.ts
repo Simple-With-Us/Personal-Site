@@ -1,0 +1,121 @@
+import { expect, test, type Locator } from "@playwright/test";
+
+async function expectUncovered(target: Locator) {
+  await expect.poll(() => target.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return rect.top >= -1 && rect.bottom <= innerHeight + 1 && el.contains(hit);
+  })).toBe(true);
+}
+
+test("Statistics and Overview keep keyboard focus below the tabs", async ({ page }) => {
+  await page.goto("/");
+  const pane = page.locator("#p-sum");
+  const jump = pane.getByRole("button", { name: "Statistics", exact: true });
+  const title = pane.getByRole("heading", { name: "Detailed Statistics" });
+  await expectUncovered(jump);
+  await jump.press("Enter");
+  await expect(title).toBeFocused();
+  await expectUncovered(title);
+  await expect(pane.locator(".summaryTopic")).toHaveCount(6);
+  await expect(pane.locator(".summaryTopic[open]")).toHaveCount(0);
+  const acre = pane.locator("#summary-acre summary");
+  const survival = pane.locator("#summary-survival summary");
+  await acre.click();
+  await survival.press("Space");
+  await expect(pane.locator(".summaryTopic[open]")).toHaveCount(2);
+  await expect(pane.locator("#summary-acre")).toContainText("per acre over all the land");
+  const tables = pane.locator("#summary-survival table");
+  await expect(tables).toHaveCount(2);
+  await tables.last().scrollIntoViewIfNeeded();
+  await expectUncovered(survival);
+  await expect.poll(() => pane.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await pane.getByRole("button", { name: "Back to Summary Overview" }).click();
+  await expect(jump).toBeFocused();
+  await expectUncovered(jump);
+  await expect(pane.locator(".summaryTopic[open]")).toHaveCount(2);
+  await expect(pane.locator(".estimate.live")).toBeInViewport();
+});
+
+test("sideways phones can reach Statistics directly below the map", async ({ page }) => {
+  for (const [width, height] of [[550, 320], [568, 320], [620, 350], [667, 375], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const jump = page.locator("#b-statistics");
+    await expectUncovered(jump);
+    const tabs = page.locator("#tabs button");
+    const positions = () => tabs.evaluateAll(items => items.map(el => {
+      const box = el.getBoundingClientRect();
+      return [box.x, box.y - document.querySelector("#panelNav")!.getBoundingClientRect().y];
+    }));
+    const start = await positions();
+    await jump.click();
+    await expectUncovered(page.locator("#summary-statistics"));
+    await expectUncovered(page.locator("#tomap"));
+    await expectUncovered(page.locator("#share"));
+    await expectUncovered(page.locator("#t-sum"));
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(await positions()).toEqual(start);
+    expect(await page.locator("#top h1").evaluate(h => h.scrollWidth <= h.clientWidth)).toBe(true);
+    await page.locator("#tomap").click();
+    await expectUncovered(jump);
+    for (const id of ["lay", "spots", "tracts", "help", "sum"]) {
+      await page.locator("#t-" + id).click();
+      expect(await positions()).toEqual(start);
+    }
+    await page.locator('#ph select[data-s="photo"]').selectOption("p2018a");
+    expect(await positions()).toEqual(start);
+  }
+});
+
+test("enlarged landscape labels leave Share and Back to Map usable", async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto("/");
+  await page.addStyleTag({ content: `
+    #side { padding-inline:44px }
+    #panelNav #top h1 { font-size:30px }
+    #panelNav #tabs button { font-size:28px }
+  ` });
+  await page.locator("#b-statistics").click();
+  await expectUncovered(page.locator("#tomap"));
+  await expectUncovered(page.locator("#share"));
+  await expectUncovered(page.locator("#t-sum"));
+  await expectUncovered(page.locator("#t-help"));
+  await page.locator("#tomap").click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
+test("the January photo and follow-up counts keep their separate denominators", async ({ page }) => {
+  await page.goto("/");
+  const pane = page.locator("#p-sum");
+  await pane.locator("#summary-survival summary").click();
+  const note = "The January 2018 photo shows 6717 pine marks in Tract 2.";
+  await expect(pane.getByText(note, { exact: false })).toBeVisible();
+  await expect(pane.locator("#summary-survival")).toContainText("the other 6716 spots");
+  const table = pane.locator("#summary-survival table").first();
+  await expect(table.locator("tbody tr td:nth-child(2)")).toHaveText([
+    "January 2018", "6716", "419963%", "114617%", "72811%", "64310%",
+  ]);
+  await page.locator("#t-lay").click();
+  await expect(page.locator("#p-lay")).toContainText(note);
+  await page.locator("#t-sum").click();
+  const photo = page.locator('#ph select[data-s="photo"]');
+  await photo.selectOption("p2018a");
+  await expect(pane.locator(".summaryTopics")).toHaveCount(0);
+  await expect(pane).toContainText("6717");
+  await expect(pane).not.toContainText(note);
+  await photo.selectOption("dec");
+  await expect(pane.locator("#summary-survival")).toHaveCount(1);
+  await expect(pane.locator("#summary-survival")).toHaveJSProperty("open", true);
+  await pane.locator("#summary-survival summary").click();
+  await pane.locator("#summary-photo summary").click();
+  await pane.locator("#summary-counts summary").click();
+  await photo.selectOption("p2018a");
+  await photo.selectOption("dec");
+  await expect(pane.locator("#summary-survival")).toHaveJSProperty("open", false);
+  await expect(pane.locator("#summary-photo")).toHaveJSProperty("open", true);
+  await expect(pane.locator("#summary-counts")).toHaveJSProperty("open", true);
+  await page.reload();
+  await expect(pane.locator("#b-statistics")).toBeVisible();
+  await expect(pane.locator("details[open]")).toHaveCount(0);
+});

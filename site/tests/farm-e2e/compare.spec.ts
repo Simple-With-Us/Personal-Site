@@ -295,6 +295,31 @@ test("closing a comparison by its button or Escape leaves no extra step for Back
   await expect(page.locator('#ph [data-s="photo"]')).toHaveValue("dec");
 });
 
+test("a shared link opened while comparing shows its own view, and Back returns to the earlier one", async ({page}) => {
+  await prepare(page);
+  await page.locator("#comparePhotos").click();
+  await expect(page.locator("#compare")).toBeVisible();
+  await page.evaluate(() => { location.hash = "#map=1&photo=jan&layers=d1"; });
+  await expect(page.locator("#compare")).toBeHidden();
+  await expect(page.locator('#ph [data-s="photo"]')).toHaveValue("jan");
+  await page.goBack();
+  await expect(page).not.toHaveURL(/photo=jan/);
+  await expect(page.locator('#ph [data-s="photo"]')).toHaveValue("dec");
+  await expect(page.locator("#compare")).toBeHidden();
+});
+
+test("two steps back at once from a comparison restore the earlier photo", async ({page}) => {
+  await prepare(page);
+  await page.locator('#ph [data-s="photo"]').selectOption("feb");
+  await expect(page).toHaveURL(/photo=feb/);
+  await page.locator("#comparePhotos").click();
+  await expect(page.locator("#compare")).toBeVisible();
+  await page.evaluate(() => history.go(-2));
+  await expect(page.locator("#compare")).toBeHidden();
+  await expect(page).toHaveURL(/photo=dec/);
+  await expect(page.locator('#ph [data-s="photo"]')).toHaveValue("dec");
+});
+
 test("comparison never substitutes the other date when a photo fails", async ({page}) => {
   await prepare(page);
   let failed = false;

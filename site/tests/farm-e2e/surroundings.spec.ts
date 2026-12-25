@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Flat stand-ins:  each photo, and each wider one, is a single color.
 const photo: Record<string, string> = { dec: "#297645", p2022: "#b06032", p2024: "#c8c8c8", p1960: "#9090a0" };
-const wide: Record<string, string> = { p2022: "#e02020", p2024: "#2020e0" };
+const wide: Record<string, string> = { p2020: "#e02020", p2022: "#e02020", p2024: "#2020e0" };
 
 async function prepare(page: Page, held: Promise<void> = Promise.resolve(), first?: (asked: string[]) => Promise<void>) {
   const asked: string[] = [];
@@ -50,6 +50,25 @@ const choose = (page: Page, id: string) => page.locator("#ph select[data-s=photo
 const redder = ([r, g, b]: number[]) => r > g + 40 && r > b + 40;
 const bluer = ([r, g, b]: number[]) => b > r + 40 && b > g + 40;
 
+// A flat picture with one part of another color, or see-through, given in shares of its width and height.
+async function picture(page: Page, id: string, color: string, part: number[], other = "") {
+  const image = await page.evaluate(([color, other, part]) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext("2d")!, [x, y, w, h] = (part as number[]).map(share => share * 256);
+    ctx.fillStyle = color as string;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.clearRect(x, y, w, h);
+    if (other) { ctx.fillStyle = other as string; ctx.fillRect(x, y, w, h); }
+    return canvas.toDataURL("image/png").split(",")[1];
+  }, [color, other, part] as const);
+  await page.route(id, route => route.fulfill({ contentType: "image/png", body: Buffer.from(image, "base64") }));
+}
+const named = (page: Page) => page.locator("#keyContent .lg.wd");
+const closeOn = (page: Page, x: number, y: number) => page.evaluate(([x, y]) => {
+  globalThis.eval(`s=6;ox=W/2-(${x})*s;oy=Hh/2-(${y})*s;home=null;draw()`);
+}, [x, y]);
+
 test("a date with no wider photo shows the nearest one darker and names it in the key", async ({ page }) => {
   await prepare(page);
   await lookAt(page, -120, 900);
@@ -79,6 +98,57 @@ test("a photo that reaches only a little further is followed by the nearest wide
   // Closer in, only the date's own land is on screen, so the key says nothing more.
   await page.evaluate(() => globalThis.eval("s=4;ox=W/2;oy=Hh/2-900*s;draw()"));
   await expect(page.locator("#keyContent .lg.wd")).toHaveCount(0);
+});
+
+test("a wider photo lies the right way round, as far as it reaches on each side", async ({ page }) => {
+  await prepare(page);
+  await choose(page, "p2024");
+  // It reaches 200 m west, 160 m east, 240 m north and 260 m south, so no two sides can be swapped.
+  for (const [x, y, beyondX, beyondY] of [[-185, 900, -215, 900], [2161, 900, 2191, 900], [1000, -225, 1000, -255], [1000, 2125, 1000, 2155]]) {
+    await lookAt(page, x, y);
+    await expect.poll(async () => bluer(await colorAt(page, x, y))).toBe(true);
+    await expect.poll(async () => redder(await colorAt(page, beyondX, beyondY))).toBe(true);
+  }
+});
+
+test("filler inside a photo shows the nearest date, and the key names it only while some is on screen", async ({ page }) => {
+  // the west quarter is the flat white a map export puts where nothing was flown
+  await prepare(page, undefined, () => picture(page, "**/photos/dec.webp", photo.dec, [0, 0, .25, 1], "#ffffff"));
+  await closeOn(page, 250, 900);
+  await expect.poll(async () => redder(await colorAt(page, 250, 900))).toBe(true);
+  expect((await colorAt(page, 250, 900))[0]).toBeLessThan(0xe0 * .7);
+  await expect(named(page)).toHaveText("darker land: September 2022 photo");
+  // zoomed in where the photo is whole, no darker land is on screen
+  await closeOn(page, 1300, 900);
+  await expect(named(page)).toHaveCount(0);
+  await closeOn(page, 504, 900);
+  await expect(named(page)).toHaveCount(1);
+});
+
+test("a photo of one tract names the nearest date only where it shows no ground itself", async ({ page }) => {
+  // December 2019 covers 720 by 680 m, from 920 m east and 560 m south.  Here its north half is see-through.
+  await prepare(page, undefined, () => picture(page, "**/photos/p2019/o.webp", "#9090a0", [0, 0, 1, .5]));
+  await choose(page, "p2019");
+  await closeOn(page, 1280, 1070);
+  await expect.poll(() => colorAt(page, 1280, 1070)).toEqual([0x90, 0x90, 0xa0]);
+  await expect(named(page)).toHaveCount(0);
+  for (const [x, y] of [[1280, 730], [800, 1070]]) {
+    await closeOn(page, x, y);
+    await expect(named(page)).toHaveText("darker land: September 2020 photo");
+    await closeOn(page, 1280, 1070);
+    await expect(named(page)).toHaveCount(0);
+  }
+});
+
+test("choosing another date lets go of a wider photo that is still arriving", async ({ page }) => {
+  const ended: string[] = [];
+  page.on("requestfailed", request => { if (request.url().includes("/photos/wide/")) ended.push(request.url().split("/").pop()!); });
+  const asked = await prepare(page, undefined, asked => page.route("**/photos/wide/p2022.webp", () => { asked.push("held"); }));
+  await lookAt(page, -120, 900);
+  await expect.poll(() => asked.includes("held")).toBe(true);
+  await choose(page, "p1960");
+  await expect.poll(() => ended).toEqual(["p2022.webp"]);
+  expect(await page.evaluate(() => globalThis.eval("Object.keys(wideIm)"))).toEqual([]);
 });
 
 test("going back to a date names its darker land again", async ({ page }) => {
@@ -147,14 +217,14 @@ test("a tree's card gives the canopy height around it", async ({ page }) => {
   const file = await (await page.request.get("/tree-heights.json")).json();
   const feet = Buffer.from(file.feet5, "base64");
   const i = await openTree(page, "K.indexOf(1)");
-  await expect(page.locator("#canopyHere")).toHaveText(`· canopy here: ~${feet[i] * 5} ft`);
+  await expect(page.locator("#card .canopyHere")).toHaveText(`· canopy here: ~${feet[i] * 5} ft`);
   const none = await page.evaluate(all => globalThis.eval("K").findIndex((k: number, i: number) => k === 1 && !all[i]), [...feet]);
   expect(none).toBeGreaterThan(-1);
   await openTree(page, String(none));
-  await expect(page.locator("#canopyHere")).toHaveText("· no height reading");
+  await expect(page.locator("#card .canopyHere")).toHaveText("· no height reading");
   // A spot where a pine was lost has no crown to give a height for.
   await openTree(page, "K.indexOf(6)");
-  await expect(page.locator("#canopyHere")).toHaveCount(0);
+  await expect(page.locator("#card .canopyHere")).toHaveCount(0);
 });
 
 test("the card still opens when the heights cannot be loaded, and the next one asks again", async ({ page }) => {
@@ -163,9 +233,9 @@ test("the card still opens when the heights cannot be loaded, and the next one a
   await page.goto("/");
   await openTree(page, "K.indexOf(1)");
   await expect(page.locator("#card h3")).toBeVisible();
-  await expect(page.locator("#canopyHere")).toHaveCount(0);
+  await expect(page.locator("#card .canopyHere")).toHaveCount(0);
   await openTree(page, "K.indexOf(1)");
-  await expect(page.locator("#canopyHere")).toContainText(/~\d+ ft/);
+  await expect(page.locator("#card .canopyHere")).toContainText(/~\d+ ft/);
   expect(asked).toBe(2);
 });
 
@@ -175,12 +245,12 @@ test("heights that never arrive are given up, and the next card asks again", asy
   await page.route("**/tree-heights.json*", route => ++asked === 1 ? undefined : route.continue());
   await page.goto("/");
   await openTree(page, "K.indexOf(1)");
-  await expect(page.locator("#canopyHere")).toHaveText("· canopy here: …");
+  await expect(page.locator("#card .canopyHere")).toHaveText("· canopy here: …");
   await expect.poll(() => asked).toBe(1);
   await page.clock.fastForward(30_001);
-  await expect(page.locator("#canopyHere")).toHaveCount(0);
+  await expect(page.locator("#card .canopyHere")).toHaveCount(0);
   await openTree(page, "K.indexOf(1)");
-  await expect(page.locator("#canopyHere")).toContainText(/~\d+ ft/);
+  await expect(page.locator("#card .canopyHere")).toContainText(/~\d+ ft/);
   expect(asked).toBe(2);
 });
 
@@ -196,9 +266,53 @@ test("page data that names no heights file shows a card without them", async ({ 
   await page.goto("/");
   await openTree(page, "K.indexOf(1)");
   await expect(page.locator("#card h3")).toBeVisible();
-  await expect(page.locator("#canopyHere")).toHaveCount(0);
+  await expect(page.locator("#card .canopyHere")).toHaveCount(0);
   expect(asked).toBe(0);
   expect(faults).toEqual([]);
+});
+
+// ---- the same line in the sheet a phone opens for the whole card
+const sheetLine = "#detailBody .canopyHere", cardLine = "#card .canopyHere";
+const phoneCard = async (page: Page) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await openTree(page, "K.indexOf(1)");
+};
+
+test("More Details gives the height too, on the first card of a visit", async ({ page }) => {
+  await phoneCard(page);
+  await expect(page.locator(cardLine)).toContainText(/~\d+ ft/);
+  await page.locator("#card .more").click();
+  await expect(page.locator(sheetLine)).toHaveText((await page.locator(cardLine).textContent())!);
+});
+
+test("a height that arrives while More Details is open reaches the card as well", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>(done => { release = done; });
+  await page.route("**/tree-heights.json*", async route => { await held; await route.continue(); });
+  await phoneCard(page);
+  await page.locator("#card .more").click();
+  await expect(page.locator(sheetLine)).toHaveText("· canopy here: …");
+  release();
+  await expect(page.locator(sheetLine)).toContainText(/~\d+ ft/);
+  await expect(page.locator(cardLine)).toContainText(/~\d+ ft/);
+});
+
+test("without heights neither the card nor More Details keeps the line", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>(done => { release = done; });
+  await page.route("**/tree-heights.json*", async route => { await held; await route.abort(); });
+  await phoneCard(page);
+  await page.locator("#card .more").click();
+  await expect(page.locator(sheetLine)).toHaveCount(1);
+  release();
+  await expect(page.locator(sheetLine)).toHaveCount(0);
+  await expect(page.locator(cardLine)).toHaveCount(0);
+  // and a sheet opened after the failure starts without it
+  await page.locator("#backToPoint").click();
+  await page.locator("#card .more").click();
+  await expect(page.locator("#detailBody h3")).toBeVisible();
+  await expect(page.locator(sheetLine)).toHaveCount(0);
 });
 
 test("heights from another release are refused, even with one for every dot", async ({ page }) => {
@@ -212,5 +326,5 @@ test("heights from another release are refused, even with one for every dot", as
   await page.goto("/");
   await openTree(page, "K.indexOf(1)");
   await expect(page.locator("#card h3")).toBeVisible();
-  await expect(page.locator("#canopyHere")).toHaveCount(0);
+  await expect(page.locator("#card .canopyHere")).toHaveCount(0);
 });

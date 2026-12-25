@@ -549,13 +549,38 @@ let wideIm={},wideShown='';
 const mainReady=()=>{const a=(imgs[photo]||[]).filter(t=>t.main);return a.length>0&&a.every(t=>t.i?.complete&&t.i.naturalWidth)};
 // Whether the screen reaches past a photo's own land:  by default the map's edge, or the four distances beyond it.
 const pastEdge=([l,r,u,d]=[0,0,0,0])=>ox-l*s>0||oy-u*s>0||ox+(2016+r)*s<W||oy+(1880+d)*s<Hh;
-// The other date in view, if any:  past what this date shows, in ground it does not cover, or in a photo's filler.
+// Part of a picture as rows of runs, so the map can tell whether any of it is on screen.
+function runsOf(w,h,on){
+ const r=[];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(on(y*w+x)){const a=x;while(x<w&&on(y*w+x))x++;r.push(y,a,x)}
+ return {w,h,r};
+}
+function runsInView(t,{w,h,r}){
+ const zx=t.w*s/w,zy=t.h*s/h,x=sx(t.x),y=sy(t.y);
+ for(let i=0;i<r.length;i+=3)if(y+r[i]*zy<Hh&&y+(r[i]+1)*zy>0&&x+r[i+1]*zx<W&&x+r[i+2]*zx>0)return true;
+ return false;
+}
+// The see-through places of a photo that covers only part of the map.
+function gapOf(t){
+ if(t.gap)return t.gap;
+ const c=document.createElement('canvas'),w=c.width=Math.ceil(t.i.naturalWidth/4),h=c.height=Math.ceil(t.i.naturalHeight/4),u=c.getContext('2d',{willReadFrequently:true});
+ u.drawImage(t.i,0,0,w,h);const d=u.getImageData(0,0,w,h).data;
+ return t.gap=runsOf(w,h,k=>d[4*k+3]<128);
+}
+// Whether the screen holds ground this date doesn't show:  outside a part photo, in its see-through places, or in a photo's filler.
+function bareInView(){
+ const b=OLD[photo]?.b,z=s*(window.devicePixelRatio||1);
+ if(b&&pastEdge([-b[0],b[0]+b[2]-2016,-b[1],b[1]+b[3]-1880]))return true;
+ return imgs[photo].some(t=>t.i?.complete&&t.i.naturalWidth&&inView(t)&&(!t.u||detailVisible(t,z))&&
+  (t.m?runsInView(t,t.m.runs):b&&t.main&&runsInView(t,gapOf(t))));
+}
+// The other date in view, if any.
 function wideWanted(){
  const near=WIDE.near[photo];
- return near&&mainReady()&&(pastEdge(WIDE.own[photo])||OLD[photo]?.b||imgs[photo].some(t=>t.m))?near:'';
+ return near&&mainReady()&&(pastEdge(WIDE.own[photo])||bareInView())?near:'';
 }
 const wideNear=()=>{const k=wideWanted();return k&&wideIm[k]?.ok?k:''};
-function wideStop(w){clearTimeout(w.timer);w.i.onload=w.i.onerror=null}
+function wideStop(w){clearTimeout(w.timer);w.i.onload=w.i.onerror=null;if(!w.i.complete)w.i.removeAttribute('src')}
 function wideLoad(k){
  if(wideIm[k]&&!(performance.now()>wideIm[k].again))return;
  const w=wideIm[k]={i:new Image()},failed=()=>{wideStop(w);w.i.removeAttribute('src');w.again=performance.now()+WIDE_AGAIN};
@@ -600,7 +625,7 @@ function blank(i,t){const w=Math.ceil(i.naturalWidth/4),h=Math.ceil(i.naturalHei
  for(let k=0,p=0;k<f.length;k++,p+=4){const lo=Math.min(d[p],d[p+1],d[p+2]),hi=Math.max(d[p],d[p+1],d[p+2]);f[k]=lo>=249||lo>=137&&hi<=144&&hi-lo<4?1:0}
  for(let k=0;k<f.length;k++){if(f[k]!==1)continue;const st=[k],cells=[];let rim=false;f[k]=2;while(st.length){const a=st.pop(),x=a%w;cells.push(a);if(!x&&!t.x||a<w&&!t.y||x===w-1&&t.x+t.w>2016||a>=f.length-w&&t.y+t.h>1880)rim=true;if(x&&f[a-1]===1){f[a-1]=2;st.push(a-1)}if(x<w-1&&f[a+1]===1){f[a+1]=2;st.push(a+1)}if(a>=w&&f[a-w]===1){f[a-w]=2;st.push(a-w)}if(a+w<f.length&&f[a+w]===1){f[a+w]=2;st.push(a+w)}}
   if(cells.length<(rim?12:300))continue;any=true;for(const a of cells){const x=a%w,y=(a-x)/w;for(let q=Math.max(0,y-1);q<=Math.min(h-1,y+1);q++)for(let r=Math.max(0,x-1);r<=Math.min(w-1,x+1);r++)out[q*w+r]=1}}
- if(!any)return null;for(let k=0,p=0;k<out.length;k++,p+=4){d[p]=32;d[p+1]=38;d[p+2]=31;d[p+3]=out[k]?255:0}u.putImageData(m,0,0);return c}
+ if(!any)return null;for(let k=0,p=0;k<out.length;k++,p+=4){d[p]=32;d[p+1]=38;d[p+2]=31;d[p+3]=out[k]?255:0}u.putImageData(m,0,0);c.runs=runsOf(w,h,k=>out[k]);return c}
 function draw(){markerFrame=null;if(!raf)raf=requestAnimationFrame(paint)}
 const sx=x=>x*s+ox,sy=y=>y*s+oy;
 
@@ -906,7 +931,7 @@ function bindDetails(root){
 }
 function showDetails(html){
  const body=$('detailBody');
- body.innerHTML=html;bindDetails(body);
+ body.innerHTML=html;heightLines();bindDetails(body);
  const title=body.querySelector('h3');
  detailSheet.setAttribute('aria-label',title?title.textContent:'Map Details');
  $('detailResult').textContent='';
@@ -970,18 +995,22 @@ function treeHeight(i){
  const v=TREEH?.v;
  return ' &middot; '+(v&&!v[i]?'no height reading':'canopy here: <b>'+(v?'~'+v[i]*5+' ft':'&hellip;')+'</b>');
 }
+// A card and its More Details can both show the line, and either can open before the heights arrive.
+function heightLines(){
+ document.querySelectorAll('.canopyHere').forEach(e=>{if(TREEH)e.innerHTML=treeHeight(+e.dataset.i);else e.remove()});
+}
 function treeHeightsLoad(){
  if(TREEH)return;
- const F=TREEH={},line=()=>$('canopyHere'),stop=new AbortController(),timer=setTimeout(()=>stop.abort(),DL_WAIT);
+ const F=TREEH={},stop=new AbortController(),timer=setTimeout(()=>stop.abort(),DL_WAIT);
  // Only the file this page was packed with:  an older one can be the same length.
  fetch('tree-heights.json?v='+D.tall.slice(0,12),{signal:stop.signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(async j=>{
   const v=u8(j.feet5),sum=new Uint8Array(await crypto.subtle.digest('SHA-256',v));
   if(v.length!==n||Array.from(sum,b=>b.toString(16).padStart(2,'0')).join('')!==D.tall)throw 0;
-  F.v=v;if(line())line().innerHTML=treeHeight(+line().dataset.i)
- }).catch(()=>{TREEH=null;line()?.remove()}).finally(()=>clearTimeout(timer));
+  F.v=v;heightLines()
+ }).catch(()=>{TREEH=null;heightLines()}).finally(()=>clearTimeout(timer));
 }
 function treeCard(i){const rd=RD[yr],x=X[i]/10,y=Y[i]/10,ll=toLL(x,y);if(rd){const c=rd.g[i];openCard('<h3>'+rd.when+': '+title(rd.w[c].name)+'</h3><p style="margin:0">This spot is mapped as a '+BYK[K[i]].one+' in December 2026'+(T[i]<6?', in '+D.tn[T[i]]:'')+'.  '+(yr==='feb'&&FB.has(i)?'The sharp February 2026 photos do not show it well enough to read.':rd.w[c].name==='no usable photo'?'The '+rd.when+' photos do not show it well enough to read.':'The color shows how it read in the '+rd.when+' photo.  Software made this reading, and it can be wrong for a single tree.')+'</p>'+(yr==='feb'?blurLine(i):'')+posLine(ll[0],ll[1]),[x,y]);return}
- const k=K[i],t=T[i]<7?D.tn[T[i]]:'';let h='<h3>'+title(BYK[k].one+(yr==='dec'?crown(i):''))+'</h3><p style="margin:0">'+t+(yr==='dec'&&SP[i]?' &middot; <a href="#" data-spot="'+SP[i]+'">cluster '+SP[i]+'</a>':'')+(D.tall&&yr==='dec'&&k!==6?'<span id="canopyHere" data-i="'+i+'">'+treeHeight(i)+'</span>':'')+'</p>';
+ const k=K[i],t=T[i]<7?D.tn[T[i]]:'';let h='<h3>'+title(BYK[k].one+(yr==='dec'?crown(i):''))+'</h3><p style="margin:0">'+t+(yr==='dec'&&SP[i]?' &middot; <a href="#" data-spot="'+SP[i]+'">cluster '+SP[i]+'</a>':'')+(D.tall&&yr==='dec'&&k!==6?'<span class="canopyHere" data-i="'+i+'">'+treeHeight(i)+'</span>':'')+'</p>';
  if(D.tall&&yr==='dec'&&k!==6)treeHeightsLoad();
  const d=K[i]===0||K[i]===5||K[i]===8;
  if(k===6)h+='<p style="margin:0">A pine crown seems to have stood at this spot in January 2022.  This has not been checked tree by tree.</p>';
@@ -2150,9 +2179,9 @@ function readMapLink(){
  }else restoreLegacy(q);
 }
 readMapLink();
-let priorView=null,choiceEvent=null;
+let priorView=null,choiceEvent=null,viewHash=location.hash;   // the address the map last answered to
 function remember(method,hash){
- try{history[method]({farmView:hash},'',hash)}catch(e){/* Sharing still works if browser history is unavailable. */}
+ try{history[method]({farmView:hash},'',hash);viewHash=location.hash}catch(e){/* Sharing still works if browser history is unavailable. */}
 }
 const historyActions='select[data-s],[data-ov],[data-sub],[data-po],[data-sv],[data-spot],#sp tr[data-n],#p-tracts tr[data-i],#b-2026,#b-sv,#b-sv2,#matchPhoto,#zf';
 function mapChoice(e){
@@ -2172,10 +2201,12 @@ for(const type of ['change','click','keydown']){
  });
 }
 window.addEventListener('popstate',()=>{
- if(droppingEntry){droppingEntry=false;if($('compare').open)enterCompare();return}
- if($('compare').open){compareEntry=false;$('compare').close();return}
- // Forward onto a comparison that was closed:  the map stays as it is
- if(history.state?.compare)return;
+ const same=location.hash===viewHash,comparing=$('compare').open,dropped=droppingEntry;
+ viewHash=location.hash;droppingEntry=false;
+ if(same&&dropped){if(comparing)enterCompare();return}
+ if(comparing){compareEntry=false;$('compare').close()}
+ // The address names the same view, so only the comparison's own entry came or went:  the map stays as it is.
+ if(same&&(comparing||history.state?.compare))return;
  if(shareDialog.open)closeShare();
  priorView=null;
  if(!location.hash)restoreView(new URLSearchParams(startLink.slice(1)));

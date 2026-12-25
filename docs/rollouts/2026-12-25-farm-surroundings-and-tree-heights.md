@@ -4,7 +4,7 @@ Both were requested on December 25, 2026 (PS-159).
 
 ## What Changed
 
-- **Land around the farm.** The map no longer stops at a dark edge.  Fourteen dates show their own public photo beyond it:  up to 560 m on twelve of them, and 160 to 260 m on early 2024 and January 2018.  Nine other dates borrow the nearest one.  It is drawn darker, and the key names it.
+- **Land around the farm.** The map no longer stops at a dark edge.  Fourteen dates show their own public photo beyond it:  up to 560 m on twelve of them, and 160 to 260 m on early 2024 and January 2018.  Seven other dates borrow the nearest one, and so do those two past their own reach.  It is drawn darker, and the key names it while it is on screen.
 - **Tree heights.** A tree's card now gives one more figure, such as "canopy here: ~70 ft", and Help says how close such heights came to the checks.  78,486 of the 85,539 dots have a reading.
 - **Escape in Share.** Pressing Escape closes Share and nothing else.  Before, it also erased a measurement or closed a panel behind it.
 - **Back in Compare Photos.** Back closes the comparison and leaves the map as it was.  Before, it left the site on a first visit, or jumped to an earlier date.

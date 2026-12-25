@@ -54,8 +54,11 @@ test("photo, pinned overlay, heights and original resolution remain distinct", a
   await photo.selectOption("p2018a");
   await expect(page.locator("#p-sum")).toContainText("20 cm per pixel");
   await expect(page.locator("#p-sum")).not.toContainText("flight date for each tract");
+  await expect(bar.locator(".dateValue")).toHaveText(["Jan 2018", "Same Date"]);
+  await expect(page.locator("#p-sum")).toContainText("The state’s source tiles over these tracts are dated January 23, 2018.");
   await photo.selectOption("p1984");
   await expect(page.locator("#p-sum")).toContainText("3.3 feet per pixel");
+  await expect(page.locator("#p-sum")).not.toContainText("January 23, 2018");
   await overlay.selectOption("dec");
   await photo.selectOption("p1995");
   await expect(bar.locator(".dateCaption")).toHaveText(["False Color","Overlay"]);
@@ -90,4 +93,15 @@ test("Photo Only explains hidden overlays and restores the pinned choice", async
   await overlay.selectOption("winter-2017");
   await expect(date).toHaveText("Winter 2017");
   await expect(toggle).toHaveText("Photo Only");
+});
+
+test("topography distinguishes regional survey accuracy from local conditions", async ({page}) => {
+  await page.goto("/");
+  const notes = page.locator("#ln");
+  await expect(notes).toContainText("February 25, 2017");
+  await expect(notes).toContainText("Regional elevation tests");
+  await expect(notes).toContainText("open ground");
+  await expect(notes).toContainText("vegetation");
+  await expect(notes).toContainText("Local errors can be larger.");
+  await expect(notes).not.toContainText("accurate to");
 });

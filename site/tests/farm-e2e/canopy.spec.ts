@@ -279,6 +279,7 @@ test("a tap on the map gives the range at that spot", async ({ page }) => {
   await expect(card).toContainText("Winter 2017");
   await expect(card).toContainText(`height: ${spot.label}`);
   await expect(card).toContainText("most common within 37 ft:");
+  expect(await card.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
   await expect(card).toContainText("Heights are in ranges, not single feet.");
   if (!touch) {
     // A second tap on the same spot closes the card.  On a phone the card

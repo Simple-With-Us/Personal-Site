@@ -152,11 +152,12 @@ test("enlarged photo errors and Retry Photo have separate lines within a single 
   await page.locator('#ph [data-s="photo"]').selectOption("feb");
   await page.locator('#ph [data-s="ov"]').selectOption("dec");
   const retry = page.locator("#retryPhoto");
-  for (const [width, height] of [[320, 240], [480, 256], [844, 390]]) {
+  for (const [width, height] of [[320, 240], [473, 256], [480, 256], [844, 390]]) {
     await page.setViewportSize({ width, height });
     for (const factor of [1.5, 2]) {
       const style = await page.addStyleTag({ content:
-        "#tl #photoIssue{font-size:"+12*factor+"px!important} #tl #retryPhoto{font-size:"+13*factor+"px!important}"
+        // Exercise the wider Linux fallback even when the local system font is narrower.
+        "#tl #photoIssue{font-size:"+12*factor+"px!important} #tl #retryPhoto{font-family:'DejaVu Sans',system-ui;font-size:"+13*factor+"px!important}"
       });
       await page.evaluate(() => globalThis.eval("photoStatus('Some photo detail is missing.')"));
       await expect(retry).toHaveAccessibleName("Retry Photo");

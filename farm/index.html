@@ -486,6 +486,11 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #map #tl:not(.largeRetry):has(>#photoState:not([hidden])) #phn:not(:empty){grid-column:1/-1;max-height:clamp(34px,calc(100svh - var(--it) - var(--ib) - 178px),58px)}
  body.full #map #tl:not(.largeRetry):has(>#photoState:not([hidden])) #gpsFull:not(:empty){grid-column:2;grid-row:3;max-height:44px}
 }
+/* Very large type can wrap both halves of Retry into the bottom toolbar.
+   Reserve a touch-sized note column and give the rest to the warning. */
+@media(max-height:359px) and (max-width:639px){
+ #tl.largeRetry:has(>#photoState:not([hidden])){grid-template-columns:minmax(44px,1fr) fit-content(calc(100% - 50px))}
+}
 #paper,#printHeading,#printScope{display:none}
 @page{size:landscape;margin:0.3in}
 @media print{

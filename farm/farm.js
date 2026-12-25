@@ -1373,8 +1373,11 @@ function goTract(i){
  if(panel.classList.contains('on')){
   panel.scrollTop=0;$('td').focus({preventScroll:true});
   if(phone()){
-   // Cancel any previous smooth scroll before returning to the map.
-   scrollTo({top:0,behavior:'instant'});
+   // Preserve as much map as possible while leaving room for the header,
+   // even when a location warning takes several lines above the tabs.
+   const bottom=$('tractList').getBoundingClientRect().bottom+scrollY;
+   const height=window.visualViewport?.height||innerHeight;
+   scrollTo({top:Math.max(0,Math.ceil(bottom+8-height)),behavior:'instant'});
    return
   }
  }

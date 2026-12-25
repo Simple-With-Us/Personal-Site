@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { z } from "zod";
 
 // The Download line of the Tracts tab.  build.mjs runs pack.py, which writes
 // the page's data with its build and, from that same packed object, the table
@@ -30,11 +31,13 @@ async function openList(page: Page) {
   await expect(box(page)).toHaveAttribute("open", "");
 }
 // The build of the page's data, and the manifest the served build wrote.
+const SHA = z.string().regex(/^[0-9a-f]{64}$/);
+const MANIFEST = z.object({ build: SHA, files: z.array(z.object({ name: z.string(), sha256: SHA, bytes: z.number().int().nonnegative() })) });
 async function served(page: Page) {
-  const build = await page.evaluate(() => (window as unknown as { FARM_DATA: { build: string } }).FARM_DATA.build);
+  const build = SHA.parse(await page.evaluate(() => (window as unknown as { FARM_DATA?: { build?: unknown } }).FARM_DATA?.build));
   const response = await page.request.get(`/exports/index.json?b=${build}`);
   expect(response.status()).toBe(200);
-  return { build, manifest: await response.json() as { files: { name: string; sha256: string; bytes: number }[] } };
+  return { build, manifest: MANIFEST.parse(await response.json()) };
 }
 // One real download: the bytes the browser saved, whole as the manifest says.
 // The page hands the browser each file as a Blob, so the type it gives is the type the browser saves by.
@@ -111,8 +114,8 @@ test("a malformed manifest shows no line to click", async ({ page }) => {
 
 test("a manifest from another build, with the same date and row counts, shows no line to click", async ({ page }) => {
   // The page's data is one build and the manifest on the server is another:  the same files, rows and date, another build.
-  const manifest = JSON.parse(await (await page.request.get("/exports/index.json")).text()) as Record<string, unknown>;
-  manifest.build = "0".repeat(64);
+  const whole = z.looseObject({ build: SHA }).parse(await (await page.request.get("/exports/index.json")).json());
+  const manifest = { ...whole, build: "0".repeat(64) };
   await page.route("**/exports/index.json*", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(manifest) }));
   await tracts(page);
   await expect(box(page)).toBeHidden();
@@ -156,6 +159,55 @@ test("a file missing from the edition is named by a note, and a retry saves it",
   const again = await download(page, "estimates-by-tract.csv");
   expect(again.length).toBeGreaterThan(100);
   await expect(page.locator("#dlNote")).toBeEmpty();
+});
+
+test("a second choice while a file is on its way gets an answer, and works once the first is saved", async ({ page }) => {
+  await tracts(page);
+  await openList(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/exports/marks-by-tract.csv*", async (route) => { await held; await route.fallback(); });
+  const first = page.waitForEvent("download");
+  await item(page, "marks-by-tract.csv").click();
+  await expect(item(page, "marks-by-tract.csv").locator("span")).toHaveText("Marks by Tract (downloading…)");
+  for (const [name] of FILES) await expect(item(page, name)).toHaveAttribute("aria-disabled", "true");
+  await expect(item(page, "marks-by-tract.csv"), "the chosen button keeps its focus").toBeFocused();
+  // the buttons say they are unavailable, so the click is sent without waiting for them
+  await item(page, "clusters.csv").click({ force: true });
+  await expect(page.locator("#dlNote")).toHaveText("Another file is still downloading. Choose this one when it finishes.");
+  release();
+  expect((await first).suggestedFilename()).toBe("marks-by-tract.csv");
+  await expect(page.locator("#dlNote")).toBeEmpty();
+  await expect(box(page).locator("button[aria-disabled]")).toHaveCount(0);
+  await expect(item(page, "marks-by-tract.csv").locator("span")).toHaveText("Marks by Tract");
+  expect((await download(page, "clusters.csv")).length).toBeGreaterThan(100);
+});
+
+test("a list that goes away while a file is on its way leaves nothing stuck when it comes back", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await tracts(page);
+  await openList(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/exports/marks-by-tract.csv*", async (route) => { await held; await route.fallback(); });
+  const first = page.waitForEvent("download");
+  await item(page, "marks-by-tract.csv").click();
+  let gone = true;
+  await page.route("**/exports/index.json*", (route) => gone ? route.fulfill({ status: 404, body: "" }) : route.fallback());
+  const summary = box(page).locator("summary");
+  await summary.click();
+  await expect(box(page)).not.toHaveAttribute("open", "");
+  await summary.click();
+  await expect(box(page)).toBeHidden();
+  release();
+  await first;
+  gone = false;
+  await page.evaluate(() => (window as unknown as { dlLoad: () => Promise<boolean> }).dlLoad());
+  await openList(page);
+  await expect(box(page).locator("button[aria-disabled]")).toHaveCount(0);
+  expect((await download(page, "clusters.csv")).length).toBeGreaterThan(100);
+  expect(errors).toEqual([]);
 });
 
 test("a page left open across a new edition shows the line only while that edition still has its list", async ({ page }) => {

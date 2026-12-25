@@ -34,8 +34,8 @@ body.full #skipDetails,body.none #skipNav{display:none}
 .dlBox ul{list-style:none;margin:0;padding:0 6px 6px}
 .dlBox ul button{display:block;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:10px;background:none;color:var(--ink);text-align:left;font:inherit;font-weight:600;cursor:pointer}
 .dlBox ul button small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
-.dlBox ul button:disabled{cursor:progress;opacity:.7}
-.dlBox ul button:hover:not(:disabled),.dlBox ul button:focus-visible{background:var(--soft)}
+.dlBox ul button[aria-disabled=true]{cursor:progress;opacity:.7}
+.dlBox ul button:hover:not([aria-disabled=true]),.dlBox ul button:focus-visible{background:var(--soft)}
 .dlNote{margin:0;padding:6px 12px 2px;color:var(--ink)}
 .dlNote:empty{display:none}
 /* A tract's line under its card in the Tracts tab, only for the newest photo: open, it says where the estimate and the last canopy reading come from, and its button opens Summary's topic on how far the counts can be trusted.  That button is a page button; the rules of the list of the download line do not reach it. */

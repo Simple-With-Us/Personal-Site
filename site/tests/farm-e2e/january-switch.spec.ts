@@ -56,31 +56,30 @@ async function installLayers(page: Page) {
 async function holdNextPiece(page: Page) {
   let release!: () => void;
   const gate = new Promise<void>((done) => { release = done; });
-  let asked!: () => void;
-  const requested = new Promise<void>((done) => { asked = done; });
+  let finish!: () => void;
+  const answered = new Promise<void>((done) => { finish = done; });
   let first = true;
   let held = "";
   await page.route("**/photos/jan-2/*/*.webp", async (route) => {
     if (!first) return route.fallback();
     first = false;
     held = new URL(route.request().url()).pathname.split('/').pop()!;
-    asked();
     await gate;
     // the page may have dropped the request by now, which is the point of the test
-    try { if (cut) await route.abort(); else await route.fallback(); } catch { /* already gone */ }
+    try { if (cut) await route.abort(); else await route.fallback(); } catch { /* already gone */ } finally { finish(); }
   });
   let cut = false;
   return {
     held: () => held,
-    requested: Promise.race([requested, new Promise<null>((done) => setTimeout(() => done(null), 15_000))]),
-    letThrough: () => { release(); },
-    cutOff: () => { cut = true; release(); },
+    letThrough: () => { release(); return answered; },
+    cutOff: () => { cut = true; release(); return answered; },
   };
 }
 
-// The share of the canvas that each photo's color covers.
-async function hues(page: Page) {
-  return page.evaluate(() => {
+// The share of the canvas that each photo's color covers.  Over several frames it is the frame with the most January in it.
+async function hues(page: Page, frames = 1) {
+  return page.evaluate(async (frames) => {
+   const read = () => {
     const canvas = document.querySelector("#c") as HTMLCanvasElement;
     const pen = canvas.getContext("2d", { willReadFrequently: true })!;
     const data = pen.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -99,7 +98,15 @@ async function hues(page: Page) {
     }
     const total = other + count.reduce((a, b) => a + b, 0);
     return { dec: count[0] / total, feb: count[1] / total, jan: count[2] / total, sharp: count[3] / total, other: other / total };
-  });
+   };
+   let worst = read();
+   for (let n = 1; n < frames; n += 1) {
+     await new Promise((next) => requestAnimationFrame(next));
+     const now = read();
+     if (now.jan + now.sharp > worst.jan + worst.sharp) worst = now;
+   }
+   return worst;
+  }, frames);
 }
 
 const onlyDec = (h: Awaited<ReturnType<typeof hues>>) => h.dec >= 0.985 && h.jan <= 0.005 && h.sharp === 0 && h.feb === 0;
@@ -132,8 +139,8 @@ const camera = (page: Page) => page.evaluate(() => globalThis.eval("[W,Hh,s,ox,o
 
 test.describe("January close-ups across date changes", () => {
   // the sizes are set inside each test, so one browser is enough
-  test.beforeEach(({}, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop", "One browser is enough; the sizes are set inside the test.");
+  test.beforeEach(() => {
+    test.skip(test.info().project.name !== "desktop", "One browser is enough; the sizes are set inside the test.");
   });
 
 for (const [width, height] of SIZES) {
@@ -145,7 +152,7 @@ for (const [width, height] of SIZES) {
     await page.evaluate(() => globalThis.eval("photoOnly")());
     const hold = await holdNextPiece(page);
     await page.evaluate(() => globalThis.eval("zoom(6 / s);ox=W/2-s*D.tracts[2].x;oy=Hh/2-s*D.tracts[2].y;paint()"));
-    expect(await hold.requested, "the close view asks for a sharper January piece").not.toBeNull();
+    await expect.poll(hold.held, { message: "the close view asks for a sharper January piece", timeout: 15_000 }).not.toBe("");
     await settled(page, hold.held());
     const start = await camera(page);
     await expect(page.locator("#photoState")).toBeHidden();
@@ -155,9 +162,8 @@ for (const [width, height] of SIZES) {
     await pick(page, "dec");
     await until(async () => onlyDec(await hues(page)), "December fills the map");
     await hold.letThrough();
-    await page.waitForTimeout(1500);
     await settled(page);
-    const late = await hues(page);
+    const late = await hues(page, 60);
     expect(late.sharp, "no sharper January pixel over December: " + JSON.stringify(late)).toBe(0);
     expect(late.jan, "no first January photo over December: " + JSON.stringify(late)).toBeLessThan(0.005);
 

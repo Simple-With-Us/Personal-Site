@@ -2139,13 +2139,14 @@ function dlTake(list,b){
  }
  return list.files.map(x=>({name:x.name,title:x.title,about:x.about,sha256:x.sha256,bytes:x.bytes}));
 }
-function dlItems(){const s=dlState();return s.files?s.files.map(x=>'<li><button type="button" data-file="'+esc(x.name)+'"><span>'+esc(x.title)+'</span><small>'+esc(x.about)+'</small></button></li>').join(''):''}
+function dlLabel(x){return x.title+(dlState().busy===x.name?' (downloading…)':'')}
+function dlItems(){const s=dlState();return s.files?s.files.map(x=>'<li><button type="button" data-file="'+esc(x.name)+'"'+(s.busy?' aria-disabled="true"':'')+'><span>'+esc(dlLabel(x))+'</span><small>'+esc(x.about)+'</small></button></li>').join(''):''}
 function dlBox(){const s=dlState();return '<details id="dl" class="dlBox"'+(s.files?'':' hidden')+(s.open?' open':'')+'><summary>Download These Tables</summary><p id="dlNote" class="dlNote" role="status"></p><ul>'+dlItems()+'</ul></details>'}
 function dlShow(){const d=$('dl');if(!d)return;const s=dlState();d.hidden=!s.files;if(!s.files)d.open=false;d.querySelector('ul').innerHTML=dlItems();dlNote()}
 function dlNote(){const n=$('dlNote');if(n)n.textContent=dlState().note}
-// the line of one file reads its own state, so the list is not redrawn under the finger
 function dlType(name){return /\.csv$/.test(name)?'text/csv':/\.json$/.test(name)?'application/json':'text/plain'}
-function dlBusy(name){const b=document.querySelector('#dl [data-file="'+CSS.escape(name)+'"]'),f=dlState().files.find(x=>x.name===name);if(b&&f){b.disabled=!!dlState().busy;b.querySelector('span').textContent=f.title+(dlState().busy?' (downloading…)':'')}}
+// One file is saved at a time.  Meanwhile every button says it is unavailable, but keeps its focus and still answers a click.  The buttons are changed in place, so the list is not redrawn under the finger
+function dlBusy(){const s=dlState();for(const b of document.querySelectorAll('#dl [data-file]')){const f=s.files&&s.files.find(x=>x.name===b.dataset.file);if(!f)continue;if(s.busy)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');b.querySelector('span').textContent=dlLabel(f)}}
 function dlLoad(){
  const b=D.build,s=dlState();
  if(typeof b!=='string'||!HEX64.test(b)||!globalThis.crypto||!crypto.subtle){s.files=null;dlShow();return Promise.resolve(false)}
@@ -2157,8 +2158,10 @@ function dlLoad(){
 }
 async function dlSave(name){
  const s=dlState(),b=D.build,f=s.files&&s.files.find(x=>x.name===name);
- if(!f||s.busy)return;
- s.busy=name;s.note='';dlNote();dlBusy(name);
+ if(!f)return;
+ if(s.busy){s.note=s.busy===name?'That file is still downloading.':'Another file is still downloading.\u00a0 Choose this one when it finishes.';dlNote();return}
+ s.busy=name;s.note='';dlNote();dlBusy();
+ let note='';
  try{
   const r=await fetch('exports/'+name+'?b='+b,{cache:'no-store'});
   if(!r.ok)throw new Error('missing');
@@ -2169,9 +2172,11 @@ async function dlSave(name){
   const url=URL.createObjectURL(new Blob([data],{type:dlType(name)}));
   const a=document.createElement('a');a.href=url;a.download=name;a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
  }catch(e){
-  s.note=e.message==='changed'?'That file did not come through whole.\u00a0 Try again.':'That file could not be fetched just now.\u00a0 Try again, or reload the page for the latest tables.';
+  note=e.message==='changed'?'That file did not come through whole.\u00a0 Try again.':'That file could not be fetched just now.\u00a0 Try again, or reload the page for the latest tables.';
+ }finally{
+  // the list may have gone while the file was on its way, and the next save must still be free to start
+  s.busy='';s.note=note;dlBusy();dlNote();
  }
- s.busy='';dlBusy(name);dlNote();
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#dl [data-file]');if(b)dlSave(b.dataset.file)});
 // opening the line asks for the list again, so a page left open across a new edition shows what that edition still has

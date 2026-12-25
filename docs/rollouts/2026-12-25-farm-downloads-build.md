@@ -37,3 +37,13 @@ The first download tool kept its files in the repository, so a rebuilt page coul
 - Each file is saved as its own type: `text/csv` for a table, `application/json` for the manifest, `text/plain` for the README.  WebKit is not installed on the server, so whether a `text/plain` table keeps its `.csv` name there was not checked.  The spec reads the type of each file the page hands the browser.
 
 Checks after the fixes: `exports.py --selftest` 73 checks, none failed; `downloads.spec.ts` 27 passed on three profiles.  On main `07fee183`, with the tract line and its review fixes, the whole farm suite on the three profiles: 416 passed, 79 skipped, none failed.
+
+## Independent read (Jet, December 25)
+
+- The list is asked for again each time it opens.  A late answer used to rebuild the buttons and drop the keyboard's place.  Now the same list leaves the buttons alone, and another list keeps the place on the same file.
+- A file that hangs is given up after 30 seconds, the page says so, and the next choice works.
+- The two tract tables and the clusters say they are for December 2026, on the page and in the README.  The tract tables carry it in a new last column, `photo`.
+- The write also stops at a pair of numbers that reads like a place, degrees, a web or mail address, or a computer's folder.  None of today's files has any.
+- The empty note stays on the page with no height, so a screen reader can hear the first message.  No real screen reader was used.
+
+`exports.py --selftest`: 76 checks, none failed.  Four new tests in `downloads.spec.ts` fail on the code before these fixes.

@@ -16,20 +16,21 @@ import csv, hashlib, io, json, pathlib, re, sys
 FARM = pathlib.Path(__file__).resolve().parent.parent
 G = '\u00a0 '
 MANIFEST = 'index.json'
+NEWEST = 'December 2026'  # the photo the dots, the ranges and the clusters belong to, as the page names it
 # where the packed data keeps positions: the dots, their conversion, the tract outlines and a cluster's outline
 POSITIONS = ('x', 'y', 'la', 'lo', 'r', 'aff')
 NOT_A_NAME = {'x', 'y', 'lat', 'lon', 'la', 'lo', 'latitude', 'longitude', 'outline', 'ring', 'position', 'aff'}
 # the plain title and the line the page shows for a file
 TITLE = {
-    'marks-by-tract.csv': ('Marks by Tract', 'The dots on the map, a row a tract.'),
-    'estimates-by-tract.csv': ('Estimates by Tract', "The readers' ranges, a row a tract."),
+    'marks-by-tract.csv': ('Marks by Tract', f'The {NEWEST} dots, a row a tract.'),
+    'estimates-by-tract.csv': ('Estimates by Tract', f"The readers' ranges for {NEWEST}, a row a tract."),
     'canopy-heights.csv': ('Canopy Heights', 'A tract on each date with heights.'),
-    'clusters.csv': ('Dead Pine Clusters', 'The clusters table, a row a cluster.'),
+    'clusters.csv': ('Dead Pine Clusters', f'The {NEWEST} clusters, a row a cluster.'),
     'README.txt': ('About These Tables', 'What each table holds and what was not checked.'),
 }
 MARKS, ESTIMATES, CANOPY, CLUSTERS = 'marks-by-tract.csv', 'estimates-by-tract.csv', 'canopy-heights.csv', 'clusters.csv'
 # the kinds of cell.  A value is served by the page, or made by this tool from served counts and acres.
-TRACT, DATE, WHEN, HOW, FLAG, LABEL, COUNT, SHARE, ACRES, FEET, NOTE = 'tract', 'date', 'when', 'how', 'flag', 'label', 'count', 'share', 'acres', 'feet', 'note'
+TRACT, DATE, PHOTO, WHEN, HOW, FLAG, LABEL, COUNT, SHARE, ACRES, FEET, NOTE = 'tract', 'date', 'photo', 'when', 'how', 'flag', 'label', 'count', 'share', 'acres', 'feet', 'note'
 ESTIMATED, NOT_ESTIMATED, THIS_TRACT = 'estimated', 'not estimated', 'this tract'
 TESTED, PICTURE_ONLY, NO_HEIGHTS = 'tested summary', 'heights on the picture only', 'no heights on this date'
 LABELS = {ESTIMATED, NOT_ESTIMATED, THIS_TRACT, TESTED, PICTURE_ONLY, NO_HEIGHTS}
@@ -37,6 +38,10 @@ LABELS = {ESTIMATED, NOT_ESTIMATED, THIS_TRACT, TESTED, PICTURE_ONLY, NO_HEIGHTS
 # A meter-frame position with one decimal cannot be told from an acreage by its shape, so the kinds of cell are what keep those out.
 FINE = re.compile(r'(?<![\w.])-?\d+\.(\d{3,})(?![\w])')
 PLACE = re.compile(r'\b(latitude|longitude|lat|lon|lng|easting|northing|utm|epsg)\b', re.I)
+# what a public note or the README has no business holding:  two numbers side by side as a map writes a place, degrees, a web or mail address, a folder of a computer
+UNFIT = [(re.compile(r'(?<![\w.])-?\d{1,3}\.\d{2,}\s*[,;/ ]\s*-?\d{1,3}\.\d{2,}(?!\w)'), 'two numbers that read like a place'), (re.compile(r'\d\s*°'), 'degrees'),
+         (re.compile(r'https?://|\bwww\.', re.I), 'a web address'), (re.compile(r'[\w.+-]+@[\w-]+\.\w'), 'a mail address'),
+         (re.compile(r'(?<![\w/])~?/(users|home|mnt|var|tmp|opt|volumes|private)\b|\b[a-z]:\\', re.I), 'a folder of a computer')]
 # what a spreadsheet may read as the start of a formula
 FORMULA = ('=', '+', '-', '@', '\t', '\r')
 HEX = re.compile(r'^[0-9a-f]{64}$')
@@ -94,6 +99,7 @@ def hold(v, kind, p):
         return None if number(v, 0, top) else f'is not a number of {"0 to 1" if kind == SHARE else "0 or more"}'
     if kind == TRACT: return None if isinstance(v, str) and v in TRACTS else 'is not a name the page gives a tract'
     if kind == DATE: return None if v == p['updated'] else 'is not the date the page gives its data'
+    if kind == PHOTO: return None if v == NEWEST else 'is not the photo the dots belong to'
     if kind == WHEN: return None if isinstance(v, str) and v in WHENS else 'is not a name the page gives a date of heights'
     if kind == HOW: return None if v in ('photos', 'laser') else 'is not photos or laser'
     if kind == FLAG: return None if v in ('yes', 'no') else 'is not yes or no'
@@ -137,21 +143,21 @@ def tables(p):
     rows_ = []
     for i, t in enumerate(tracts):
         inside = [s['k'] for s in p['spots'] if i == len(f['tracts']) or s['t'] == str(i + 1)]
-        rows_.append([t['n'], p['updated'], t['ac'], t['pine_ac'], t['live'], t['live_stand'], t['likely'], Less(t['dead'], t['likely']), t['dead'], t['spots'], Sum(inside)])
+        rows_.append([t['n'], p['updated'], t['ac'], t['pine_ac'], t['live'], t['live_stand'], t['likely'], Less(t['dead'], t['likely']), t['dead'], t['spots'], Sum(inside), NEWEST])
     out.append((MARKS, ['tract', 'map_updated', 'acres', 'acres_of_pine_stand', 'live_pine_dots', 'live_pine_dots_in_pine_stands', 'likely_dead_pine_dots', 'possible_dead_pine_dots',
-                        'standing_dead_pine_dots_likely_and_possible', 'dead_pine_clusters', 'likely_dead_pine_dots_in_clusters'],
-                [TRACT, DATE, ACRES, ACRES, COUNT, COUNT, COUNT, COUNT, COUNT, COUNT, COUNT], rows_))
+                        'standing_dead_pine_dots_likely_and_possible', 'dead_pine_clusters', 'likely_dead_pine_dots_in_clusters', 'photo'],
+                [TRACT, DATE, ACRES, ACRES, COUNT, COUNT, COUNT, COUNT, COUNT, COUNT, COUNT, PHOTO], rows_))
     whole = lambda e, ac: round(e / ac, 1) if ac else None
     rows_ = [[t['n'], p['updated'], *three(t['est'], COUNT), round(t['live_stand'] / t['live'], 3) if t['live'] else '', *three(t.get('est_acre'), COUNT),
               *three(t.get('est'), ACRES, lambda e: whole(e, t['ac'])),
               ESTIMATED if t.get('est_dead') else NOT_ESTIMATED,
               scopes(f['tracts']) if i == len(f['tracts']) and t.get('est_dead') else THIS_TRACT if i < len(f['tracts']) and t.get('est_dead') else '',
-              *three(t.get('est_dead'), COUNT)] for i, t in enumerate(tracts)]
+              *three(t.get('est_dead'), COUNT), NEWEST] for i, t in enumerate(tracts)]
     out.append((ESTIMATES, ['tract', 'map_updated', 'live_pines_estimated', 'live_pines_low', 'live_pines_high', 'share_of_live_pine_dots_in_pine_stands',
                             'live_pines_per_pine_stand_acre', 'live_pines_per_pine_stand_acre_low', 'live_pines_per_pine_stand_acre_high',
                             'live_pines_per_acre_of_whole_tract', 'live_pines_per_acre_of_whole_tract_low', 'live_pines_per_acre_of_whole_tract_high',
-                            'standing_dead_pines_status', 'standing_dead_pines_scope', 'standing_dead_pines_estimated', 'standing_dead_pines_low', 'standing_dead_pines_high'],
-                [TRACT, DATE, COUNT, COUNT, COUNT, SHARE, COUNT, COUNT, COUNT, ACRES, ACRES, ACRES, LABEL, LABEL, COUNT, COUNT, COUNT], rows_))
+                            'standing_dead_pines_status', 'standing_dead_pines_scope', 'standing_dead_pines_estimated', 'standing_dead_pines_low', 'standing_dead_pines_high', 'photo'],
+                [TRACT, DATE, COUNT, COUNT, COUNT, SHARE, COUNT, COUNT, COUNT, ACRES, ACRES, ACRES, LABEL, LABEL, COUNT, COUNT, COUNT, PHOTO], rows_))
     out.append((CLUSTERS, ['number', 'tract', 'likely_dead_pines', 'possible_dead_pines_inside', 'live_pine_dots_within_50_ft', 'acres', 'read_in_january_2022', 'not_green_then', 'may_hold_hardwoods'],
                 [COUNT, TRACT, COUNT, COUNT, COUNT, ACRES, COUNT, COUNT, FLAG],
                 [[s['n'], names[int(s['t']) - 1], s['k'], Less(s['d'], s['k']), s['l'], s['a'], s['j'], s['w'], 'yes' if s['q'] else 'no'] for s in p['spots']]))
@@ -216,6 +222,8 @@ def position_fault(s):
         if m: return f'line {n}: a number with {len(m.group(1))} decimals that is not a share'
         m = PLACE.search(line)
         if m: return f'line {n}: the word {m.group(1)}'
+        for rule, words in UNFIT:
+            if rule.search(line): return f'line {n}: {words}'
     return None
 
 
@@ -230,8 +238,8 @@ def readme(p, t):
     return re.sub(r'(?<=[.!?])  (?=[A-Z0-9"“(])', G, '\n'.join([
         'Tree Farm Analysis: The Tables Behind the Map', '',
         f"The numbers of the farm map as of {p['updated']}.  Files: " + ', '.join(names) + '.', '',
-        f'{MARKS}:  the marks on the map for the newest photo, a row a tract and one for all tracts together.  A dots column counts marks drawn on the photo, not trees on the ground.  Acres of pine stand is the ground that is mostly pine.  Likely and possible dead pine dots are the dead pines marked, by how sure the reader was.',
-        '', f'{ESTIMATES}:  what readers estimated from random squares of the photo, a row a tract and one for all tracts.  Ranges, not counts.  The live pine columns are one range: estimated, low and high, then the same range per acre of pine stand and over the whole tract.  The standing dead columns are blank, and standing_dead_pines_status says "not estimated", where too few marks were checked.  On the row for all tracts, standing_dead_pines_scope names the tracts the estimate covers.',
+        f'{MARKS}:  the marks on the map for the newest photo, {NEWEST}, a row a tract and one for all tracts together.  A dots column counts marks drawn on the photo, not trees on the ground.  Acres of pine stand is the ground that is mostly pine.  Likely and possible dead pine dots are the dead pines marked, by how sure the reader was.',
+        '', f'{ESTIMATES}:  what readers estimated from random squares of that photo, a row a tract and one for all tracts.  Ranges, not counts.  The live pine columns are one range: estimated, low and high, then the same range per acre of pine stand and over the whole tract.  The standing dead columns are blank, and standing_dead_pines_status says "not estimated", where too few marks were checked.  On the row for all tracts, standing_dead_pines_scope names the tracts the estimate covers.',
         *(['', f'{CANOPY}:  a row for each tract on each date with heights, read from photos or measured by laser.  A tract with heights on its picture only has blank figures.  The first acres columns and the share say how much was measured, the median and the p95 are the middle height and the tallest 5% in feet, and the last acres columns give the acres in each height range.'] if CANOPY in names else []),
         '', f'{CLUSTERS}:  the Clusters table of the map, a row for each group of likely dead pines.  Counts overlap between clusters and must never be added up.',
         '', 'What Was Not Checked',
@@ -355,7 +363,7 @@ def selftest():
     ok('the likely dead pines of the clusters add up to the page\'s own figure of those in clusters, and so do the tracts\' rows together',
        sum(r[2] for r in cl[3]) == p['facts']['in_spots'] == sum(mk[3][-1][col(mk, 'likely_dead_pine_dots_in_clusters')].parts) == sum(int(plain(r[col(mk, 'likely_dead_pine_dots_in_clusters')], COUNT)) for r in mk[3][:-1]))
     ok('every marks column is filled from one field of the packed figures of that tract, in order, with the date of the map',
-       all(r == [x['n'], p['updated'], x['ac'], x['pine_ac'], x['live'], x['live_stand'], x['likely'], r[7], x['dead'], x['spots'], r[10]] for r, x in zip(mk[3], p['facts']['tracts'] + [p['facts']['all']])))
+       all(r == [x['n'], p['updated'], x['ac'], x['pine_ac'], x['live'], x['live_stand'], x['likely'], r[7], x['dead'], x['spots'], r[10], NEWEST] for r, x in zip(mk[3], p['facts']['tracts'] + [p['facts']['all']])))
     ok('the likely dead dots of the tracts add up to those of all tracts', sum(r[col(mk, 'likely_dead_pine_dots')] for r in mk[3][:-1]) == mk[3][-1][col(mk, 'likely_dead_pine_dots')] == p['facts']['all']['likely'])
     ok('the standing dead dots are the likely ones and the possible ones together, never fewer', all(r[col(mk, 'likely_dead_pine_dots')] + r[col(mk, 'possible_dead_pine_dots')].a - r[col(mk, 'possible_dead_pine_dots')].b == r[col(mk, 'standing_dead_pine_dots_likely_and_possible')] for r in mk[3]))
     ok('possible ones inside are the inside count less the likely one, never negative', all(r[3].a - r[3].b >= 0 for r in cl[3]))
@@ -366,7 +374,7 @@ def selftest():
     ok('the per pine stand acre figure is the estimate scaled by the in-stand share over the pine stand acres, to the nearest five, as its README says',
        all(e == 5 * round(x['est'][j] * x['live_stand'] / x['live'] / x['pine_ac'] / 5) for x in tracts if x['est_acre'] for j, e in enumerate(x['est_acre'])))
     ok('the whole tract figure is the estimate over the whole tract, to one decimal', all(r[9] == round(x['est'][0] / x['ac'], 1) for r, x in zip(es[3], tracts)))
-    ok('a tract without a standing dead estimate says so and has blank cells', all(r[12] == NOT_ESTIMATED and r[13:] == ['', '', '', ''] for r, x in zip(es[3], tracts) if not x['est_dead']))
+    ok('a tract without a standing dead estimate says so and has blank cells', all(r[12] == NOT_ESTIMATED and r[13:17] == ['', '', '', ''] for r, x in zip(es[3], tracts) if not x['est_dead']))
     ok('the row of all tracts names the tracts its standing dead estimate covers, and they are not every tract', es[3][-1][12] == ESTIMATED and es[3][-1][13] == scopes(p['facts']['tracts']) and 0 < len([x for x in p['facts']['tracts'] if x['est_dead']]) < len(p['facts']['tracts']))
     def changed(f):
         t2 = [(name, list(head), list(kinds), [list(r) for r in rows]) for name, head, kinds, rows in t]
@@ -393,6 +401,8 @@ def selftest():
         ok('the first and last range columns are named as the page words them', can[0][1][10] == f"acres_under_{p['canopy']['e'][0]}_ft" and can[0][1][17] == f"acres_over_{p['canopy']['e'][-1]}_ft")
         ok('the medians are named for the cells they come from, and the source is named for each date', 'median_ft_of_measured_canopy_surface' in can[0][1] and 'p95_ft_of_measured_canopy_surface' in can[0][1] and 'median_ft_of_measured_cells_over_15_ft' in can[0][1]
            and {r[1] for r in can[0][3]} <= {'photos', 'laser'} and all(r[1] == d['h'] for d in p['canopy']['d'].values() for r in can[0][3] if r[0] == d['w']))
+    ok('the tables of the newest photo name it on every row, as the page names it', all(r[col(x, 'photo')] == NEWEST for x in (mk, es) for r in x[3]) and f"const YEARS={{dec:{{name:'{NEWEST}'" in (FARM / 'farm.js').read_text(encoding='utf-8') and p['order'][0] == 'dec')
+    ok('another photo in that column is refused', changed(lambda t2: t2[0][3][0].__setitem__(-1, 'January 2022')) == 'marks-by-tract.csv: photo of row 1 is not the photo the dots belong to')
     ok('no column is named like a position', not any(c.strip('_').lower() in NOT_A_NAME for _, h, _, _ in t for c in h))
     ok('the rules that the README of the tools holds are the ones a visitor is not given', all(w in (FARM / 'tools' / 'README.md').read_text(encoding='utf-8') for w in ('share_of_live_pine_dots_in_pine_stands', 'index.json', 'acres_with_tested_heights')))
     ok('with no tested heights there is no canopy table and the checks still pass', fault(tables({**p, 'canopy': None}), p) is None and len(tables({**p, 'canopy': None})) == 3)
@@ -435,7 +445,8 @@ def selftest():
         ok('no written file reads like a position', not any(position_fault(body) for _, body in texts(p, t)))
         ok('a number with four or more decimals reads like a position, so does one with three that is not a share, and so does a word that names one, and the text does not repeat the number',
            position_fault('x,y\n12.3456,40.71289\n') == 'line 2: a number with 4 decimals that is not a share' and '12.3456' not in position_fault('x,y\n12.3456,40.71289\n') and position_fault('Latitude\n') == 'line 1: the word Latitude')
-        ok('a date, a share to three decimals and a height to one decimal do not read like a position', not any(position_fault(x) for x in ['December 24, 2026', '0.99', '0.986', '1.0', '57.6', '82% (74-89)', 'over 75 ft', '123.8']))
+        ok('a pair of short numbers, degrees, a web or mail address and a folder are refused by their rule and not repeated', all(position_fault('a\n' + x) == 'line 2: ' + why for x, why in [('near 12.34, -56.78', 'two numbers that read like a place'), ('12.34,56.78', 'two numbers that read like a place'), ('12° 34', 'degrees'), ('see https://example.com/x', 'a web address'), ('see www.example.com', 'a web address'), ('ask someone@example.com', 'a mail address'), ('in /home/someone/x', 'a folder of a computer'), ('in ~/tmp', 'a folder of a computer'), ('in C:\\maps', 'a folder of a computer')]))
+        ok('a date, a share to three decimals and a height to one decimal do not read like a position', not any(position_fault(x) for x in ['December 24, 2026', '26.6,26.2,0.986,0.0,63.7', '1.03,51,0', 'live/dead', 'photos and/or laser', '0.99', '0.986', '1.0', '57.6', '82% (74-89)', 'over 75 ft', '123.8']))
         ok('a fresh write passes the check, byte for byte', check(tmp, p) == [])
         (folder / CLUSTERS).write_bytes((folder / CLUSTERS).read_bytes().replace(b'Tract 3', b'Tract 2', 1))
         ok('the check names a file that differs from the packed data', any(x.startswith('clusters.csv: not what') for x in check(tmp, p)))

@@ -210,6 +210,78 @@ test("a list that goes away while a file is on its way leaves nothing stuck when
   expect(errors).toEqual([]);
 });
 
+test("the list that arrives after the keyboard has moved on keeps its place", async ({ page }) => {
+  await tracts(page);
+  const { manifest } = await served(page);
+  const whole = z.object({ files: z.array(z.object({ name: z.string(), about: z.string() }).passthrough()) }).passthrough()
+    .parse(await (await page.request.get(`/exports/index.json?b=${manifest.build}`)).json());
+  await openList(page);
+  const place = item(page, "clusters.csv");
+  // one answer to the list's question, held until the keyboard is on a file
+  const again = async (answer: unknown) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.unroute("**/exports/index.json*");
+    await page.route("**/exports/index.json*", async (route) => { await held; await route.fulfill({ json: answer }); });
+    const asked = page.evaluate(() => (window as unknown as { dlLoad: () => Promise<boolean> }).dlLoad());
+    await place.focus();
+    await place.evaluate((button) => { button.dataset.kept = "yes"; });
+    release();
+    expect(await asked).toBe(true);
+  };
+  // the same list again:  the very same button, still held
+  await again(whole);
+  await expect(place).toBeFocused();
+  await expect(place).toHaveAttribute("data-kept", "yes");
+  // a list with other words for that file:  a new button, on the same file
+  await again({ ...whole, files: whole.files.map((file) => file.name === "clusters.csv" ? { ...file, about: "Other words." } : file) });
+  await expect(place).toContainText("Other words.");
+  await expect(place).not.toHaveAttribute("data-kept");
+  await expect(place).toBeFocused();
+  // a list without that file:  the line above it
+  await again({ ...whole, files: whole.files.filter((file) => file.name !== "clusters.csv") });
+  await expect(place).toHaveCount(0);
+  await expect(box(page).locator("summary")).toBeFocused();
+});
+
+test("a file that never finishes is given up, and the next choice works", async ({ page }) => {
+  await page.clock.install();
+  await tracts(page);
+  await openList(page);
+  const asked = page.waitForRequest("**/exports/marks-by-tract.csv*");
+  // never answered
+  await page.route("**/exports/marks-by-tract.csv*", () => new Promise<void>(() => undefined));
+  await item(page, "marks-by-tract.csv").click();
+  await asked;
+  await expect(item(page, "marks-by-tract.csv")).toHaveAttribute("aria-disabled", "true");
+  await page.clock.fastForward(31_000);
+  await expect(page.locator("#dlNote")).toHaveText("That file took too long. Try again when your connection is better.");
+  await expect(box(page).locator("button[aria-disabled]")).toHaveCount(0);
+  expect((await download(page, "clusters.csv")).length).toBeGreaterThan(100);
+  await expect(page.locator("#dlNote")).toBeEmpty();
+});
+
+test("the note has a place a screen reader knows before there is anything to say", async ({ page }) => {
+  await tracts(page);
+  await openList(page);
+  const note = box(page).getByRole("status");
+  await expect(note).toHaveCount(1);
+  await expect(note).toBeEmpty();
+  expect((await note.evaluate((line) => line.getBoundingClientRect().height))).toBe(0);
+});
+
+test("the files say which photo they belong to, whatever date the map shows", async ({ page }) => {
+  await tracts(page);
+  await openList(page);
+  for (const name of ["marks-by-tract.csv", "estimates-by-tract.csv", "clusters.csv"]) await expect(item(page, name)).toContainText("December 2026");
+  for (const name of ["marks-by-tract.csv", "estimates-by-tract.csv"]) {
+    const rows = (await download(page, name)).toString("utf8").trim().split("\n");
+    expect(rows[0].split(",").pop()).toBe("photo");
+    expect(rows.length).toBe(8);
+    for (const row of rows.slice(1)) expect(row.split(",").pop()).toBe("December 2026");
+  }
+});
+
 test("a page left open across a new edition shows the line only while that edition still has its list", async ({ page }) => {
   await tracts(page);
   await openList(page);

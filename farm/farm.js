@@ -2142,7 +2142,20 @@ function dlTake(list,b){
 function dlLabel(x){return x.title+(dlState().busy===x.name?' (downloading…)':'')}
 function dlItems(){const s=dlState();return s.files?s.files.map(x=>'<li><button type="button" data-file="'+esc(x.name)+'"'+(s.busy?' aria-disabled="true"':'')+'><span>'+esc(dlLabel(x))+'</span><small>'+esc(x.about)+'</small></button></li>').join(''):''}
 function dlBox(){const s=dlState();return '<details id="dl" class="dlBox"'+(s.files?'':' hidden')+(s.open?' open':'')+'><summary>Download These Tables</summary><p id="dlNote" class="dlNote" role="status"></p><ul>'+dlItems()+'</ul></details>'}
-function dlShow(){const d=$('dl');if(!d)return;const s=dlState();d.hidden=!s.files;if(!s.files)d.open=false;d.querySelector('ul').innerHTML=dlItems();dlNote()}
+// whether the buttons on the page already say what the list says
+function dlSame(ul){const f=dlState().files||[],b=[...ul.querySelectorAll('[data-file]')];return b.length===f.length&&b.every((e,i)=>e.dataset.file===f[i].name&&e.querySelector('span').textContent===dlLabel(f[i])&&e.querySelector('small').textContent===f[i].about)}
+// The list is asked for again each time it opens.  The same list leaves the buttons alone, so a press or the keyboard's place is not lost when the answer comes.  Another list keeps the place on the same file, or on the line above when that file is gone
+function dlShow(){
+ const d=$('dl');if(!d)return;
+ const s=dlState(),ul=d.querySelector('ul');
+ d.hidden=!s.files;if(!s.files)d.open=false;
+ if(!dlSame(ul)){
+  const held=ul.contains(document.activeElement)&&document.activeElement.dataset.file;
+  ul.innerHTML=dlItems();
+  if(held&&s.files)([...ul.querySelectorAll('[data-file]')].find(b=>b.dataset.file===held)||d.querySelector('summary')).focus({preventScroll:true});
+ }
+ dlNote()
+}
 function dlNote(){const n=$('dlNote');if(n)n.textContent=dlState().note}
 function dlType(name){return /\.csv$/.test(name)?'text/csv':/\.json$/.test(name)?'application/json':'text/plain'}
 // One file is saved at a time.  Meanwhile every button says it is unavailable, but keeps its focus and still answers a click.  The buttons are changed in place, so the list is not redrawn under the finger
@@ -2156,14 +2169,16 @@ function dlLoad(){
   return !!s.files;
  });
 }
+const DL_WAIT=30000;  // a file that has not come through whole by then is given up, so the list is free again
 async function dlSave(name){
  const s=dlState(),b=D.build,f=s.files&&s.files.find(x=>x.name===name);
  if(!f)return;
  if(s.busy){s.note=s.busy===name?'That file is still downloading.':'Another file is still downloading.\u00a0 Choose this one when it finishes.';dlNote();return}
  s.busy=name;s.note='';dlNote();dlBusy();
  let note='';
+ const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),DL_WAIT);
  try{
-  const r=await fetch('exports/'+name+'?b='+b,{cache:'no-store'});
+  const r=await fetch('exports/'+name+'?b='+b,{cache:'no-store',signal:stop.signal});
   if(!r.ok)throw new Error('missing');
   const data=await r.arrayBuffer();
   const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -2172,8 +2187,9 @@ async function dlSave(name){
   const url=URL.createObjectURL(new Blob([data],{type:dlType(name)}));
   const a=document.createElement('a');a.href=url;a.download=name;a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
  }catch(e){
-  note=e.message==='changed'?'That file did not come through whole.\u00a0 Try again.':'That file could not be fetched just now.\u00a0 Try again, or reload the page for the latest tables.';
+  note=stop.signal.aborted?'That file took too long.\u00a0 Try again when your connection is better.':e.message==='changed'?'That file did not come through whole.\u00a0 Try again.':'That file could not be fetched just now.\u00a0 Try again, or reload the page for the latest tables.';
  }finally{
+  clearTimeout(timer);
   // the list may have gone while the file was on its way, and the next save must still be free to start
   s.busy='';s.note=note;dlBusy();dlNote();
  }

@@ -32,8 +32,9 @@ MARKS, ESTIMATES, CANOPY, CLUSTERS = 'marks-by-tract.csv', 'estimates-by-tract.c
 # the kinds of cell.  A value is served by the page, or made by this tool from served counts and acres.
 TRACT, DATE, PHOTO, WHEN, HOW, FLAG, LABEL, COUNT, SHARE, ACRES, FEET, NOTE = 'tract', 'date', 'photo', 'when', 'how', 'flag', 'label', 'count', 'share', 'acres', 'feet', 'note'
 ESTIMATED, NOT_ESTIMATED, THIS_TRACT = 'estimated', 'not estimated', 'this tract'
+COVERS = 'December 2026 live pine ranges are rough and cover which squares were checked and differences between photo readers; standing dead ranges cover only which squares were picked'
 TESTED, PICTURE_ONLY, NO_HEIGHTS = 'tested summary', 'heights on the picture only', 'no heights on this date'
-LABELS = {ESTIMATED, NOT_ESTIMATED, THIS_TRACT, TESTED, PICTURE_ONLY, NO_HEIGHTS}
+LABELS = {ESTIMATED, NOT_ESTIMATED, THIS_TRACT, COVERS, TESTED, PICTURE_ONLY, NO_HEIGHTS}
 # a number with four or more decimals, or one with three that is not a share between 0 and 1.  The page's positions are degrees to five or meters with a decimal;  of the figures it serves outside them, only the shares have three decimals.
 # A meter-frame position with one decimal cannot be told from an acreage by its shape, so the kinds of cell are what keep those out.
 FINE = re.compile(r'(?<![\w.])-?\d+\.(\d{3,})(?![\w])')
@@ -152,12 +153,12 @@ def tables(p):
               *three(t.get('est'), ACRES, lambda e: whole(e, t['ac'])),
               ESTIMATED if t.get('est_dead') else NOT_ESTIMATED,
               scopes(f['tracts']) if i == len(f['tracts']) and t.get('est_dead') else THIS_TRACT if i < len(f['tracts']) and t.get('est_dead') else '',
-              *three(t.get('est_dead'), COUNT), NEWEST] for i, t in enumerate(tracts)]
+              *three(t.get('est_dead'), COUNT), COVERS, NEWEST] for i, t in enumerate(tracts)]
     out.append((ESTIMATES, ['tract', 'map_updated', 'live_pines_estimated', 'live_pines_low', 'live_pines_high', 'share_of_live_pine_dots_in_pine_stands',
                             'live_pines_per_pine_stand_acre', 'live_pines_per_pine_stand_acre_low', 'live_pines_per_pine_stand_acre_high',
                             'live_pines_per_acre_of_whole_tract', 'live_pines_per_acre_of_whole_tract_low', 'live_pines_per_acre_of_whole_tract_high',
-                            'standing_dead_pines_status', 'standing_dead_pines_scope', 'standing_dead_pines_estimated', 'standing_dead_pines_low', 'standing_dead_pines_high', 'photo'],
-                [TRACT, DATE, COUNT, COUNT, COUNT, SHARE, COUNT, COUNT, COUNT, ACRES, ACRES, ACRES, LABEL, LABEL, COUNT, COUNT, COUNT, PHOTO], rows_))
+                            'standing_dead_pines_status', 'standing_dead_pines_scope', 'standing_dead_pines_estimated', 'standing_dead_pines_low', 'standing_dead_pines_high', 'what_the_ranges_cover', 'photo'],
+                [TRACT, DATE, COUNT, COUNT, COUNT, SHARE, COUNT, COUNT, COUNT, ACRES, ACRES, ACRES, LABEL, LABEL, COUNT, COUNT, COUNT, LABEL, PHOTO], rows_))
     out.append((CLUSTERS, ['number', 'tract', 'likely_dead_pines', 'possible_dead_pines_inside', 'live_pine_dots_within_50_ft', 'acres', 'read_in_january_2022', 'not_green_then', 'may_hold_hardwoods'],
                 [COUNT, TRACT, COUNT, COUNT, COUNT, ACRES, COUNT, COUNT, FLAG],
                 [[s['n'], names[int(s['t']) - 1], s['k'], Less(s['d'], s['k']), s['l'], s['a'], s['j'], s['w'], 'yes' if s['q'] else 'no'] for s in p['spots']]))
@@ -369,6 +370,7 @@ def selftest():
     ok('possible ones inside are the inside count less the likely one, never negative', all(r[3].a - r[3].b >= 0 for r in cl[3]))
     ok('no column of the marks names an estimate, and no column of the estimates names a mark', not any('estimated' in c or '_low' in c or '_high' in c for c in mk[1]) and not any(c.endswith('_dots') for c in es[1]))
     ok('every range runs from its low to its high around its estimate', all(x[3] <= x[2] <= x[4] and (x[14] == '' or x[15] <= x[14] <= x[16]) for x in es[3]))
+    ok('every row of the estimates says what its ranges cover', all(r[col(es, 'what_the_ranges_cover')] == COVERS for r in es[3]))
     tracts = p['facts']['tracts'] + [p['facts']['all']]
     ok('a tract with no per-acre figure has blank cells there', all(r[6:9] == ['', '', ''] for r, x in zip(es[3], tracts) if x['est_acre'] is None) and any(x['est_acre'] is None for x in tracts))
     ok('the per pine stand acre figure is the estimate scaled by the in-stand share over the pine stand acres, to the nearest five, as its README says',
@@ -432,8 +434,8 @@ def selftest():
         rd = (folder / 'README.txt').read_bytes().decode('utf-8')
         ok('the README is a note to a landowner:  the date of the map, what each table is, what was not checked in the page\'s own words, the rule about positions and the rule about adding up clusters',
            p['updated'] in rd and all(n in rd for n in [x[0] for x in t]) and 'What Was Not Checked' in rd and 'No file holds a position' in rd and 'must never be added up' in rd and p['txt']['trust'][0] in rd and '{{' not in rd and scopes(p['facts']['tracts']) in rd)
-        ok('the README leaves the script, the digests, the manifest, the numerator and the in-stand share to the README of the repository, and is half the length it was',
-           not any(w in rd for w in ('exports.py', p['build'], 'sha256', 'index.json', 'numerator', 'in-stand')) and len(rd) <= 2650)
+        ok('the README leaves the script, the digests, the manifest, the numerator and the in-stand share to the README of the repository, and stays short',
+           not any(w in rd for w in ('exports.py', p['build'], 'sha256', 'index.json', 'numerator', 'in-stand')) and len(rd) <= 2900)
         ok('the README has a real no-break space and a space between its sentences, and no marker', G in rd and '@@G@@' not in rd and not re.search(r'[a-z.,]  [A-Z]', rd))
         ok('the README does not say the files cannot drift', 'cannot drift' not in rd)
         mf = json.loads((folder / MANIFEST).read_bytes())

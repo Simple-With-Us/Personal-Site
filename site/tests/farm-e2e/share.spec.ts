@@ -221,11 +221,11 @@ for (const kind of ["modal", "plain"]) test(`Escape in the ${kind} Share window 
   await expect(page.locator("#shareDialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#shareDialog")).toBeHidden();
-  expect(await points()).toBe(2);
+  await expect.poll(points).toBe(2);
   await expect(page.locator("#share")).toBeFocused();
   // with Share gone, Escape ends the measurement as before
   await page.keyboard.press("Escape");
-  expect(await points()).toBeFalsy();
+  await expect.poll(points).toBeFalsy();
 });
 
 test("the device location, measurement and page query stay out of shared links", async ({ page }) => {

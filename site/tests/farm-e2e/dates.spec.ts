@@ -93,7 +93,7 @@ test("Summary separates photo and reading dates and can reunite them", async ({ 
   await detail.locator("summary").click();
   await expect(detail).toContainText("17 cm per pixel");
   await expect(detail).toContainText("40 cm per pixel");
-  await expect(detail).toContainText("The exact flight day is unknown.");
+  await expect(detail).toContainText("It includes drone photos taken on January 15 and 16, 2022.");
   await overlay.selectOption("feb");
   await expect(dates.locator("strong")).toHaveText(["January 2022", "February 2026"]);
   await expect(summary).toContainText("checked on the February 2026 photo");

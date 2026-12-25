@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-25: Close-up photo pieces that wait more than three seconds get a small "Loading detail…" cue.  It takes no tap, stays clear of every control and leaves when the last piece arrives.  See [Loading Detail Cue](docs/rollouts/2026-12-25-farm-loading-detail-cue.md).
+
 - 2026-12-25: The farm map shows public photos of the land around the farm instead of a dark edge, and a tree's card gives the canopy height around it.  See [land around the farm and tree heights](docs/rollouts/2026-12-25-farm-surroundings-and-tree-heights.md).
 
 - 2026-12-25 · [Compare Farm Photos](docs/rollouts/2026-12-25-farm-photo-comparison.md) lets you slide between two dates over the same ground.  Close the comparison to return to the original map.

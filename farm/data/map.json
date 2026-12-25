@@ -1,5 +1,5 @@
 {
- "updated": "December 24, 2026",
+ "updated": "December 25, 2026",
  "frame": {
   "note": "x is meters east and y is meters south of the top left corner of the photos; latlon turns them into latitude and longitude",
   "latlon": [
@@ -69,8 +69,8 @@
     "likely": 0,
     "est": [
      230,
-     180,
-     330
+     150,
+     550
     ],
     "est_acre": null,
     "est_dead": null
@@ -91,13 +91,13 @@
     "likely": 1099,
     "est": [
      8000,
-     7400,
-     8700
+     6800,
+     9400
     ],
     "est_acre": [
      135,
-     125,
-     145
+     115,
+     155
     ],
     "est_dead": [
      1300,
@@ -121,13 +121,13 @@
     "likely": 2148,
     "est": [
      19700,
-     18400,
-     21200
+     18100,
+     21800
     ],
     "est_acre": [
      325,
-     305,
-     350
+     300,
+     360
     ],
     "est_dead": [
      1800,
@@ -151,13 +151,13 @@
     "likely": 1052,
     "est": [
      13200,
-     12500,
-     14200
+     11500,
+     15100
     ],
     "est_acre": [
      160,
-     150,
-     175
+     140,
+     185
     ],
     "est_dead": [
      1100,
@@ -181,13 +181,13 @@
     "likely": 195,
     "est": [
      3900,
-     3500,
-     4200
+     3100,
+     4900
     ],
     "est_acre": [
      170,
-     150,
-     180
+     135,
+     210
     ],
     "est_dead": null
    },
@@ -208,7 +208,7 @@
     "est": [
      33,
      20,
-     63
+     370
     ],
     "est_acre": null,
     "est_dead": null
@@ -225,8 +225,8 @@
    "likely": 4494,
    "est": [
     45100,
-    43400,
-    47000
+    41000,
+    50000
    ],
    "est_dead": [
     4300,
@@ -235,18 +235,18 @@
    ],
    "est_stand": [
     41700,
-    40100,
-    43400
+    37900,
+    46200
    ],
    "est_acre": [
     195,
-    190,
-    205
+    180,
+    220
    ],
    "est_land": [
     125,
-    120,
-    130
+    115,
+    135
    ]
   },
   "in_spots": 2329,
@@ -267,7 +267,7 @@
   "trust": [
    "Trees were found by software on the photos.  Nothing was checked on the ground.",
    "The live pine numbers come from AI readers counting 338 random squares without seeing the dots.{{Tract 1: 16 squares|Tract 2: 77 squares|Tract 3: 74 squares|Tract 4: 73 squares|Tract 5: 84 squares|Tract 6: 14 squares}}In Tract 3 the squares were counted on single February 2026 photos, and the pines that died since were taken off.  Tracts 2 and 4 were checked the same way, 30 squares each, and held.  Where a big crown has more than one dot, which one is extra is not known, so none were removed.",
-   "The ranges cover only the luck of which squares were picked.  They leave out differences between readers, up to ~25%, and trees hidden under others.",
+   "For live pines in December 2026, the range covers which sample squares were checked and differences between photo readers.  It is a rough range.  Tract 6, with only 14 squares, is very uncertain.  The range leaves out mistakes all the readers share and pines hidden under taller trees.  The standing dead range and the ranges for other dates cover only which squares were picked, not differences between readers.",
    "Two AI readers marked every dead pine in 72 random squares in Tracts 2 to 4 without seeing the dots.  This is how the dots compare:{{likely ones that are right: 82% (74–89)|dead pines the likely ones find: 80% (71–87)}}Possible ones are right about a third of the time.  Tract 5 had too few to tell."
   ],
   "hw": [
@@ -1315,7 +1315,7 @@
      ]
     ]
    ],
-   "note": "At close zoom, the January 2022 photo shows about 17 cm per pixel inside the tracts.  Farther out, the base photo shows 40 cm per pixel at its finest.  Both views use the same map positions.  The exact flight day is unknown."
+   "note": "At close zoom, the January 2022 photo shows about 17 cm per pixel inside the tracts.  Farther out, the base photo shows 40 cm per pixel at its finest.  Both views use the same map positions.  It includes drone photos taken on January 15 and 16, 2022.  A few patches may be from another day."
   }
  },
  "older_areas": {
@@ -2753,7 +2753,7 @@
     ]
    ],
    "without": "Tracts 1, 5 and 6 were not counted on this date.",
-   "note": "The totals come from 48 random squares, 16 in each tract, read by AI readers and used to correct a computer’s count.  That is a small sample, so read the ranges, not the single numbers.  The computer’s single marks were not good enough to show.  Nothing was checked on the ground."
+   "note": "The totals come from 48 random squares, 16 in each tract, read by AI readers and used to correct a computer’s count.  That is a small sample, so read the ranges, not the single numbers.  The ranges cover only which squares were picked.  The computer’s single marks were not good enough to show.  Nothing was checked on the ground."
   },
   "p2020": {
    "seen": false,
@@ -2775,7 +2775,7 @@
      "89%"
     ]
    ],
-   "note": "Two AI readers who couldn’t see each other’s marks read 40 random squares in Tract 3.  On the 20 kept for the test, the dots found 90% of all their pines and 99% of the ones they were sure of.  About 1 in 4 of their marks were maybes: small tufts in green weeds.  The Tract 4 total comes from 36 squares read by eye.  Nothing was checked on the ground.",
+   "note": "Two AI readers who couldn’t see each other’s marks read 40 random squares in Tract 3.  On the 20 kept for the test, the dots found 90% of all their pines and 99% of the ones they were sure of.  About 1 in 4 of their marks were maybes: small tufts in green weeds.  The Tract 4 total comes from 36 squares read by eye.  The ranges cover only which squares were picked.  Nothing was checked on the ground.",
    "day": "September 5 or 6, 2020",
    "tot": [
     [

@@ -494,7 +494,7 @@ const inView=t=>sx(t.x)<W&&sy(t.y)<Hh&&sx(t.x+t.w)>0&&sy(t.y+t.h)>0;
 const detailVisible=(t,z)=>z>=t.at&&!(t.zoomed&&home!=null)&&inView(t);
 function sharpen(){
  const pieces=imgs[photo];
- if(!pieces||pieces.some(t=>t.main&&(!t.i||!t.i.complete)))return;
+ if(!pieces||pieces.some(t=>t.main&&(!t.i||!t.i.complete)))return detailCue(0);
  const z=s*(window.devicePixelRatio||1);
  let pending=0,spare=0;
  for(const t of pieces){
@@ -503,13 +503,49 @@ function sharpen(){
    if(!t.i.complete)pending++;
   }else if(!t.i.complete||++spare>8)releasePiece(t);
  }
- if(pending>=detailLimit)return;
  // Start near the center, interleaving original and sharper coverage.
  // Otherwise the entire base grid can queue ahead of the point in view.
  const waiting=pieces.filter(t=>t.u&&!t.i&&!t.failed&&detailVisible(t,z));
+ detailCue(pending+waiting.length);
+ if(pending>=detailLimit)return;
  const distance=t=>(sx(t.x+t.w/2)-W/2)**2+(sy(t.y+t.h/2)-Hh/2)**2;
  waiting.sort((a,b)=>distance(a)-distance(b));
  for(const t of waiting.slice(0,detailLimit-pending))loadPhotoPiece(t,t.u,photo);
+}
+// On a slow line close-up pieces can wait half a minute with nothing on the
+// page saying so.  After three seconds a quiet cue names the wait.  It takes no
+// tap, sits below any message, and leaves when the last piece arrives or fails.
+const CUE_MS=3000;
+let cueTimer=0;
+function detailCue(waiting){
+ const cue=$('detailCue');
+ if(!waiting){clearTimeout(cueTimer);cueTimer=0;cue.hidden=true;return}
+ // This runs on every painted frame.  A cue already up is placed again by refreshTractBadges, when something around it changes.
+ if(!cueTimer&&cue.hidden)cueTimer=setTimeout(()=>{cueTimer=0;placeCue()},CUE_MS);
+}
+function placeCue(){
+ const cue=$('detailCue'),msg=$('msg'),tl=$('tl');
+ const under=tl.offsetHeight?tl.getBoundingClientRect().bottom-map.getBoundingClientRect().top+6:0;
+ // Places to try, best first: a message's place (below a message that is up),
+ // then under the date box, then at the foot of the map.
+ for(const place of [
+  {top:'',bottom:'',left:'',right:'',transform:'',marginTop:msg.style.display==='block'?msg.offsetHeight+6+'px':''},
+  {top:under?under+'px':'',bottom:'auto',left:'50%',right:'auto',transform:'translateX(-50%)',marginTop:''},
+  {top:'auto',bottom:'calc(var(--ib) + 6px)',left:'50%',right:'auto',transform:'translateX(-50%)',marginTop:''}
+ ]){
+  Object.assign(cue.style,place);
+  cue.hidden=false;
+  // The ruler or a drawer has the map: the page's own rules decide.
+  if(!cue.offsetWidth)return;
+  const r=cue.getBoundingClientRect();
+  // With no clear place the cue stays out of the way instead of covering something.
+  const covered=['card','ph','phn','photoState','gpsFull','zc','tl','msg','ml','full','sc','tp'].some(id=>{
+   const e=$(id),b=e.getBoundingClientRect();
+   return e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility==='visible'&&r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top
+  });
+  if(!covered)return;
+ }
+ cue.hidden=true;
 }
 // Both map and comparison use the same extent, overview and detail definitions.
 function photoPieces(id,start){
@@ -660,6 +696,7 @@ function badgeObstructions(){
  },0);
 }
 function refreshTractBadges(){
+ if(!$('detailCue').hidden)placeCue();
  badgeControls=null;
  // Rebuild the cached map only when a transient panel changes which badges are visible.
  if(compactTractBadges()&&badgeObstructions()!==concealedTractBadges)draw()
@@ -1700,18 +1737,18 @@ const hwNote=id=>+YEARS[id].name.slice(-4)>=2015&&AREAS[id].c.includes(2)?'<p><b
 // Keep the scope of each estimate next to its range, even on a narrow phone.
 const expandedSummary=new Set();
 function pineOverview(){
- const total=(label,scope,e,kind)=>'<div class="estimate '+kind+'"><strong>'+label+'</strong><span>'+scope+'</span><b>~'+fmt(e[0])+'</b>'+rng(e)+'</div>';
+ const total=(label,scope,e,kind,seen)=>'<div class="estimate '+kind+'"><strong>'+label+'</strong><span>'+scope+'</span><b>~'+fmt(e[0])+'</b>'+(seen?'<span>pines seen from above</span><span class="rg">(roughly <span class="rg">'+fmt(e[1])+'–'+fmt(e[2])+')</span></span>':rng(e))+'</div>';
  const mark=(k,v)=>'<div class="mark">'+swatch(BYK[k])+'<dt>'+BYK[k].name+'</dt><dd>'+fmt(v)+'</dd></div>';
  return '<div class="survey summaryIntro"><div><strong>'+YEARS.dec.name+'</strong><span>'+al.ac.toFixed(1)+' acres</span></div><button type="button" class="summaryJump" id="b-statistics" aria-controls="summary-topics">Statistics</button></div>'
   +'<div class="estimates" role="group" aria-label="Estimated pine counts">'
-  +total('Live Pines','All six tracts',al.est,'live')+total('Standing Dead','Tracts 2 to 4',al.est_dead,'dead')+'</div>'
+  +total('Live Pines','All six tracts',al.est,'live',true)+total('Standing Dead','Tracts 2 to 4',al.est_dead,'dead')+'</div>'
   +'<p class="mut">AI estimates from drone photos.\u00a0 No trees were checked on the ground.</p>'+dateContext()
   +'<h2 class="markTitle">Map Dots <span>All six tracts</span></h2>'
   +'<dl class="marks">'+mark(1,al.live)+mark(0,al.likely)+mark(5,al.dead-al.likely)+'</dl>'
   +'<p class="mut">The '+fmt(al.dead)+' dead pine dots include possible ones.\u00a0 Some may be hardwoods that lost their leaves.\u00a0 Only Tracts 2 to 4 had enough checks to estimate missed dead pines.</p>'
   +'<details class="countNotes" id="summary-counts"'+(expandedSummary.has('summary-counts')?' open':'')+'>'
   +'<summary>Why the Counts Differ</summary><p>'+FEWER+'</p>'
-  +'<p>AI readers counted 338 random squares without seeing the live dots.\u00a0 The live pine ranges reflect which squares were picked.\u00a0 They leave out trees hidden under taller trees and differences between readers of up to ~25%.</p>'
+  +'<p>AI readers counted 338 random squares without seeing the live dots.</p>'
   +'<p>In Tracts 2 to 4, photo checks confirmed 82% (74–89) of likely dead dots and about a third of possible ones.\u00a0 There were too few checks to give rates for Tracts 1, 5 or 6.</p></details>'
 }
 function summaryTopic(id,title,content){
@@ -2078,7 +2115,7 @@ function printMap(){
   const december=yr==='dec'&&!hid;
   $('printScope').textContent=december?'Map Key · All Six Tracts':'';
   $('printEstimates').innerHTML=december?
-   '<h2>Estimated Pines · December 2026</h2><p>Live, all six tracts<br><b>'+est(al.est)+'</b></p>'+
+   '<h2>Estimated Pines · December 2026</h2><p>Live, all six tracts<br><b>~'+fmt(al.est[0])+'</b> pines seen from above <span class="rg">(roughly '+fmt(al.est[1])+'–'+fmt(al.est[2])+')</span></p>'+
    '<p>Standing dead, Tracts 2 to 4<br><b>'+est(al.est_dead)+'</b></p>':'';
  }finally{draw()}
 }

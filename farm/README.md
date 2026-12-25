@@ -37,7 +37,7 @@ At whole-farm scale, the viewer opens the selected overview.  When the overview
 
 ### January 2022 Detail
 
-The January overview and the original 40 cm base tiles stay in place.  The additional WebP layer uses the same map grid, with 168 m tiles and six display pixels per meter.  Its source is an aligned export with 16.9 cm pixels.  The original camera resolution and flight day remain unconfirmed.  At Fit Farm the extra layer makes no request.  Away from Fit Farm, the viewer asks for visible detail at 2.4 device pixels per meter and above.  A transparent edge inside the tract outlines reveals the original layer underneath.
+The January overview and the original 40 cm base tiles stay in place.  The additional WebP layer uses the same map grid, with 168 m tiles and six display pixels per meter.  Its source is an aligned export with 16.9 cm pixels.  It includes photos taken on January 15 and 16, 2022, matched at 28 spots.  A few patches may be from another day.  The original camera resolution differs between them.  At Fit Farm the extra layer makes no request.  Away from Fit Farm, the viewer asks for visible detail at 2.4 device pixels per meter and above.  A transparent edge inside the tract outlines reveals the original layer underneath.
 
 Keep the detail tiles outside this repository.  In a prepared edition, reconcile all 144 grid cells against the 75 WebP files and 69 omitted cells in `sharper_photos.jan.lv`.  Verify that a missing tile leaves the original photo visible and that Retry Photo restores the sharper image.
 

@@ -1,0 +1,121 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Keep the browser tests free of aerials.  A solid-color tile suffices to
+// check date selection, request timing, cancellation and error recovery.
+async function installLayers(page: Page) {
+  const img = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 64;
+    const pen = canvas.getContext("2d")!;
+    pen.fillStyle = "#324832";
+    pen.fillRect(0, 0, 64, 64);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  const fixtures = ["dec", "feb", "jan"].map((id) => ({
+    id, name: id,
+    overview: { src: "photos/base/" + id + ".webp", w: 2016, h: 1880 },
+    tiles: Array.from({ length: 64 }, (_, n) => ({
+      x: (n % 8) * 252, y: Math.floor(n / 8) * 235, w: 252, h: 235,
+      src: "photos/base/" + id + "-" + n + ".jpg",
+    })),
+  }));
+  await page.route("**/farm-data.js", async (route) => {
+    const response = await route.fetch();
+    const body = await response.text() + "\nwindow.FARM_DATA.photos=" +
+      JSON.stringify(fixtures) + ";\nwindow.FARM_DATA.sharp={};";
+    await route.fulfill({ response, body });
+  });
+  const requests: string[] = [];
+  await page.route("**/photos/base/**", async (route) => {
+    requests.push(new URL(route.request().url()).pathname.split("/").pop()!);
+    await route.fulfill({ body: Buffer.from(img, "base64"), contentType: "image/png" });
+  });
+  return requests;
+}
+
+test("a photo warning cannot move a canopy reading under a finger", async ({ page }) => {
+  await installLayers(page);
+  await page.goto("/#canopy=winter-2017");
+  await expect(page.locator("#phn")).toHaveText("The canopy heights are from Winter 2017.");
+  await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
+  await page.evaluate(() => globalThis.eval("goTract(4)"));
+  const camera = () => page.evaluate(async () => {
+    for (let i = 0; i < 6; i++) {
+      await new Promise<void>((done) => requestAnimationFrame(() => done()));
+    }
+    const bounds = document.querySelector("#c")!.getBoundingClientRect();
+    return [bounds.x, bounds.y, bounds.height, bounds.width, ...globalThis.eval("[W,Hh,s,ox,oy]")];
+  });
+  const start = await camera();
+  await page.evaluate(() => globalThis.eval("photoStatus('Some photo detail is missing.')"));
+  await expect(page.locator("#photoState")).toBeVisible();
+  expect(await camera()).toEqual(start);
+  await page.evaluate(() => globalThis.eval("photoStatus()"));
+  await expect(page.locator("#photoState")).toBeHidden();
+  expect(await camera()).toEqual(start);
+});
+
+function photoPicker(page: Page) {
+  return page.locator('#ph select[data-s="photo"]');
+}
+
+test("a whole-farm view needs only the selected overview and releases the previous photo", async ({ page }) => {
+  const files = await installLayers(page);
+  await page.goto("/");
+  const canvas = page.locator("#c");
+  await expect(canvas).toHaveAttribute("aria-busy", "false");
+  expect(files).toEqual(["dec.webp"]);
+  for (const id of ["feb", "jan", "dec"]) {
+    await photoPicker(page).selectOption(id);
+    await expect(canvas).toHaveAttribute("aria-busy", "false");
+    expect(await page.evaluate(() => globalThis.eval("Object.keys(imgs)"))).toEqual([id]);
+  }
+  // A browser can reuse the first overview from its decoded-image cache.
+  expect(files.slice(0, 3)).toEqual(["dec.webp", "feb.webp", "jan.webp"]);
+  expect(files.slice(3).every((file) => file === "dec.webp")).toBe(true);
+  expect(await page.evaluate(() => globalThis.eval("imgs.dec[0].i.naturalWidth"))).toBe(64);
+  const beforeZoom = files.length;
+  await page.evaluate(() => globalThis.eval("zoom(14)"));
+  await expect.poll(() => files.some((f) => f.endsWith(".jpg"))).toBe(true);
+  expect(files.slice(beforeZoom).every((f) => f.startsWith("dec-"))).toBe(true);
+  expect(files.length - beforeZoom).toBeLessThan(64);
+  await photoPicker(page).selectOption("feb");
+  await expect(canvas).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator("#photoState")).toBeHidden();
+});
+
+test("a failed overview never substitutes another date and can be retried", async ({ page }) => {
+  const files = await installLayers(page);
+  await page.route("**/photos/base/feb.webp", (route) => route.abort(), { times: 1 });
+  await page.goto("/");
+  await photoPicker(page).selectOption("feb");
+  const status = page.locator("#photoState");
+  await expect(status).toContainText("Photo unavailable.");
+  await expect(photoPicker(page)).toHaveValue("feb");
+  expect(await page.evaluate(() => globalThis.eval("Object.keys(imgs)"))).toEqual(["feb"]);
+  await status.getByRole("button", { name: "Retry" }).click();
+  await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
+  await expect(status).toBeHidden();
+  expect(files).toEqual(["dec.webp", "feb.webp"]);
+});
+
+test("a late failed request cannot replace the next photo or its status", async ({ page }) => {
+  await installLayers(page);
+  let unblock!: () => void;
+  const gate = new Promise<void>((done) => { unblock = done; });
+  await page.route("**/photos/base/feb.webp", async (route) => {
+    await gate;
+    await route.abort();
+  });
+  await page.goto("/");
+  const requested = page.waitForRequest("**/photos/base/feb.webp");
+  await photoPicker(page).selectOption("feb");
+  await requested;
+  await expect(page.locator("#c")).toHaveAttribute("aria-busy", "true");
+  await photoPicker(page).selectOption("jan");
+  unblock();
+  await expect(page.locator("#c")).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator("#photoState")).toBeHidden();
+  await expect(photoPicker(page)).toHaveValue("jan");
+  expect(await page.evaluate(() => globalThis.eval("Object.keys(imgs)"))).toEqual(["jan"]);
+});

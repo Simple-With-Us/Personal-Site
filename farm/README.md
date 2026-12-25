@@ -10,6 +10,7 @@ This repository is public.  It holds the page code and the map data the page al
 | `farm.js` | The map, layers, panels and tools |
 | `data/` | The map data.  See [its notes](data/README.md) |
 | `pack.py` | Turns `data/` into the one file the page loads |
+| `prepare_photos.py` | Makes small overviews and separate original photo tiles outside this repository |
 | `tools/` | The command-line tools. See [their notes](tools/README.md) |
 
 ## Data
@@ -25,6 +26,14 @@ A photo that covers only part of the map has `b`, its box in meters, and `lv`, i
 Two dates have a sharper photo laid over the first one: December 2026 and September 2020.  They are in `sharper_photos` in `data/map.json`, with the same `b` and `lv`, and `dir`, their folder in `photos/`.  Their pieces fade out over 20 feet at the edge.  Close in they cover the first photo, which still shows where they have none.  To go back to the first photo, take the date out of `sharper_photos`.
 
 `.gitignore` in this folder keeps out everything else.
+
+### On-Demand Base Photos
+
+To prepare December 2026, February 2026 and January 2022, run `python3 prepare_photos.py PHOTOS.json NEW_FOLDER` with Pillow and WebP support.  Use the existing three-date input with inline JPEG tiles and a fresh output directory outside this repository.  The tool checks the tile grid and writes a 1,600-pixel-wide overview per date.  It preserves each original JPEG and names the files by content so identical pieces can be reused.
+
+Run `python3 pack.py OUT_FOLDER NEW_FOLDER/photos.json` and include `NEW_FOLDER/photos/base/` at `photos/base/` beside the other photos in the same edition.  Keep all private inputs and built assets outside the repository.  Verify that every referenced image is present before switching editions.  The original inline photo format and the photo-free build both still work.
+
+At whole-farm scale, the viewer opens the selected overview.  At closer scales it fetches the pieces in view, with up to six detail requests at a time.  Changing dates clears the previous scene.  A failed request leaves the selected date in place with a **Retry** button.  To exercise the preparer without real aerials, run `python3 -IB tests/farm_prepare_photos.py` from the repository root.
 
 ## Topography
 

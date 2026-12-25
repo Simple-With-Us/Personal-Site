@@ -587,6 +587,9 @@ function refresh(refit=false){const was=yr;yr=ov||photo;svClear();if(svOn)svLoad
  const alone=OLD[photo]&&OLD[photo].b&&onlyT(photo),nt=HDT[yr]?(canLive()?'The canopy heights are from '+HDT[yr].w+'.':canOn?(canAt(yr)===1?'':'The canopy heights for '+HDT[yr].w+' could not be loaded.'):hid&&hid.has('can')?'':'The canopy height layer is off.  Turn it on under Layers.'):!OV.some(o=>!['topo','water','lines'].includes(o.g)&&live(o))?(hid||HAS(yr)?'':'No overlay for this date.'):svOn&&!isDec()&&BYO.surv.has()?'The dots are pines seen in '+SV2.from+', marked by what was at each spot in '+svWhen()+'.':yr==='dec'?(photo==='dec'?'':'The dots are from December 2026.'):RD[yr]?(yr==='jan'&&dotAny()?'Larger marks are December 2026’s dead pines, as they read in January 2022.  Yellow and violet dots are trees seen then.':'These are December 2026 trees, colored by how they read in '+RD[yr].when+'.  It is not a count from that date.'):AREAS[yr]?(photo===yr?'':'The '+[areasOn&&'areas',dotAny()&&'dots',carLive()&&'rings'].filter(Boolean).join(', ').replace(/, (?=[^,]*$)/,' and ')+' are from '+YEARS[yr].name+'.').replace('The  are','The overlay is'):onlyT(yr)?(photo===yr?'':'The dots are from '+YEARS[yr].name+' and cover Tract 3 only.'):onlyTot(yr)&&carBoth()?(photo===yr?'':'The rings are pines seen before and after '+YEARS[yr].name+'.'):'No overlay for this date.';
  $('phn').textContent=nt+(alone?(nt?'\u00a0 ':'')+'This photo covers Tract 3 only.':'');
  sumPane();layPane();tractPane();legend();syncDates();
+ // The date note can change the map height as soon as a layer loads.
+ // Update the canvas in the same frame so a later resize cannot shift a tap.
+ if(W&&map.clientHeight!==Hh&&!matchMedia('print').matches&&!map.classList.contains('printing'))size();
  // A layer switch must not move the map between before/after views.
  if(home!=null&&!meas&&(refit||was!==yr))fit(ALLB,home);else draw()}
 $('ph').innerHTML=dates();bindDates($('ph'));

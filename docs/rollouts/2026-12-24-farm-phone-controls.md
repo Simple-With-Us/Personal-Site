@@ -8,7 +8,7 @@ The ruler gets its own space for Undo and Done, including when a location messag
 
 The December summary places the two estimates and their ranges beside their coverage.  The live figure covers all six tracts.  The standing dead figure covers Tracts 2 to 4.  A separate list shows the three map symbols and dot counts, including the possible marks hidden at first.  “Why the Counts Differ” explains missed and doubled crowns and the limits of the sample.
 
-When space is tight the date label moves above the selected value.  The ruler takes that corner while measuring.  Returning to the map from the reading panel respects the device’s reduced motion setting.  Whole-farm views protect labels from the map key and date note.  A manually panned or zoomed view keeps its center on a date change.
+When space is tight the date label moves above the selected value.  The ruler takes that corner while measuring.  Returning to the map from the reading panel respects the device’s reduced motion setting.  Whole-farm views protect labels from the map key and date note.  When a height note arrives after zooming, the same ground stays under your finger even if the note makes the map taller.
 
 Use the arrow keys to change tabs or pan the focused map, Enter to inspect the center, and Escape to dismiss details.  The focused row or map regains focus after closing a card.  A printout keeps the north arrow and distance bar in the same picture as the map, with the photo date and key beside it.  It omits the current location marker.
 

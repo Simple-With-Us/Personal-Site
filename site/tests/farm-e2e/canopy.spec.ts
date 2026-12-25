@@ -168,6 +168,32 @@ test("the map paints the picture's ranges in the key's colors, inside the tracts
   expect(faults).toEqual([]);
 });
 
+test("a height note arriving after zoom keeps the same ground under a finger", async ({ page }) => {
+  const faults = faultsOf(page);
+  let release!: () => void;
+  const gate = new Promise<void>((done) => { release = done; });
+  await page.route("**/heights/winter-2017.png", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const request = page.waitForRequest("**/heights/winter-2017.png");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await pickDate(page, "winter-2017");
+  await request;
+  const snapshot = () => page.evaluate(async () => {
+    const g = (name: string) => (0, eval)(name);
+    for (let i = 0; i < 5; i++) await new Promise<void>((done) => requestAnimationFrame(() => done()));
+    return [g("ox"), g("oy"), g("s")];
+  });
+  await page.evaluate(() => (0, eval)("goTract(4)"));
+  const before = await snapshot();
+  release();
+  await heightsReady(page);
+  await expect(page.locator("#phn")).toHaveText("The canopy heights are from Winter 2017.");
+  expect(await snapshot()).toEqual(before);
+  expect(faults).toEqual([]);
+});
+
 test("a tap on the map gives the range at that spot", async ({ page }) => {
   const faults = faultsOf(page);
   await page.goto("/#canopy=winter-2017");

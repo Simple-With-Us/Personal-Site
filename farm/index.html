@@ -417,6 +417,28 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
   #ph .po svg{width:17px;height:17px;flex:none}
  }
 }
+/* A short, narrow window needs a single row of dates and a column of map tools. */
+@media(max-height:500px) and (max-width:472px){
+ #zc{grid-auto-flow:row}
+ #tl>#photoState{padding:0;background:#fff3dc}
+ #tl>#photoState #photoMessage{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #tl>#photoState #retryPhoto{font-size:13px;color:#764000}
+ #tl>#photoState #retryPhoto::after{content:" Photo"}
+ #tl{width:272px;max-width:calc(100% - var(--il) - var(--ir) - 56px)}
+ body:not(.full) #map{height:min(calc(100svh - 24px),max(320px,64svh))}
+ body:not(.full) #map:has(#phn:not(:empty)){min-height:min(calc(100svh - 24px),calc(var(--date-height,142px) + 215px))}
+ #ph label.dateChoice{padding:0 6px}
+ #ph .dateValue{font-size:12px}
+ #ph .dateCaption{font-size:10px}
+ #map.measuring #msg{max-width:calc(100% - var(--il) - var(--ir) - 54px)}
+}
+@media(max-height:500px) and (max-width:700px){
+ #map:not(.measuring) #msg{left:var(--il);right:auto;top:calc(var(--it) + var(--ph,48px) + 8px);max-width:var(--pw);overflow-wrap:anywhere}
+}
+@media(max-height:359px) and (max-width:472px){
+ #tl:has(>#photoState:not([hidden])){--retry-space:52px}
+ #phn:not(:empty){width:clamp(110px,calc(100vw - 214px),205px);font-size:12px;line-height:1.2;padding:3px 6px;max-height:calc(100svh - var(--it) - var(--ib) - 122px - var(--retry-space,0px));overflow:auto;pointer-events:auto}
+}
 #paper,#printHeading,#printScope{display:none}
 @page{size:landscape;margin:0.3in}
 @media print{

@@ -84,6 +84,53 @@ test("long date notes leave room for every tract and the scale", async ({ page }
   }
 });
 
+test("tiny map fits the six tracts and keeps a way to reach the reading panel", async ({ page }, testInfo) => {
+  const size = {
+    "phone-320": { width: 320, height: 256 },
+    "phone-390": { width: 375, height: 320 },
+    desktop: { width: 427, height: 240 },
+  }[testInfo.project.name];
+  if (!size) throw new Error("Missing viewport for this project");
+  await page.setViewportSize(size);
+  await page.goto("/");
+  for (const full of [false, true]) {
+    if (full) await page.locator("#full").click();
+    await expect(page.locator("#full")).toHaveAttribute("aria-pressed", String(full));
+    for (const date of ["dec", "jan", "feb", "p2019"]) {
+      await page.locator('#ph select[data-s="photo"]').selectOption(date);
+      await page.locator("#zf").click();
+      await expectClearTractCenters(page);
+      const issues = await page.evaluate(() => {
+        const errors: string[] = [];
+        const side = document.querySelector("#side")!;
+        if (!document.body.classList.contains("full") && side.getBoundingClientRect().top > innerHeight - 20)
+          errors.push("No space to swipe up");
+        const controls = [...document.querySelectorAll("#zc,#full,#ml,#sc,#ph,#phn,#photoState")];
+        for (const [i, control] of controls.entries()) {
+          const a = control.getBoundingClientRect();
+          if (!a.width || !a.height) continue;
+          for (const next of controls.slice(i + 1)) {
+            const b = next.getBoundingClientRect();
+            if (b.width && b.height && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
+              errors.push(control.id + " overlaps " + next.id);
+          }
+        }
+        // The circular badges need 17.5 CSS pixels, including the stroke.
+        const { s, badgeScale, tracts } = globalThis.eval("({s,badgeScale,tracts:D.tracts})");
+        for (const [i, a] of tracts.entries()) {
+          for (const b of tracts.slice(i + 1)) {
+            const dx = Math.abs(a.x - b.x) * s, dy = Math.abs(a.y - b.y) * s;
+            if (s < badgeScale ? Math.hypot(dx, dy) < 17.5 : dx < 56 && dy < 19)
+              errors.push(a.n + " overlaps " + b.n);
+          }
+        }
+        return errors;
+      });
+      expect(issues, date).toEqual([]);
+    }
+  }
+});
+
 function visibleLayers(page: Page) {
   return page.evaluate(
     () => globalThis.eval("OV.filter(live).map((layer) => layer.k)") as string[],

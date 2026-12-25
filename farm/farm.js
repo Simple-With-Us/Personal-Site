@@ -532,6 +532,20 @@ const sx=x=>x*s+ox,sy=y=>y*s+oy;
 function eachOf(k,fn){const x0=Math.max(0,Math.floor(-ox/s/GS)),x1=Math.min(GW-1,Math.floor((W-ox)/s/GS)),y0=Math.max(0,Math.floor(-oy/s/GS)),y1=Math.min(GH-1,Math.floor((Hh-oy)/s/GS)),gr=grid[k];
  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){const a=gr[cy*GW+cx];if(a)for(let j=0;j<a.length;j++)fn(a[j])}}
 function ring(r){g.beginPath();r.forEach((v,i)=>g[i?'lineTo':'moveTo'](sx(v[0]),sy(v[1])));g.closePath()}
+// The full labels need 56 × 19 CSS pixels including their outline.
+// At closer spacing, use numbered tract badges distinct from plain cluster numbers.
+const badgeScale=D.tracts.reduce((limit,a,i)=>D.tracts.slice(i+1).reduce((z,b)=>
+ Math.max(z,Math.min(56/Math.abs(a.x-b.x),19/Math.abs(a.y-b.y))),limit),0);
+function tractLabels(){
+ if(s>=badgeScale){for(const p of D.tracts)label(p.n,sx(p.x)-24,sy(p.y),CLUSTER_FONT);return}
+ g.save();g.font='700 12px "Segoe UI",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=1.5;
+ for(const p of D.tracts){
+  const x=sx(p.x),y=sy(p.y);
+  g.beginPath();g.arc(x,y,8,0,Math.PI*2);g.fillStyle='#153c31';g.fill();
+  g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.fillText(p.n.replace(/^Tract /,''),x,y+.5)
+ }
+ g.restore()
+}
 function label(txt,x,y,f){g.font=f;g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#000c';g.strokeText(txt,x,y);g.fillStyle='#fff';g.fillText(txt,x,y)}
 
 // Only marker updates can reuse the previous opaque map. Keep the original
@@ -634,7 +648,7 @@ function paint(keepMarkers=false){
   g.font=CLUSTER_FONT;const used=(lineOn.names?D.tracts:[]).map(p=>[sx(p.x)-26,sy(p.y)-14,sx(p.x)+30,sy(p.y)+5]);
   for(const i of L.reverse().sort((a,b)=>(b===selSpot)-(a===selSpot)||a-b)){const p=D.spots[i],w=clusterHalfWidth(p.n),x=sx(p.x),y=sy(p.y),b=[x-w,y-10,x+w,y+10,i];
    if(b[2]<0||b[0]>W||b[3]<0||b[1]>Hh||i!==selSpot&&used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))continue;used.push(b);CLB.push(b);label(String(p.n),x-w+4,y+5,CLUSTER_FONT)}});
- if(lineOn.names)layer('names',()=>{for(const p of D.tracts)label(p.n,sx(p.x)-24,sy(p.y),'700 14px "Segoe UI",sans-serif')});
+ if(lineOn.names)layer('names',tractLabels);
  // A moving camera should never copy pixels on each pan. Capture a patch
  // only for a marker repaint, or record that the map has no markers to erase.
  if(keepMarkers===true||(sel<0&&!gps&&!meas?.length))captureMarkerBackground(q);
@@ -650,7 +664,17 @@ const compactView=matchMedia('(max-width:780px),(max-height:500px)');
 const phone=()=>compactView.matches;
 function size(){W=map.clientWidth;Hh=map.clientHeight;map.classList.toggle('room',W>=1000);map.classList.toggle('slim',W<720);if(photo)boxFit();const q=window.devicePixelRatio||1;cv.width=Math.round(W*q);cv.height=Math.round(Hh*q);draw()}
 // the edges of the map that are covered: l and u by the date box, r and b by the open panel on a phone.  home is the margin while the whole farm is in view, and null once it is moved
-let home=null;function ins(){const p=phone(),t=$('tp'),o=p&&t.classList.contains('on')&&t.getBoundingClientRect(),m=map.getBoundingClientRect();return{l:p?(side()?boxW()+16:0):90,u:p?(side()?0:$('tl').offsetHeight+14):90,r:o&&side()?Math.max(0,m.right-o.left):0,b:o&&!side()?Math.max(0,m.bottom-o.top):0}}
+let home=null;
+function ins(){
+ const p=phone(),t=$('tp'),o=p&&t.classList.contains('on')&&t.getBoundingClientRect(),m=map.getBoundingClientRect();
+ const compact=side()&&$('zc').offsetHeight>$('zc').offsetWidth;
+ if(compact&&!o){
+  const toolbar=$('zc').getBoundingClientRect(),dates=$('ph').getBoundingClientRect();
+  const note=$('phn').getBoundingClientRect(),narrow=note.width&&matchMedia('(max-height:359px)').matches;
+  return {l:narrow?note.right-m.left:0,u:narrow?dates.bottom-m.top:$('tl').getBoundingClientRect().bottom-m.top,r:m.right-toolbar.left,b:m.bottom-$('full').getBoundingClientRect().top}
+ }
+ return {l:p?(side()?boxW()+16:0):90,u:p?(side()?0:$('tl').offsetHeight+14):90,r:o&&side()?Math.max(0,m.right-o.left):0,b:o&&!side()?Math.max(0,m.bottom-o.top):0}
+}
 // Try the centered position first.  Shift before shrinking the farm and check
 // the whole label, including its halo, against the visible map controls.
 const slots=[.5,.3,.7,.15,.85,0,1];
@@ -670,15 +694,15 @@ function clearLabels(b,m,L,U,Q,B){
    const x=L+edge+w*fx-b[0]*z,y=U+m+h*fy-b[1]*z;
    const clear=D.tracts.every(t=>{
     const X=mapBox.left+t.x*z+x,Y=mapBox.top+t.y*z+y;
-    return X>=mapBox.left+28&&X<=mapBox.right-31&&Y>=mapBox.top+16&&Y<=mapBox.bottom-7&&controls.every(r=>!coversLabel(r,X,Y));
+    return X>=mapBox.left+28&&X<=mapBox.right-31&&Y>=mapBox.top+16&&Y<=mapBox.bottom-10&&controls.every(r=>!coversLabel(r,X,Y));
    });
    if(clear){s=z;ox=x;oy=y;return true}
   }
  }
 }
-function fit(b,m){m=m==null?40:m;home=b===ALLB?m:null;const{l:L,u:U,r:Q,b:B}=ins();s=Math.max(.05,Math.min(30,(W-L-Q-m*2)/(b[2]-b[0]),(Hh-U-B-m*2)/(b[3]-b[1])));ox=L+(W-L-Q)/2-(b[0]+b[2])/2*s;oy=U+(Hh-U-B)/2-(b[1]+b[3])/2*s;if(b===ALLB&&!clearLabels(b,m,L,U,Q,B)&&side()&&boxH()<=48){
- // With the short date bar, the imagery can extend underneath it if all labels stay clear.
- clearLabels(b,m,0,U,Q,B)
+function fit(b,m){m=m==null?40:m;home=b===ALLB?m:null;const{l:L,u:U,r:Q,b:B}=ins();s=Math.max(.05,Math.min(30,(W-L-Q-m*2)/(b[2]-b[0]),(Hh-U-B-m*2)/(b[3]-b[1])));ox=L+(W-L-Q)/2-(b[0]+b[2])/2*s;oy=U+(Hh-U-B)/2-(b[1]+b[3])/2*s;if(b===ALLB&&!clearLabels(b,m,L,U,Q,B)&&(L||U)){
+ // Allow imagery under the date bar only if the labels still clear every control.
+ clearLabels(b,m,0,0,Q,B)
 }tip.style.display='none';draw()}
 function zoom(f,x,y){home=null;x=x==null?W/2:x;y=y==null?Hh/2:y;const z=Math.max(.05,Math.min(24,s*f));ox=x-(x-ox)*z/s;oy=y-(y-oy)*z/s;s=z;tip.style.display='none';draw()}
 const bb=r=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const v of r){if(v[0]<a)a=v[0];if(v[1]<b)b=v[1];if(v[0]>c)c=v[0];if(v[1]>d)d=v[1]}return[a,b,c,d]};
@@ -1112,7 +1136,7 @@ function setPhoto(id){
 }
 function refresh(refit=false){const was=yr;yr=ov||photo;svClear();if(svOn)svLoad();if(AREAS[yr]&&areasOn)oldLoad(yr);dotLoad(yr);carLoad(yr);if(was!==yr)canAgain();if(canOn)canLoad(yr);
  if(was!==yr){sel=-1;selDot=null;clearSpot();hwSel=null;canSel=null;wSel=null;card.style.display='none';cardPoint=null;cardCamera=null;positionPhotoAlert();tip.style.display='none'}
- const alone=OLD[photo]&&OLD[photo].b&&onlyT(photo),nt=HDT[yr]?(canLive()?'The canopy heights are from '+HDT[yr].w+'.':canOn?(canAt(yr)===1?'':'The canopy heights for '+HDT[yr].w+' could not be loaded.'):hid&&hid.has('can')?'':'The canopy height layer is off.  Turn it on under Layers.'):!OV.some(o=>!['topo','water','lines'].includes(o.g)&&live(o))?(hid||HAS(yr)?'':'No overlay for this date.'):svOn&&!isDec()&&BYO.surv.has()?'The dots are pines seen in '+SV2.from+', marked by what was at each spot in '+svWhen()+'.':yr==='dec'?(photo==='dec'?'':'The dots are from December 2026.'):RD[yr]?(yr==='jan'&&dotAny()?'Larger marks are December 2026’s dead pines, as they read in January 2022.  Yellow and violet dots are trees seen then.':'These are December 2026 trees, colored by how they read in '+RD[yr].when+'.  It is not a count from that date.'):AREAS[yr]?(photo===yr?'':'The '+[areasOn&&'areas',dotAny()&&'dots',carLive()&&'rings'].filter(Boolean).join(', ').replace(/, (?=[^,]*$)/,' and ')+' are from '+YEARS[yr].name+'.').replace('The  are','The overlay is'):onlyT(yr)?(photo===yr?'':'The dots are from '+YEARS[yr].name+' and cover Tract 3 only.'):onlyTot(yr)&&carBoth()?(photo===yr?'':'The rings are pines seen before and after '+YEARS[yr].name+'.'):'No overlay for this date.';
+ const alone=OLD[photo]&&OLD[photo].b&&onlyT(photo),nt=HDT[yr]?(canLive()?'The canopy heights are from '+HDT[yr].w+'.':canOn?(canAt(yr)===1?'':'The canopy heights for '+HDT[yr].w+' could not be loaded.'):hid&&hid.has('can')?'':'The canopy height layer is off.  Turn it on under Layers.'):!OV.some(o=>!['topo','water','lines'].includes(o.g)&&live(o))?(hid||HAS(yr)?'':'No overlay for this date.'):svOn&&!isDec()&&BYO.surv.has()?'The dots are pines seen in '+SV2.from+', marked by what was at each spot in '+svWhen()+'.':yr==='dec'?(photo==='dec'?'':'The dots are from December 2026.'):RD[yr]?(yr==='jan'&&dotAny()?'Large marks track December 2026 dead pines.\u00A0 Yellow and violet show 2022 trees.':'Colors show December 2026 trees as seen in '+RD[yr].when+'.\u00A0 Not a count for that date.'):AREAS[yr]?(photo===yr?'':'The '+[areasOn&&'areas',dotAny()&&'dots',carLive()&&'rings'].filter(Boolean).join(', ').replace(/, (?=[^,]*$)/,' and ')+' are from '+YEARS[yr].name+'.').replace('The  are','The overlay is'):onlyT(yr)?(photo===yr?'':'The dots are from '+YEARS[yr].name+' and cover Tract 3 only.'):onlyTot(yr)&&carBoth()?(photo===yr?'':'The rings are pines seen before and after '+YEARS[yr].name+'.'):'No overlay for this date.';
  $('phn').textContent=nt+(alone?(nt?'\u00a0 ':'')+'This photo covers Tract 3 only.':'');
  sumPane();layPane();tractPane();legend();syncDates();
  // The date note can change the map height as soon as a layer loads.
@@ -1540,7 +1564,7 @@ $('p-help').innerHTML='<h1>How to Use This Map</h1>'
  +(HDS.length?'<p><b>Canopy height</b>, under Layers, draws tree heights in ranges over any photo.  Its dates are in the overlay list, with no photo of their own: '+HDS.map(h=>h.w).join(' and ')+'.  Tap the map for the range at a spot.  The heights come from laser or from photos, and nothing was checked on the ground.</p>':'')
  +'<p><b>Pine survival</b>, under Layers, follows pines in Tracts 2, 3 and 4 from an older photo to December 2026.  Tract 3 can start in January 2022 or December 2019.  With the overlay on January 2022 or Early 2024, it shows the December 2019 pines on that date.</p>'
  +'<p><b>The layers button</b>, below the ruler, lists every overlay: trees, areas, topo, water, and lines and labels.  Each one that is on has a fade slider, from solid at the left to see-through at the right.  Tap the value beside a slider, or double-tap the slider, to put it back.  Contour lines also have a row of colors.  Your slider and color settings are kept on this device only.</p>'
- +'<p><b>Drag the map</b> to move.  Scroll, pinch, or use + and &minus; to zoom.  On a phone, open Map Layers and Zoom for Zoom In and Zoom Out.  Close in, each circle sits on one crown.</p>'
+ +'<p><b>Drag the map</b> to move.  Scroll, pinch, or use + and &minus; to zoom.  On a phone, open Map Layers and Zoom for Zoom In and Zoom Out.  When tract names would overlap, green circles show the tract numbers.\u00A0 Zoom in to see the names and individual crowns.</p>'
  +'<p><b>Tap a tree</b> for its type and position.  The position can be copied or opened in Google Maps to walk to it.</p>'
  +'<p><b>Share Map View</b> beside the title copies a link to the current photo, visible layers and map area.\u00a0 Use Back and Forward to revisit a date, layer, tract or cluster.\u00a0 Measurements, device location, fade sliders and contour colors stay on this device.</p>'
  +'<p><b>My Location</b> uses your device’s location while the map is open.\u00a0 The blue dot marks the reported position.\u00a0 The circle shows the estimated accuracy, which can vary under trees.\u00a0 A gray dot is the last position, over 15 seconds old.\u00a0 It disappears at 30 seconds.\u00a0 Tap the target again to stop.\u00a0 The page does not save or share your location.  <b>The ruler</b> measures a distance in feet, or an area in acres once you tap three or more points.</p>'

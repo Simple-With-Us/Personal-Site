@@ -1,16 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
-test("the compact date bar keeps every native option legible and tappable", async ({page}) => {
-  await page.goto("/");
-  const bar = page.locator("#ph");
-  const photo = bar.getByRole("combobox", { name: "photo date", exact: true });
-  const overlay = bar.getByRole("combobox", { name: "overlay date", exact: true });
-  const choices = await page.evaluate(() => globalThis.eval(
-    "({photos:D.order,overlays:['',...D.order.filter(HAS),...HDS.map(h=>h.id)]})"));
-  const values = (items:Element[]) => items.map(el => (el as HTMLOptionElement).value);
-  expect(await photo.locator("option").evaluateAll(values)).toEqual(choices.photos);
-  expect(await overlay.locator("option").evaluateAll(values)).toEqual(choices.overlays);
-  await expect(bar.locator(".dateValue")).toHaveText(["Dec 2026", "Same Date"]);
+async function checkDateFaces(bar: Locator) {
   const problems = await bar.evaluate(el => {
     const errors: string[] = [];
     const sync = globalThis.eval("syncDateFace") as (field:HTMLSelectElement) => void;
@@ -33,12 +23,31 @@ test("the compact date bar keeps every native option legible and tappable", asyn
     return errors;
   });
   expect(problems).toEqual([]);
+}
+
+test("the compact date bar keeps every native option legible and tappable", async ({page}) => {
+  await page.goto("/");
+  const bar = page.locator("#ph");
+  const photo = bar.getByRole("combobox", { name: "photo date", exact: true });
+  const overlay = bar.getByRole("combobox", { name: "overlay date", exact: true });
+  const choices = await page.evaluate(() => globalThis.eval(
+    "({photos:D.order,overlays:['',...D.order.filter(HAS),...HDS.map(h=>h.id)]})"));
+  const values = (items:Element[]) => items.map(el => (el as HTMLOptionElement).value);
+  expect(await photo.locator("option").evaluateAll(values)).toEqual(choices.photos);
+  expect(await overlay.locator("option").evaluateAll(values)).toEqual(choices.overlays);
+  await expect(bar.locator(".dateValue")).toHaveText(["Dec 2026", "Same Date"]);
+  await checkDateFaces(bar);
   await page.locator("#c").focus();
   await page.keyboard.press("Tab");
   await expect(photo).toBeFocused();
   await expect(bar.locator(".dateChoice").first()).toHaveCSS("outline-style","solid");
   await page.keyboard.press("Tab");
   await expect(overlay).toBeFocused();
+  await page.addStyleTag({ content: '#ph * { font-family: "DejaVu Sans", sans-serif }' });
+  for (const width of [320, 375, 473]) {
+    await page.setViewportSize({ width, height: 320 });
+    await checkDateFaces(bar);
+  }
 });
 
 test("photo, pinned overlay, heights and original resolution remain distinct", async ({page}) => {

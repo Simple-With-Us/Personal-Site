@@ -43,6 +43,13 @@ async function pair(page: Page) {
   });
 }
 
+// Where the dividing line is, and where the browser centers the 44 px handle for the same value.
+const divide = (page: Page) => page.locator("#cmpView").evaluate(view => {
+  const bounds = view.getBoundingClientRect(), line = view.querySelector("#cmpLine")!.getBoundingClientRect();
+  const value = view.querySelector<HTMLInputElement>("#cmpSlide")!.valueAsNumber;
+  return { line: line.left + line.width / 2, handle: bounds.left + 22 + (bounds.width - 44) * value / 100, step: (bounds.width - 44) / 100 };
+});
+
 test("comparison aligns the same ground, swaps sides and leaves map choices alone", async ({page}) => {
   const requests = await prepare(page);
   await expect(page.locator("#c")).not.toHaveAttribute("aria-busy","true");
@@ -88,10 +95,56 @@ test("dragging the line away from the handle moves only the divider", async ({pa
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * .78,y,{steps:5});
   await page.mouse.up();
-  await expect(divider).toHaveValue("78");
+  const dragged = await divide(page);
+  expect(Math.abs(dragged.line - (box.x + box.width * .78))).toBeLessThanOrEqual(dragged.step / 2 + 1);
   await expect.poll(() => pair(page)).toEqual([[176,96,50],[176,96,50]]);
   await divider.press("Home");
   await expect.poll(() => pair(page)).toEqual([[41,118,69],[41,118,69]]);
+});
+
+test("the line runs through the middle of its handle and can be dragged back from either end", async ({page}) => {
+  await prepare(page);
+  await page.locator("#comparePhotos").click();
+  const divider = page.locator("#cmpSlide");
+  // Zoomed in, both photos reach the edges.
+  for (let i = 0; i < 4; i++) await page.locator("#cmpIn").click();
+  for (const [width,height] of [[320,568],[390,844],[1375,820]]) {
+    await page.setViewportSize({width,height});
+    const box = await page.locator("#cmpMap").boundingBox();
+    if (!box) throw new Error("Missing photo comparison");
+    for (const end of ["Home","End"]) {
+      await divider.press(end);
+      const at = await divide(page);
+      expect(Math.abs(at.line - at.handle)).toBeLessThanOrEqual(1);
+      // The photos have to meet at the line, not only the line at the handle.
+      await expect.poll(() => page.locator("#cmpMap").evaluate((cv: HTMLCanvasElement, x) => {
+        const q = cv.width / cv.clientWidth, ctx = cv.getContext("2d")!;
+        return [x - 4, x + 4].map(u => Array.from(ctx.getImageData(Math.round(u * q), Math.round(cv.height / 2), 1, 1).data.slice(0, 3)));
+      }, at.line - box.x)).toEqual([[176,96,50],[41,118,69]]);
+      const y = box.y + box.height * .25;
+      await page.mouse.move(at.line, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2, y, {steps:5});
+      await page.mouse.up();
+      const back = await divide(page);
+      expect(Math.abs(back.line - (box.x + box.width / 2))).toBeLessThanOrEqual(back.step / 2 + 1);
+    }
+  }
+});
+
+test("Escape closes the comparison while the map key is open", async ({page}) => {
+  await prepare(page);
+  await page.setViewportSize({width:390,height:844});
+  await page.locator("#mk").click();
+  const open = page.locator("#comparePhotos");
+  // The keyboard leaves the key open.  A tap would have folded it.
+  await open.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#compare")).toBeVisible();
+  await expect(page.locator("#mk")).toHaveAttribute("aria-expanded","true");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#compare")).toBeHidden();
+  await expect(open).toBeFocused();
 });
 
 test("Back dismisses a comparison and restores the earlier photo", async ({page}) => {

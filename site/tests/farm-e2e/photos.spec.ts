@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Keep the browser tests free of aerials.  A solid-color tile suffices to
 // check date selection, request timing, cancellation and error recovery.
-async function installLayers(page: Page) {
+async function installLayers(page: Page, januaryDetail = false) {
   const img = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 64;
@@ -22,7 +22,7 @@ async function installLayers(page: Page) {
   await page.route("**/farm-data.js", async (route) => {
     const response = await route.fetch();
     const body = await response.text() + "\nwindow.FARM_DATA.photos=" +
-      JSON.stringify(fixtures) + ";\nwindow.FARM_DATA.sharp={};";
+      JSON.stringify(fixtures) + (januaryDetail ? ";\nwindow.FARM_DATA.sharp={jan:window.FARM_DATA.sharp.jan};" : ";\nwindow.FARM_DATA.sharp={};");
     await route.fulfill({ response, body });
   });
   const requests: string[] = [];
@@ -48,11 +48,57 @@ test("a photo warning cannot move a canopy reading under a finger", async ({ pag
   });
   const start = await camera();
   await page.evaluate(() => globalThis.eval("photoStatus('Some photo detail is missing.')"));
+  await expect(page.locator("#photoIssue")).toHaveText("Detail missing");
+  await expect(page.locator("#retryPhoto")).toHaveAccessibleName("Retry Photo");
   await expect(page.locator("#photoState")).toBeVisible();
   expect(await camera()).toEqual(start);
   await page.evaluate(() => globalThis.eval("photoStatus()"));
   await expect(page.locator("#photoState")).toBeHidden();
   expect(await camera()).toEqual(start);
+});
+
+test("a portrait tree card keeps each photo failure visible and reachable", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await installLayers(page);
+  await page.route("**/photos/base/dec.webp", route => route.abort(), { times: 1 });
+  await page.route("**/photos/base/dec-*.jpg", route => route.abort(), { times: 1 });
+  await page.goto("/");
+  await expect(page.locator("#photoMessage")).toHaveText("Photo unavailable.");
+  const point = await page.evaluate(() => globalThis.eval(`(() => {
+    const tree = K.findIndex((kind, i) => vis(kind) && T[i] === 2);
+    const x = Math.round(W * .53), y = Math.round(Hh * .72);
+    clus = false; hwOn = false; home = null; s = 2;
+    ox = x - X[tree] / 10 * s; oy = y - Y[tree] / 10 * s;
+    draw();
+    return { x, y };
+  })()`));
+  await page.locator("#c").click({ position: point });
+  await expect(page.locator("#card")).toBeFocused();
+  const camera = () => page.evaluate(() => globalThis.eval("[ox,oy,s,sel]"));
+  const start = await camera();
+  const retry = page.locator("#ph #retryPhoto");
+  const cause = page.locator("#ph #photoIssue");
+  for (const [label, full] of [
+    ["Photo failed", "Photo unavailable."],
+    ["Detail missing", "Some photo detail is missing."],
+  ]) {
+    await expect(cause).toHaveText(label);
+    await expect(cause).toBeVisible();
+    await expect(retry).toHaveAccessibleName("Retry Photo");
+    await expect(retry).toHaveAccessibleDescription(full);
+    expect(await cause.evaluate(node => {
+      const r = node.getBoundingClientRect();
+      const action = document.getElementById("retryPhoto")!.getBoundingClientRect();
+      const other = document.querySelector("#ph .po")!.getBoundingClientRect();
+      return other.right <= action.left && action.top <= r.top && r.bottom <= action.bottom &&
+        node.scrollWidth <= node.clientWidth &&
+        document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.id === "retryPhoto";
+    })).toBe(true);
+    await retry.click();
+    await expect(page.locator("#card")).toBeFocused();
+    expect(await camera()).toEqual(start);
+  }
+  await expect(page.locator("#photoState")).toBeHidden();
 });
 
 test("a high-density fitted view requests full detail without a manual zoom", async ({ browser }, info) => {
@@ -68,6 +114,76 @@ test("a high-density fitted view requests full detail without a manual zoom", as
   } finally {
     await page.close();
   }
+});
+
+test("a missing photo keeps Retry clear of the key, scale and full screen in landscape", async ({ page }, testInfo) => {
+  const size = {
+    desktop: { width: 710, height: 320 },
+    "phone-390": { width: 568, height: 320 },
+    "phone-320": { width: 480, height: 256 },
+  }[testInfo.project.name];
+  if (!size) throw new Error("Missing viewport for this project");
+  await page.setViewportSize(size);
+  await installLayers(page);
+  await page.route("**/photos/base/feb.webp", route => route.abort(), { times: 1 });
+  await page.goto("/#photo=feb");
+  const retry = page.locator("#retryPhoto");
+  await expect(retry).toBeVisible();
+  await expect(retry).toHaveAccessibleName("Retry Photo");
+  await expect(page.locator("#photoIssue")).toHaveText("Photo failed");
+  await expect(page.locator("#photoIssue")).toBeVisible();
+  expect(await retry.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    const center = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return rect.width >= 44 && rect.height >= 44 && button.contains(center) &&
+      [...document.querySelectorAll("#zc,#full,#ml,#sc,#ph,#phn")].every(el => {
+        const b = el.getBoundingClientRect();
+        return b.left >= rect.right || b.right <= rect.left || b.top >= rect.bottom || b.bottom <= rect.top;
+      });
+  })).toBe(true);
+  await retry.click();
+  await expect(page.locator("#c")).toHaveAttribute("aria-busy","false");
+  await expect(retry).toBeHidden();
+  await expect(photoPicker(page)).toHaveValue("feb");
+});
+
+test("January detail loads only at close zoom and can recover over the base photo", async ({ page }) => {
+  const files = await installLayers(page, true);
+  let attempts = 0;
+  await page.route("**/photos/jan-2/0/*.webp", async route => {
+    attempts++;
+    if (attempts === 1) return route.abort();
+    await route.fulfill({ contentType:"image/svg+xml", body:'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="green"/></svg>' });
+  });
+  await page.goto("/#photo=jan");
+  await expect(page.locator("#c")).toHaveAttribute("aria-busy","false");
+  await page.evaluate(() => globalThis.eval("zoom(2.39 / devicePixelRatio / s);paint()"));
+  await expect.poll(() => files.some(f => f.endsWith(".jpg"))).toBe(true);
+  expect(attempts).toBe(0);
+  // The screen center can fall outside the high-resolution footprint on a narrow phone.
+  await page.evaluate(() => globalThis.eval(
+    "zoom(6 / s);ox=W/2-s*D.tracts[2].x;oy=Hh/2-s*D.tracts[2].y;paint()"
+  ));
+  await expect(page.locator("#photoState")).toBeVisible();
+  await expect(page.locator("#photoMessage")).toHaveText("Some photo detail is missing.");
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect(page.locator("#photoIssue")).toHaveText("Detail missing");
+  await expect(page.locator("#retryPhoto")).toHaveAccessibleDescription("Some photo detail is missing.");
+  expect(await page.locator("#photoIssue").evaluate(label => {
+    const rect = label.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return rect.height <= 21 && label.scrollWidth <= label.clientWidth && hit?.id === "retryPhoto";
+  })).toBe(true);
+  await expect(page.locator("#photoIssue")).toBeVisible();
+  expect(await page.evaluate(() => globalThis.eval("imgs.jan[0].i.naturalWidth"))).toBe(64);
+  await page.locator("#retryPhoto").click();
+  await expect.poll(() => page.evaluate(() => globalThis.eval(
+    "imgs.jan.some(t=>t.zoomed && t.i?.naturalWidth) && imgs.jan.every(t=>!t.zoomed || !detailVisible(t,s*devicePixelRatio) || t.i?.naturalWidth)"
+  ))).toBe(true);
+  expect(files.filter(f => f === "jan.webp")).toHaveLength(1);
+  await expect(page.locator("#photoState")).toBeHidden();
+  await photoPicker(page).selectOption("feb");
+  await expect.poll(() => page.evaluate(() => globalThis.eval("Object.keys(imgs)"))).toEqual(["feb"]);
 });
 
 test("Retry keeps the loaded overview and successful detail pieces", async ({ page }) => {

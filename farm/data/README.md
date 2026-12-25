@@ -17,7 +17,7 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 | `hardwood.png` | Hardwood areas in December 2026 |
 | `older/<date>.png` | Areas marked on each of the 22 older dates.  The two that start with `s` are satellite pictures |
 | `dots/<date>.json` | Single trees marked on 16 dates.  `jan` is January 2022, and `p2019` is December 2019, Tract 3 only |
-| `carried/<date>.json` | Pines not seen on that photo but known from another one, on 5 dates.  The page draws them as rings |
+| `carried/<date>.json` | Pines not seen on that photo but known from other ones, on 7 dates.  The page draws them as rings |
 | `survival.json` | Pines followed from an older photo to December 2026 |
 | `canopy.json` | The ranges of canopy height in feet, and one entry per date with tested heights. The pictures are not here |
 | `survival-2019.json` | Tract 3 pines followed from December 2019 to three later dates |
@@ -64,6 +64,8 @@ December 2019 has pines in Tract 3 only and no hardwoods.  `est` is the likely 
 
 September 2020 has its pines from the drone photos of September 5 and 6.  `tot` is the likely number of live pines by tract with its range: Tract 3, and Tract 4, which has no dots.  The areas on that date were read on the September 30 photo.  Neither they nor the hardwood marks were read again.
 
+April 2021 has totals only, for Tracts 2, 3 and 4, in `tot`.  It has no file in `dots/`, because its single marks did not pass their test.
+
 ## Rings
 
 Each file in `carried/` has `kind` and `pine`.  `pine` is pines by tract, as x, y, x, y and so on, in tenths of a meter.  They are never part of a count of pines seen.
@@ -71,9 +73,10 @@ Each file in `carried/` has `kind` and `pine`.  `pine` is pines by tract, as x,
 | Kind | Meaning |
 |---|---|
 | `back` | Seen on a later photo, so it was already standing.  Tract 3 is carried back from January 2022, Tracts 2 and 4 from January 2018 |
+| `both` | Seen before and after this photo, and not looked for on it.  In April 2021 Tract 3 is from December 2019 and January 2022, and Tracts 2 and 4 from January 2018 and January 2022.  In Tracts 2 and 4 the later sighting is a live crown at that spot, which can be a neighbor's |
 | `live` | Seen in January 2018, and a live crown covers the spot on this photo.  It can be a neighbor's crown |
 
-Carried-back rings cover only trees that lived to be seen later, so they are not a count of what stood then.  In January and November 2018 only the planted rows show in Tract 3, not single seedlings, so a ring can sit a few feet off.
+Carried-back rings cover only trees that lived to be seen later, so they are not a count of what stood then.  In January 2009, 332 pines whose spot was clearly bare ground are left out.  In January and November 2018 only the planted rows show in Tract 3, not single seedlings, so a ring can sit a few feet off.
 
 ## Survival
 

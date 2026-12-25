@@ -1,5 +1,6 @@
 # Status
 
+- 2026-12-24: The Tree Farm Analysis map has an April 2021 photo of all six tracts with pine totals for Tracts 2 to 4, and pine rings on the January 2009 photo.  See [the rollout note](docs/rollouts/2026-12-24-farm-april-2021.md).
 - 2026-12-24: The Tree Farm Analysis map has its December 2026 dead pines marked again on the new photo, with new clusters.  See [the rollout note](docs/rollouts/2026-12-24-farm-dead-pines.md).
 - 2026-12-24: The Tree Farm Analysis map shows five culverts under the well road, and its water model runs with them open.  See [the rollout note](docs/rollouts/2026-12-24-farm-culverts.md).
 - 2026-12-24: The Tree Farm Analysis map can show tree heights in eight ranges, in feet, over any photo, with the acres in each range per tract.  See [the rollout note](docs/rollouts/2026-12-24-farm-canopy-height.md).

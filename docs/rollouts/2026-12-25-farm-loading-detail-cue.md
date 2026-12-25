@@ -7,7 +7,7 @@ On a slow line the sharper pieces of a close view can wait half a minute while t
 - `sharpen()` in `farm/farm.js` counts the close pieces in view that are loading or still in the queue.  After three seconds with at least one of them waiting, the cue shows.  It leaves when the last one arrives or fails.
 - A failed piece is not a wait.  It keeps its own warning and Retry Photo, and no line of that path changed.
 - The cue takes no tap.  It uses the place of a message box and waits below a message that is up.  If that place is taken it tries the space under the date box, then the foot of the map.  With no clear place it stays hidden instead of covering a control.
-- The cue goes out while the ruler or a drawer has the map.
+- The cue goes out while the ruler or a drawer has the map.  A card that opens moves it, choosing another date clears it at once, and a paper copy never shows it.
 
 ## What The Test Checks
 

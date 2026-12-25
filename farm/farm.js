@@ -987,6 +987,7 @@ function openCard(html,point=null){
  const h3=card.querySelector('h3');
  if(h3){h3.id='card-h';card.setAttribute('aria-labelledby','card-h')}else card.removeAttribute('aria-labelledby');
  card.style.display='block';positionPhotoAlert();
+ if(!$('detailCue').hidden)placeCue();
  card.querySelector('.x').onclick=()=>closeCard(true);
  card.querySelector('.more').onclick=()=>showDetails(html);
  bindDetails(card);
@@ -1348,7 +1349,7 @@ const controlResize=new ResizeObserver(()=>requestAnimationFrame(syncControlHeig
 for(const id of ['tl','ph','phn','photoState','msg','gpsFull'])controlResize.observe($(id));
 function setPhoto(id){
  if(photo!==id){
-  forgetPhoto(photo);photoStatus();
+  forgetPhoto(photo);photoStatus();detailCue(0);
   cv.setAttribute('aria-busy','false');
   if(say.w){say.w='';hush()}
  }

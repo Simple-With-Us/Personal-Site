@@ -172,11 +172,27 @@ test.describe("Loading detail cue", () => {
       await expect(cue).toBeVisible();
       expect((await cueBox(page)).over, "the cue covers no control after the message goes").toEqual([]);
 
-      // Painting the map again leaves the cue where it is:  nothing around it has moved.
+      // A tall card can take the cue's place.  The cue moves or leaves at once, and is back after the card closes.
+      const besideCard = await page.evaluate(() => globalThis.eval(
+        "openCard('<h3>A Card for the Test</h3>'+'<p>A line of text.</p>'.repeat(30));!$('detailCue').hidden"));
+      if (besideCard) expect((await cueBox(page)).over, "the cue covers no part of a card").toEqual([]);
+      await page.evaluate(() => { globalThis.eval("closeCard()"); });
+      await tick(page, 3200);
+      await expect(cue).toBeVisible();
+
+      // Painting the map again leaves the cue where it is, and does not even look for a place:  nothing around it has moved.
       expect(await page.evaluate(() => globalThis.eval(`(()=>{
-        const cue=$('detailCue'),seen=new MutationObserver(()=>{});seen.observe(cue,{attributes:true});
+        const cue=$('detailCue'),seen=new MutationObserver(()=>{}),place=placeCue;let looked=0;seen.observe(cue,{attributes:true});
+        placeCue=()=>{looked++;place()};
         for(let n=0;n<30;n++)paint();
-        return seen.takeRecords().length})()`))).toBe(0);
+        placeCue=place;
+        return {changed:seen.takeRecords().length,looked}})()`))).toEqual({ changed: 0, looked: 0 });
+
+      // A paper copy never says that detail is loading.
+      await page.emulateMedia({ media: "print" });
+      await expect(cue).toBeHidden();
+      await page.emulateMedia({ media: null });
+      await expect(cue).toBeVisible();
 
       // The last piece arrives and the cue goes.
       await page.clock.resume();
@@ -195,7 +211,10 @@ test.describe("Loading detail cue", () => {
       await tick(page, 3100);
       await expect(cue).toBeVisible();
 
-      // Another date has no sharper pieces to wait for, and the cue goes at once.
+      // Another date has no sharper pieces to wait for, and the cue goes at once.  It goes with the choice itself, before
+      // any painting:  a photo the browser still has can be ready by the first paint, with close-up pieces of its own to wait for.
+      expect(await page.evaluate(() => globalThis.eval("setPhoto('dec');({hidden:$('detailCue').hidden,waiting:cueTimer>0})")))
+        .toEqual({ hidden: true, waiting: false });
       await page.clock.resume();
       await pick(page, "dec");
       await expect(cue).toBeHidden();

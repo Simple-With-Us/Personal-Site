@@ -6,7 +6,7 @@ Lane: `claude-ps-157-farm-pine-range`, branch `claude/ps-157-farm-pine-range`.
 
 ## What changed
 
-The December 2026 number of live pines stays ~45,100.  Its range changes from 43,400–47,000 to roughly 41,000–50,000, and each tract’s live and per-acre ranges widen with it.  The page says these are pines seen from above.  One paragraph under How Reliable Are the Counts? says what the range covers, and the estimates table says it in a new column.  The April 2021 and September 2020 notes now say their ranges cover only which squares were picked.  `pack.py` now checks that every range holds its estimate and that per-acre ranges follow from it.
+The December 2026 number of live pines stays ~45,100.  Its range changes from 43,400–47,000 to roughly 41,000–50,000, and each tract’s live and per-acre ranges widen with it.  The page says these are pines seen from above.  One paragraph under How Reliable Are the Counts? says what the range covers, and the estimates table says it in a new column.  The April 2021 and September 2020 notes now say their ranges cover only which squares were picked.  `pack.py` now checks that every range holds its estimate, that the stand and per-acre ranges follow from it, and that the whole farm has all of them.
 
 ## Why
 

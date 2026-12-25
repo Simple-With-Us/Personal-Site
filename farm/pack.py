@@ -1,6 +1,8 @@
 """Pack data/ into farm-data.js, the one file the page loads, and copy the older areas to areas/ and the older tree dots to dots/, and the survival dots beside it (survival.json and survival-2019.json), and the pine rings to carried/.
 
     python3 pack.py OUT_FOLDER [PHOTOS.json]
+
+OUT_FOLDER also gains exports/, the download tables of this same packed data with a manifest that names the build of the page's data.  pack.py writes the build into the data;  farm/tools/exports.py writes the tables.
     python3 pack.py --selftest
 
 The photos are kept outside this repository.  Without PHOTOS.json the map still works, with no December 2026, February 2026 or January 2022 photo behind it.   The canopy height pictures (heights/) stay on the server beside the photos too, so nothing copies them.  --selftest checks the cluster check on made-up dots and reads no data.
@@ -294,15 +296,27 @@ def pack(photos=()):
     }
 
 
-if __name__ == '__main__':
-    if sys.argv[1:] == ['--selftest']: sys.exit(selftest())
-    out = pathlib.Path(sys.argv[1])
-    photos = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding='utf-8')) if len(sys.argv) > 2 else []
+def stage(out, photos=()):
+    """Writes a release folder:  the page's data with its build, the download tables of that same packed object in exports/, and the older areas, dots and rings."""
+    out = pathlib.Path(out)
+    p = pack(photos)
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / 'tools'))
+    import exports
+    # The page shows the download tables only while exports/index.json names this build, and the exports tool writes them from this same object.
+    p['build'] = exports.build(p)
     (out / 'areas').mkdir(parents=True, exist_ok=True)
-    (out / 'farm-data.js').write_text('window.FARM_DATA=' + json.dumps(pack(photos), ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
-    for p in (HERE / 'older').glob('*.png'): shutil.copy(p, out / 'areas' / p.name)
+    (out / 'farm-data.js').write_text('window.FARM_DATA=' + json.dumps(p, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8')
+    exports.write(out, p)
+    for p_ in (HERE / 'older').glob('*.png'): shutil.copy(p_, out / 'areas' / p_.name)
     for n in ('survival.json', 'survival-2019.json'): shutil.copy(HERE / n, out / n)
     (out / 'dots').mkdir(exist_ok=True)
-    for p in (HERE / 'dots').glob('*.json'): shutil.copy(p, out / 'dots' / p.name)
+    for p_ in (HERE / 'dots').glob('*.json'): shutil.copy(p_, out / 'dots' / p_.name)
     (out / 'carried').mkdir(exist_ok=True)
-    for p in (HERE / 'carried').glob('*.json'): shutil.copy(p, out / 'carried' / p.name)
+    for p_ in (HERE / 'carried').glob('*.json'): shutil.copy(p_, out / 'carried' / p_.name)
+    return p
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['--selftest']: sys.exit(selftest())
+    photos = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding='utf-8')) if len(sys.argv) > 2 else []
+    stage(sys.argv[1], photos)

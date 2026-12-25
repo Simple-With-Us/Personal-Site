@@ -27,3 +27,4 @@
 !tools/inventory_pointclouds.py
 !tools/canopy_heights.py
 !tools/cluster_outlines.py
+!tools/exports.py

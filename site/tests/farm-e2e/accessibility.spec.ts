@@ -33,6 +33,7 @@ test("keyboard users can skip to the map and return to the selected tab", async 
 });
 
 test("zoom and all layer sections are reachable with one finger in both map modes", async ({ page }, info) => {
+  // The compact layer sheet supplies one-finger zoom only on phones.
   test.skip(info.project.name === "desktop", "The desktop has separate zoom controls.");
   const sizes = info.project.name === "phone-320" ? [[320, 568], [480, 256]] : [[390, 844], [667, 375]];
   for (const [width, height] of sizes) {
@@ -61,6 +62,7 @@ test("zoom and all layer sections are reachable with one finger in both map mode
 });
 
 test("a tree tapped near the bottom stays visible above its card and later warnings", async ({ page }, info) => {
+  // A bottom card can cover the tap on phones.  Desktop details have a separate layout.
   test.skip(info.project.name === "desktop", "Compact card layout");
   await page.goto("/");
   const canvas = page.locator("#c");
@@ -124,6 +126,7 @@ test("a cluster card supports map keys, then Escape returns to the same row", as
 });
 
 test("a loading notice cannot push a cluster outline under the details", async ({ page }, info) => {
+  // Only the portrait phone layout stacks date controls above the details card.
   test.skip(info.project.name === "desktop", "Portrait details layout");
   await page.goto("/");
   for (const height of info.project.name === "phone-320" ? [568, 740] : [844]) {

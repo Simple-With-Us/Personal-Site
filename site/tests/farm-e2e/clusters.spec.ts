@@ -30,6 +30,7 @@ test("the first cluster is visible below the filters even on the short phone", a
 });
 
 test("the selected group fills the visible map even with phone browser bars", async ({page},info) => {
+  // Run the explicit viewport matrix once in a touch-enabled phone context.
   test.skip(info.project.name !== "phone-390", "Explicit compact sizes");
   for (const [width,height] of [[390,664],[375,553],[375,667],[390,720],[412,732],[320,568],[667,375],[844,390]]) {
     await page.setViewportSize({width,height});

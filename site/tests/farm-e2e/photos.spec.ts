@@ -56,6 +56,7 @@ test("a photo warning cannot move a canopy reading under a finger", async ({ pag
 });
 
 test("a high-density fitted view requests full detail without a manual zoom", async ({ browser }, info) => {
+  // The test creates its own high-density desktop context independent of the phone profiles.
   test.skip(info.project.name !== "desktop", "Dedicated high-density desktop context.");
   const page = await browser.newPage({ viewport: { width: 2560, height: 1440 }, deviceScaleFactor: 2 });
   try {

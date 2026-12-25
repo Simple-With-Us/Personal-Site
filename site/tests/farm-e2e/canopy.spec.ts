@@ -87,6 +87,7 @@ test("Winter 2017 heights: note, key, Summary and Layers", async ({ page }) => {
 test("the map paints the picture's ranges in the key's colors, inside the tracts only", async ({
   page,
 }) => {
+  // The pixel probes use the laptop canvas size and scale.
   test.skip(test.info().project.name !== "desktop", "pixel reading needs the laptop layout");
   const faults = faultsOf(page);
   await page.goto("/#canopy=winter-2017");
@@ -169,6 +170,7 @@ test("the map paints the picture's ranges in the key's colors, inside the tracts
 });
 
 test("a landscape tap cannot immediately click the close button it just opened", async ({ page }) => {
+  // This tap uses the phone touch context rotated to landscape.
   test.skip(test.info().project.name !== "phone-390", "Landscape touch");
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto("/#canopy=winter-2017");

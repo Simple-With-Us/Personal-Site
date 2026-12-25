@@ -61,6 +61,7 @@ function visibleLayers(page: Page) {
 for (const { width, height, project } of sizes) {
   test.describe(`compact farm map at ${width} × ${height}`, () => {
     test.beforeEach(async ({ page }) => {
+      // Use the touch profile assigned to this size so each combination runs once.
       test.skip(test.info().project.name !== project, `uses the ${project} touch project`);
       await page.setViewportSize({ width, height });
     });

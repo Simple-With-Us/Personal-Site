@@ -112,17 +112,29 @@ test("the line runs through the middle of its handle and can be dragged back fro
     await page.setViewportSize({width,height});
     const box = await page.locator("#cmpMap").boundingBox();
     if (!box) throw new Error("Missing photo comparison");
-    for (const end of ["Home","End"]) {
+    const pixels = (...places: number[]) => page.locator("#cmpMap").evaluate((cv: HTMLCanvasElement, places) => {
+      const q = cv.width / cv.clientWidth, ctx = cv.getContext("2d")!;
+      return places.map(x => Array.from(ctx.getImageData(Math.floor((x < 0 ? cv.clientWidth + x : x) * q), Math.round(cv.height / 2), 1, 1).data.slice(0, 3)));
+    }, places);
+    for (const [end, back1, only] of [["Home","ArrowRight",[41,118,69]],["End","ArrowLeft",[176,96,50]]] as const) {
       await divider.press(end);
+      // One photo from edge to edge, and no line.
+      await expect.poll(() => pixels(1, -2)).toEqual([only, only]);
+      await expect(page.locator("#cmpLine")).toBeHidden();
+      await expect(divider).toHaveAttribute("aria-valuetext", end === "Home" ? /^0% .+, 100% / : /^100% .+, 0% /);
+      await divider.press(back1);
+      await expect(page.locator("#cmpLine")).toBeVisible();
       const at = await divide(page);
       expect(Math.abs(at.line - at.handle)).toBeLessThanOrEqual(1);
       // The photos have to meet at the line, not only the line at the handle.
-      await expect.poll(() => page.locator("#cmpMap").evaluate((cv: HTMLCanvasElement, x) => {
-        const q = cv.width / cv.clientWidth, ctx = cv.getContext("2d")!;
-        return [x - 4, x + 4].map(u => Array.from(ctx.getImageData(Math.round(u * q), Math.round(cv.height / 2), 1, 1).data.slice(0, 3)));
-      }, at.line - box.x)).toEqual([[176,96,50],[41,118,69]]);
+      await expect.poll(() => pixels(at.line - box.x - 4, at.line - box.x + 4)).toEqual([[176,96,50],[41,118,69]]);
+      const share = Math.round(100 * (at.handle - box.x) / box.width);
+      await expect(divider).toHaveAttribute("aria-valuetext", new RegExp(`^${share}% .+, ${100 - share}% `));
+      // From the very end the handle can still be taken.
+      await divider.press(end);
       const y = box.y + box.height * .25;
-      await page.mouse.move(at.line, y);
+      const handle = (await divide(page)).handle;
+      await page.mouse.move(handle, y);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width / 2, y, {steps:5});
       await page.mouse.up();
@@ -145,6 +157,34 @@ test("Escape closes the comparison while the map key is open", async ({page}) =>
   await page.keyboard.press("Escape");
   await expect(page.locator("#compare")).toBeHidden();
   await expect(open).toBeFocused();
+});
+
+test("the spoken shares follow a change of size", async ({page}) => {
+  await prepare(page);
+  await page.locator("#comparePhotos").click();
+  const divider = page.locator("#cmpSlide");
+  for (const [width,height] of [[320,568],[1375,820]]) {
+    await page.setViewportSize({width,height});
+    await divider.evaluate((e: HTMLInputElement) => { if (e.value !== "78") { e.value = "78"; e.dispatchEvent(new Event("input")); } });
+    const box = (await page.locator("#cmpMap").boundingBox())!;
+    const share = Math.round(100 * (22 + (box.width - 44) * .78) / box.width);
+    await expect(divider).toHaveAttribute("aria-valuetext", new RegExp(`^${share}% .+, ${100 - share}% `));
+  }
+});
+
+test("Escape folds the map key when Share is not a window it can close", async ({page}) => {
+  // Browsers without modal windows show Share as a plain open panel.
+  await page.addInitScript(() => { (HTMLDialogElement.prototype as { showModal?: unknown }).showModal = undefined; });
+  await prepare(page);
+  await page.setViewportSize({width:390,height:844});
+  const key = page.locator("#mk");
+  await key.click();
+  await page.locator("#share").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#shareDialog")).toBeVisible();
+  await expect(key).toHaveAttribute("aria-expanded","true");
+  await page.keyboard.press("Escape");
+  await expect(key).toHaveAttribute("aria-expanded","false");
 });
 
 test("Back dismisses a comparison and restores the earlier photo", async ({page}) => {

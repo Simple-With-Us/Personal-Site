@@ -7,7 +7,7 @@ async function openLink(page: Page) {
   await page.getByRole("button", { name: "Share Map View" }).click();
   const dialog = page.getByRole("dialog", { name: "Share Map View" });
   await expect(dialog).toBeVisible();
-  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expect.poll(() => dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   const url = await dialog.getByLabel("Map link").inputValue();
   await dialog.getByRole("button", { name: "Close Share Options" }).click();
   await expect(dialog).toBeHidden();
@@ -158,7 +158,7 @@ test("copy failure selects a clean link and malformed map options stay local", a
   await page.getByRole("button", { name: "Copy Link" }).click();
   await expect(page.locator("#shareResult")).toContainText("selected link");
   const link = page.locator("#shareLink");
-  expect(await link.evaluate((el: HTMLInputElement) => el.selectionEnd === el.value.length && el.selectionStart === 0)).toBe(true);
+  await expect.poll(() => link.evaluate((el: HTMLInputElement) => el.selectionEnd === el.value.length && el.selectionStart === 0)).toBe(true);
   expect(await link.inputValue()).not.toMatch(/proto|constructor|Infinity/);
   await page.keyboard.press("Escape");
   await expect(page.locator("#shareDialog")).toBeHidden();

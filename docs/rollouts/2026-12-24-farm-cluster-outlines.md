@@ -4,9 +4,13 @@ The cluster layer now draws every corner of each rounded outline.  Keeping only
 
 The existing Canopy Height table counts the ground in one-meter cells.  Tract 5 measures 57.5 acres there and 57.6 acres on the Tracts tab.  This update checks the source values without changing the table.
 
+## Browser Tests
+
+The layout and sharing tests retry their assertions as the viewport settles and the browser selects a link.  They check the result after resizing, opening a dialog or failing to copy a link.
+
 ## Checks
 
-- `python3 farm/pack.py --selftest` runs 15 synthetic checks.  The build rejects a damaged outline even if its counts still match.  It rejects missing and invalid cluster memberships, duplicate IDs, missing rows, incorrect member counts and an incorrect number of possible dots inside a ring.
+- `python3 farm/pack.py --selftest` runs 22 synthetic checks.  The build rejects a damaged outline even if its counts still match.  It rejects missing and invalid cluster memberships, duplicate IDs, missing rows, incorrect member counts and an incorrect number of possible dots inside a ring.  A cluster must also lie in the stated tract.  Compute its area using the unrounded outline and the original 4,046.856 square meters per acre, then round the result to two decimals.  Rounding the corner coordinates first can change the last digit.
 - `python3 farm/tools/cluster_outlines.py --selftest` runs those checks and nine more for the file helper.
 - `python3 farm/tools/cluster_outlines.py check` compares the stored outlines with their marked trees.  The shape is a convex hull with a four-meter margin, rounded to two decimal places.  A stored vertex has to equal the calculated value.
 - The packer compares canopy acres with the tract area.  The observed difference is at most 0.1 acre.  A quarter-acre tolerance catches a swapped pair of neighboring tracts whose areas differ by 0.4 acre.

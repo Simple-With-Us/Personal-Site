@@ -8,7 +8,7 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 |---|---|
 | `map.json` | Dates, figures, limits, photo credits and the acres marked on each older photo |
 | `tracts.json` | Outlines of Tracts 1 to 6 |
-| `clusters.json` | Groups of 5 or more likely dead pines, largest first, one per line, with outline and counts.  Dots within 9 m are linked, and a linked dot needs 4 others within 9 m to link further, and the outline has a 4 m margin.  `live_within_50ft` counts live dots inside the outline and up to 15 m (about 50 ft) beyond it.  The outline is the whole one at two decimals, closed, and it holds exactly `possible_inside` possible dead pines.  `pack.py` checks this at build time.  `tools/cluster_outlines.py` writes and checks the outlines |
+| `clusters.json` | Groups of 5 or more likely dead pines, largest first, one per line, with outline and counts.  Dots within 9 m are linked, and a linked dot needs 4 others within 9 m to link further, and the outline has a 4 m margin.  `live_within_50ft` counts live dots inside the outline and up to 15 m (about 50 ft) beyond it.  The outline is the whole one at two decimals, closed, and it holds exactly `possible_inside` possible dead pines.  `pack.py` checks this at build time, verifies that all members are in the named tract and recomputes acres before rounding the vertices.  `tools/cluster_outlines.py` writes and checks the outlines |
 | `trees/tract-1.csv` to `tract-6.csv` | Tree dots inside each tract |
 | `trees/outside.csv` | Tree dots just outside the tract lines |
 | `trees/lost-since-2022.csv` | Possible pines seen in January 2022 and not in December 2026 |

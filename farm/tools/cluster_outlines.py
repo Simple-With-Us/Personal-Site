@@ -54,7 +54,8 @@ def selftest():
     """Checks the tool on the dots of pack.example().  Prints the checks that fail and returns how many did."""
     import tempfile
     t, full, mid, near, far = pack.example()
-    row, n, bad = {'number': 7, 'likely': 5, 'possible_inside': 2}, 0, []
+    covers = round(abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(full, full[1:]))) / 2 / pack.ACRE, 2)   # the acres of the cluster's whole outline
+    row, n, bad = {'number': 7, 'tract': '1', 'acres': covers, 'likely': 5, 'possible_inside': 2}, 0, []
     def ok(name, cond):
         nonlocal n
         n += 1
@@ -71,7 +72,7 @@ def selftest():
     ok('the old cut outline, every fourth point at one decimal, loses that dot', not pack.inside(cut, *near) and pack.inside(cut, *mid))
     with tempfile.TemporaryDirectory() as tmp:
         p = pathlib.Path(tmp) / 'clusters.json'
-        old = {**row, 'acres': 1.5, 'outline': cut}
+        old = {**row, 'outline': cut}
         p.write_text('[\n' + json.dumps(old, separators=(',', ':')) + '\n]\n', encoding='utf-8')
         got = check(p, t)
         ok('check names a cut outline as not the whole one, and the possible count it holds', len(got) == 2 and got[0] == 'cluster 7: the outline is not the whole outline of its dots at two decimals (10 points against 37)' and got[1].endswith('holds 1 possible dead pines'))

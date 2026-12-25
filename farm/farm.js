@@ -544,6 +544,7 @@ const BG='#20261f';
 function noPhoto(q){const z=Math.round(9*q),t=document.createElement('canvas');t.width=t.height=z;const h=t.getContext('2d');h.strokeStyle='#4a5749';h.lineWidth=q;h.beginPath();for(const d of[-z,0,z]){h.moveTo(d-1,z+1);h.lineTo(d+z+1,-1)}h.stroke();g.save();g.setTransform(1,0,0,1,((ox*q)%z+z)%z-z,((oy*q)%z+z)%z-z);g.fillStyle=g.createPattern(t,'repeat');g.fillRect(0,0,cv.width+2*z,cv.height+2*z);g.restore()}
 // ---- the land around the map's edge, from the public photos.  A date with none of its own, or with gaps, shows the nearest one that has it, darker, and the key names that date.
 const WIDE=D.wide||{own:{},near:{}},DARKER=.55,wideMasks=new WeakMap();
+const WIDE_AGAIN=15000;   // how long a wider photo that failed waits before the map asks for it again
 let wideIm={},wideShown='';
 const mainReady=()=>{const a=(imgs[photo]||[]).filter(t=>t.main);return a.length>0&&a.every(t=>t.i?.complete&&t.i.naturalWidth)};
 // Whether the screen reaches past a photo's own land:  by default the map's edge, or the four distances beyond it.
@@ -554,10 +555,12 @@ function wideWanted(){
  return near&&mainReady()&&(pastEdge(WIDE.own[photo])||OLD[photo]?.b||imgs[photo].some(t=>t.m))?near:'';
 }
 const wideNear=()=>{const k=wideWanted();return k&&wideIm[k]?.ok?k:''};
+function wideStop(w){clearTimeout(w.timer);w.i.onload=w.i.onerror=null}
 function wideLoad(k){
- if(wideIm[k])return;
- const w=wideIm[k]={i:new Image()};
- w.i.onload=()=>{if(wideIm[k]!==w)return;w.ok=true;draw()};
+ if(wideIm[k]&&!(performance.now()>wideIm[k].again))return;
+ const w=wideIm[k]={i:new Image()},failed=()=>{wideStop(w);w.i.removeAttribute('src');w.again=performance.now()+WIDE_AGAIN};
+ w.i.onload=()=>{wideStop(w);w.ok=true;draw()};
+ w.i.onerror=failed;w.timer=setTimeout(failed,PHOTO_TIMEOUT);
  w.i.src='photos/wide/'+k+'.webp';
 }
 function wideDraw(c,k,x0,y0,zx,zy){
@@ -566,7 +569,7 @@ function wideDraw(c,k,x0,y0,zx,zy){
 }
 function widePaint(){
  const near=WIDE.near[photo],own=WIDE.own[photo]&&photo;
- for(const k in wideIm)if(k!==near&&k!==own){wideIm[k].i.onload=null;delete wideIm[k]}
+ for(const k in wideIm)if(k!==near&&k!==own){wideStop(wideIm[k]);delete wideIm[k]}
  // The key names the other date only while it is in view.
  if(wideShown!==wideNear()){wideShown=wideNear();legend()}
  // The date's own photo always comes first.
@@ -969,11 +972,13 @@ function treeHeight(i){
 }
 function treeHeightsLoad(){
  if(TREEH)return;
- const F=TREEH={},line=()=>$('canopyHere');
- fetch('tree-heights.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
-  const v=u8(j.feet5);if(v.length!==n)throw 0;
+ const F=TREEH={},line=()=>$('canopyHere'),stop=new AbortController(),timer=setTimeout(()=>stop.abort(),DL_WAIT);
+ // Only the file this page was packed with:  an older one can be the same length.
+ fetch('tree-heights.json?v='+D.tall.slice(0,12),{signal:stop.signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(async j=>{
+  const v=u8(j.feet5),sum=new Uint8Array(await crypto.subtle.digest('SHA-256',v));
+  if(v.length!==n||Array.from(sum,b=>b.toString(16).padStart(2,'0')).join('')!==D.tall)throw 0;
   F.v=v;if(line())line().innerHTML=treeHeight(+line().dataset.i)
- }).catch(()=>{TREEH=null;line()?.remove()});
+ }).catch(()=>{TREEH=null;line()?.remove()}).finally(()=>clearTimeout(timer));
 }
 function treeCard(i){const rd=RD[yr],x=X[i]/10,y=Y[i]/10,ll=toLL(x,y);if(rd){const c=rd.g[i];openCard('<h3>'+rd.when+': '+title(rd.w[c].name)+'</h3><p style="margin:0">This spot is mapped as a '+BYK[K[i]].one+' in December 2026'+(T[i]<6?', in '+D.tn[T[i]]:'')+'.  '+(yr==='feb'&&FB.has(i)?'The sharp February 2026 photos do not show it well enough to read.':rd.w[c].name==='no usable photo'?'The '+rd.when+' photos do not show it well enough to read.':'The color shows how it read in the '+rd.when+' photo.  Software made this reading, and it can be wrong for a single tree.')+'</p>'+(yr==='feb'?blurLine(i):'')+posLine(ll[0],ll[1]),[x,y]);return}
  const k=K[i],t=T[i]<7?D.tn[T[i]]:'';let h='<h3>'+title(BYK[k].one+(yr==='dec'?crown(i):''))+'</h3><p style="margin:0">'+t+(yr==='dec'&&SP[i]?' &middot; <a href="#" data-spot="'+SP[i]+'">cluster '+SP[i]+'</a>':'')+(yr==='dec'&&k!==6?'<span id="canopyHere" data-i="'+i+'">'+treeHeight(i)+'</span>':'')+'</p>';

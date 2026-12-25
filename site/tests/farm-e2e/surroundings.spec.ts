@@ -100,6 +100,29 @@ test("a date without one keeps the plain background", async ({ page }) => {
   expect(asked.filter(a => a.startsWith("wide"))).not.toContain("wide p1960");
 });
 
+for (const how of ["fails", "never answers"]) test(`a wider photo that ${how} is asked for again later, not on every frame`, async ({ page }) => {
+  await page.clock.install();
+  let good = false;
+  const asked = await prepare(page);
+  await page.route("**/photos/wide/**", route => {
+    if (good) return route.fallback();
+    asked.push("tried");
+    return how === "fails" ? route.abort() : undefined;
+  });
+  const tried = () => asked.filter(a => a === "tried").length;
+  await lookAt(page, -120, 900);
+  await expect.poll(tried).toBe(1);
+  if (how === "never answers") await page.clock.fastForward(150_001);
+  await page.evaluate(async () => {
+    for (let n = 0; n < 30; n += 1) { globalThis.eval("paint()"); await new Promise(next => requestAnimationFrame(next)); }
+  });
+  expect(tried()).toBe(1);
+  good = true;
+  await page.clock.fastForward(15_001);
+  await lookAt(page, -130, 900);
+  await expect.poll(async () => redder(await colorAt(page, -120, 900))).toBe(true);
+});
+
 test("the wider photo waits for the date's own photo", async ({ page }) => {
   let release = () => {};
   const asked = await prepare(page, new Promise<void>(done => { release = done; }));
@@ -135,7 +158,7 @@ test("a tree's card gives the canopy height around it", async ({ page }) => {
 
 test("the card still opens when the heights cannot be loaded, and the next one asks again", async ({ page }) => {
   let asked = 0;
-  await page.route("**/tree-heights.json", route => ++asked === 1 ? route.abort() : route.continue());
+  await page.route("**/tree-heights.json*", route => ++asked === 1 ? route.abort() : route.continue());
   await page.goto("/");
   await openTree(page, "K.indexOf(1)");
   await expect(page.locator("#card h3")).toBeVisible();
@@ -143,4 +166,33 @@ test("the card still opens when the heights cannot be loaded, and the next one a
   await openTree(page, "K.indexOf(1)");
   await expect(page.locator("#canopyHere")).toContainText(/~\d+ ft/);
   expect(asked).toBe(2);
+});
+
+test("heights that never arrive are given up, and the next card asks again", async ({ page }) => {
+  let asked = 0;
+  await page.clock.install();
+  await page.route("**/tree-heights.json*", route => ++asked === 1 ? undefined : route.continue());
+  await page.goto("/");
+  await openTree(page, "K.indexOf(1)");
+  await expect(page.locator("#canopyHere")).toHaveText("· canopy here: …");
+  await expect.poll(() => asked).toBe(1);
+  await page.clock.fastForward(30_001);
+  await expect(page.locator("#canopyHere")).toHaveCount(0);
+  await openTree(page, "K.indexOf(1)");
+  await expect(page.locator("#canopyHere")).toContainText(/~\d+ ft/);
+  expect(asked).toBe(2);
+});
+
+test("heights from another release are refused, even with one for every dot", async ({ page }) => {
+  await page.route("**/tree-heights.json*", async route => {
+    const response = await route.fetch(), file = await response.json();
+    const feet = Buffer.from(file.feet5, "base64");
+    // the same length and a believable height, one step off for a single tree
+    feet[feet.length - 1] ^= 1;
+    await route.fulfill({ response, json: { ...file, feet5: feet.toString("base64") } });
+  });
+  await page.goto("/");
+  await openTree(page, "K.indexOf(1)");
+  await expect(page.locator("#card h3")).toBeVisible();
+  await expect(page.locator("#canopyHere")).toHaveCount(0);
 });

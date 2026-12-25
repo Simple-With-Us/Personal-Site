@@ -7,7 +7,7 @@ OUT_FOLDER also gains exports/, the download tables of this same packed data wit
 
 The photos are kept outside this repository.  Without PHOTOS.json the map still works, with no December 2026, February 2026 or January 2022 photo behind it.   The canopy height pictures (heights/) and the land around the map's edge (photos/wide/) stay on the server beside the photos too, so nothing copies them.  --selftest checks the cluster check on made-up dots and reads no data.
 """
-import base64, csv, json, math, pathlib, re, shutil, struct, sys
+import base64, csv, hashlib, json, math, pathlib, re, shutil, struct, sys
 
 HERE = pathlib.Path(__file__).resolve().parent / 'data'
 KIND = ['dead red', 'live', 'bare', 'hardwood', 'red maybe not pine', 'dead bare', 'lost since 2022', 'live outside', 'dead outside', 'dead']
@@ -149,6 +149,9 @@ def selftest():
     cut = [[round(x, 1), round(y, 1)] for x, y in full[:-1][::4]]
     cut = cut + [cut[0]]                               # the outline as it used to be stored, every fourth point at one decimal
     whole7 = {'outline': full}
+    def tall(feet=(0, 8, 40), date='december-2026'):
+        try: return tree_heights({'date': date, 'feet5': base64.b64encode(bytes(feet)).decode()}, 3, {'december-2026': 1, 'april-2021': 1})
+        except SystemExit as e: return e
     fine = [p[:] for p in full]
     fine[1][1] += .001
     checks = [
@@ -182,6 +185,10 @@ def selftest():
          and acres_fault('december-2026', '3', 90.6, 91.0) == 'canopy.json december-2026 tract 3: acres must be the ground of the tract in the picture, within a quarter acre of its 91.0 acres in map.json, not 90.6'),
         ('the limit is a quarter acre, on either side', acres_fault('x', '1', 10.25, 10) is None and acres_fault('x', '1', 9.75, 10) is None and acres_fault('x', '1', 9.74, 10) is not None),
         ('a tract with no acres in map.json is not checked', acres_fault('x', '6', 10.3, None) is None),
+        # the canopy height around each dot
+        ('tree heights of the newest date pass, with the digest of the heights themselves', tall() == hashlib.sha256(bytes([0, 8, 40])).hexdigest() and tall() != tall(feet=[0, 8, 39])),
+        ('tree heights of an older date are named', 'newest date' in str(tall(date='april-2021'))),
+        ('one height too few, and one over 200 ft, are named', 'for 3 dots' in str(tall(feet=[0, 8])) and 'over 200 ft' in str(tall(feet=[0, 8, 41]))),
     ]
     bad = [name for name, good in checks if not good]
     print(f'pack.py selftest: {len(checks)} checks, {len(bad)} failed')
@@ -281,13 +288,13 @@ def wider(order):
     return {'own': own, 'near': near}
 
 
-def tree_heights(count, dates):
-    """The canopy height around each dot, one byte per dot in id order:  feet divided by 5, 0 where there is no reading.  Checked here and copied as it is."""
-    h = load('tree-heights.json')
+def tree_heights(h, count, dates):
+    """The canopy height around each dot, one byte per dot in id order:  feet divided by 5, 0 where there is no reading.  The file is copied as it is.  Returns the SHA-256 of its heights, so the page can refuse any other file."""
     feet = base64.b64decode(h.get('feet5', ''), validate=True)
     if len(feet) != count: raise SystemExit(f'tree-heights.json: {len(feet)} heights for {count} dots')
     if max(feet) > 40: raise SystemExit('tree-heights.json: a height over 200 ft')
-    if h.get('date') not in dates: raise SystemExit('tree-heights.json: "date" must be a date of canopy.json')
+    if h.get('date') != next(iter(dates), None): raise SystemExit('tree-heights.json: "date" must be the newest date of canopy.json, because the card gives it beside the December 2026 dots')
+    return hashlib.sha256(feet).hexdigest()
 
 
 def pack(photos=()):
@@ -307,7 +314,7 @@ def pack(photos=()):
               'la': round(a[0] + a[1] * c['x'] + a[2] * c['y'], 6), 'lo': round(a[3] + a[4] * c['x'] + a[5] * c['y'], 6),
               'r': c['outline'], 'w': c['not_green_jan2022'], 'q': c['may_hold_hardwoods'], 'k': c['likely']} for c in cl]
     high = canopy(m['order'], [t.get('ac') for t in m['figures']['tracts']])
-    tree_heights(len(trees), high['d'] if high else ())
+    tall = tree_heights(load('tree-heights.json'), len(trees), high['d'] if high else ())
     return {
         'x': b16([tenth(r['x']) for r in trees]), 'y': b16([tenth(r['y']) for r in trees]), 'r': b8([tenth(r['radius']) for r in trees]),
         'k': b8([KIND.index(r['kind']) for r in trees]), 't': b8([r['tract'] for r in trees]), 's': b16([int(r['cluster'] or 0) for r in trees]),
@@ -316,7 +323,7 @@ def pack(photos=()):
         'tracts': [{'n': t['name'], 'x': t['x'], 'y': t['y'], 'r': t['outline']} for t in load('tracts.json')], 'spots': spots,
         'cells': {'x': b16([int(r['x']) for r in sq]), 'y': b16([int(r['y']) for r in sq]), 'l': b8([int(r['live']) for r in sq]), 'size': m['frame']['square']},
         'hw': {**m['hardwood'], 'd': base64.b64encode((HERE / 'hardwood.png').read_bytes()).decode()},
-        'old': m['older_photos'], 'sharp': m['sharper_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'sv2': m['survival_2019'], 'car': rings(), 'fb': load('feb-blur-green.json'), 'canopy': high, 'wide': wider(m['order']),
+        'old': m['older_photos'], 'sharp': m['sharper_photos'], 'areas': m['older_areas'], 'singles': m['single_trees'], 'surv': m['survival'], 'sv2': m['survival_2019'], 'car': rings(), 'fb': load('feb-blur-green.json'), 'canopy': high, 'tall': tall, 'wide': wider(m['order']),
     }
 
 

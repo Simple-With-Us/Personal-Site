@@ -134,10 +134,10 @@ test("the link is a page button named after the Summary topic it opens", async (
   await expect(page.locator("#summary-trust > summary")).toBeFocused();
 });
 
-test("every tract has its line, in about sixty words and with nothing past the pane", async ({ page }) => {
-  const faults: string[] = [];
-  page.on("pageerror", (error) => faults.push(error.message));
-  for (let index = 0; index < 6; index += 1) {
+for (let index = 0; index < 6; index += 1) {
+  test(`Tract ${index + 1} has its line, in about sixty words and with nothing past the pane`, async ({ page }) => {
+    const faults: string[] = [];
+    page.on("pageerror", (error) => faults.push(error.message));
     await chooseTract(page, index);
     const want = await said(page, index);
     await openLine(page);
@@ -155,9 +155,9 @@ test("every tract has its line, in about sixty words and with nothing past the p
         ).length;
       }),
     ).toBe(0);
-  }
-  expect(faults).toEqual([]);
-});
+    expect(faults).toEqual([]);
+  });
+}
 
 test("the line stays as the reader left it when another tract is chosen", async ({ page }) => {
   await chooseTract(page, 2);

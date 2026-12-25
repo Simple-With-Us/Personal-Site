@@ -13,6 +13,8 @@ Both were requested on December 25, 2026 (PS-159).
 
 - The wider photos come from the raw state photos already on hand, moved by the same offset as each date's own photo.  Each was compared with the finished photo inside the map's edge, and the best match was at no shift on all fourteen.  They are 2 m per pixel, 2.6 MB in all, and one or two load only when a date needs them, after its own photo.
 - The heights are the December 2026 canopy above the 2017 laser ground.  Each is the 95th percentile within the dot's crown, rounded to 5 ft.  Against 65 shadow checks the canopy heights were typically within 3 ft, and 90% within 14 ft.
+- The page only accepts the heights file it was packed with, by its SHA-256.  A saved copy from an older release can have just as many heights, for other trees.
+- A wider photo or a heights file that fails or never answers is given up and asked for again later.
 
 ## Limits
 

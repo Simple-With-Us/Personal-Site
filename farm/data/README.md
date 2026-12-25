@@ -20,7 +20,7 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 | `carried/<date>.json` | Pines not seen on that photo but known from other ones, on 7 dates.  The page draws them as rings |
 | `survival.json` | Pines followed from an older photo to December 2026 |
 | `canopy.json` | The ranges of canopy height in feet, and one entry per date with tested heights. The pictures are not here |
-| `tree-heights.json` | Canopy height around each tree dot in December 2026:  one byte per dot, in `id` order, in base64.  Feet divided by 5, and 0 where there is no reading.  It is the 95th percentile of the 1 m cells within the crown (1.5 to 3 m from its center), where at least half of them have a height.  From photos above the 2017 laser ground, not a measured tree |
+| `tree-heights.json` | Canopy height around each tree dot in December 2026:  one byte per dot, in `id` order, in base64.  Feet divided by 5, and 0 where there is no reading.  It is the 95th percentile of the 1 m cells within the crown (1.5 to 3 m from its center), where at least half of them have a height.  From photos above the 2017 laser ground, not a measured tree.  Its date must be the newest one in `canopy.json` |
 | `wider-photos.json` | How far each public photo reaches past the map's edge, in meters west, east, north and south, and which one a date borrows where it has none.  The pictures are on the server, in `photos/wide/` |
 | `survival-2019.json` | Tract 3 pines followed from December 2019 to three later dates |
 

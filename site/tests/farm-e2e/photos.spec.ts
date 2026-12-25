@@ -57,6 +57,50 @@ test("a photo warning cannot move a canopy reading under a finger", async ({ pag
   expect(await camera()).toEqual(start);
 });
 
+test("a portrait tree card keeps each photo failure visible and reachable", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await installLayers(page);
+  await page.route("**/photos/base/dec.webp", route => route.abort(), { times: 1 });
+  await page.route("**/photos/base/dec-*.jpg", route => route.abort(), { times: 1 });
+  await page.goto("/");
+  await expect(page.locator("#photoMessage")).toHaveText("Photo unavailable.");
+  const point = await page.evaluate(() => globalThis.eval(`(() => {
+    const tree = K.findIndex((kind, i) => vis(kind) && T[i] === 2);
+    const x = Math.round(W * .53), y = Math.round(Hh * .72);
+    clus = false; hwOn = false; home = null; s = 2;
+    ox = x - X[tree] / 10 * s; oy = y - Y[tree] / 10 * s;
+    draw();
+    return { x, y };
+  })()`));
+  await page.locator("#c").click({ position: point });
+  await expect(page.locator("#card")).toBeFocused();
+  const camera = () => page.evaluate(() => globalThis.eval("[ox,oy,s,sel]"));
+  const start = await camera();
+  const retry = page.locator("#ph #retryPhoto");
+  const cause = page.locator("#ph #photoIssue");
+  for (const [label, full] of [
+    ["Photo failed", "Photo unavailable."],
+    ["Detail missing", "Some photo detail is missing."],
+  ]) {
+    await expect(cause).toHaveText(label);
+    await expect(cause).toBeVisible();
+    await expect(retry).toHaveAccessibleName("Retry Photo");
+    await expect(retry).toHaveAccessibleDescription(full);
+    expect(await cause.evaluate(node => {
+      const r = node.getBoundingClientRect();
+      const action = document.getElementById("retryPhoto")!.getBoundingClientRect();
+      const other = document.querySelector("#ph .po")!.getBoundingClientRect();
+      return other.right <= action.left && action.top <= r.top && r.bottom <= action.bottom &&
+        node.scrollWidth <= node.clientWidth &&
+        document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.id === "retryPhoto";
+    })).toBe(true);
+    await retry.click();
+    await expect(page.locator("#card")).toBeFocused();
+    expect(await camera()).toEqual(start);
+  }
+  await expect(page.locator("#photoState")).toBeHidden();
+});
+
 test("a high-density fitted view requests full detail without a manual zoom", async ({ browser }, info) => {
   // The test creates its own high-density desktop context independent of the phone profiles.
   test.skip(info.project.name !== "desktop", "Dedicated high-density desktop context.");

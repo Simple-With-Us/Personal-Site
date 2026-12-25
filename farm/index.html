@@ -367,13 +367,14 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #tp .nav{display:grid;grid-template-columns:repeat(2,minmax(44px,1fr))}
 }
 @media(max-width:780px) and (min-height:501px){
- /* The warning shares the photo row without changing the map or card height. */
- #ph{position:relative}
- #ph:has(#photoState:not([hidden])) .po{width:calc(100% - 100px);font-size:13px;gap:4px;padding:0 10px}
- #ph:has(#photoState:not([hidden])) .po svg{display:none}
- #ph #photoState{position:absolute;bottom:2px;right:6px;padding:0;background:#fff3dc}
+ /* With a point card open, share the second row with Photo Only. */
+ #ph:has(>#photoState:not([hidden])) .po{grid-column:1;align-self:stretch;height:auto;min-height:48px;font-size:13px;gap:4px;padding:0 6px;border-radius:0 0 0 10px}
+ #ph:has(>#photoState:not([hidden])) .po svg{display:none}
+ #ph>#photoState{grid-column:2;grid-row:2;padding:0;background:#fff3dc;border-radius:0 0 10px 0}
  #ph #photoMessage{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
- #ph #retryPhoto{padding:0 4px;width:86px;color:#764000;font-size:13px}
+ #ph #retryPhoto{width:100%;min-height:48px;padding:3px 4px;color:#764000;font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+ #ph #photoIssue{display:block;color:var(--ink);font-size:12px;line-height:1.2;font-weight:400;margin-bottom:.25em;pointer-events:none}
+ #ph #retryLabel{pointer-events:none}
  #card.hasPoint{max-height:max(110px,calc(100% - var(--tl,142px) - 100px))}
 }
 @media(max-height:500px) and (min-width:581px) and (max-width:700px){
@@ -443,8 +444,9 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 @media(max-height:500px){
  #tl>#photoState{display:grid;width:max-content;grid-template-columns:94px;gap:0;padding:0;background:#fff3dc}
  #tl>#photoState #photoMessage{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
- #tl>#photoState #photoIssue{display:block;grid-area:1/1;align-self:start;padding:5px 2px 0;font-size:12px;line-height:15px;text-align:center;pointer-events:none}
- #tl>#photoState #retryPhoto{grid-area:1/1;padding:16px 2px 0;font-size:13px;color:#764000}
+ #tl>#photoState #photoIssue{display:block;font-size:12px;line-height:1.2;font-weight:400;color:var(--ink);pointer-events:none}
+ #tl>#photoState #retryPhoto{width:100%;padding:4px 3px;font-size:13px;line-height:1.2;color:#764000}
+ #tl>#photoState #retryLabel{display:block;margin-top:.28em;pointer-events:none}
 }
 @media(max-height:500px) and (max-width:700px){
  #map:not(.measuring) #msg{left:var(--il);right:auto;top:calc(var(--it) + var(--ph,48px) + 8px);max-width:var(--pw);overflow-wrap:anywhere}
@@ -502,7 +504,7 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
   <canvas id="c" tabindex="0" aria-label="Map of the farm.  Drag to move, scroll or pinch to zoom, arrow keys to move, plus and minus to zoom, Enter to inspect center."></canvas>
   <div id="tl"><div id="ph" role="group" aria-label="dates"></div><div id="phn"></div>
    <span id="gpsFull" aria-hidden="true"></span>
-   <div id="photoState" hidden><span id="photoMessage" role="status"></span><span id="photoIssue" aria-hidden="true"></span><button id="retryPhoto" aria-describedby="photoMessage">Retry Photo</button></div>
+   <div id="photoState" hidden><span id="photoMessage" role="status"></span><button id="retryPhoto" aria-describedby="photoMessage"><span id="photoIssue" aria-hidden="true"></span><span id="retryLabel">Retry Photo</span></button></div>
   </div>
   <div id="zc">
    <button id="zi" aria-label="zoom in" title="zoom in">+</button>

@@ -33,7 +33,7 @@ To prepare December 2026, February 2026 and January 2022, run `python3 prepare_p
 
 Run `python3 pack.py OUT_FOLDER NEW_FOLDER/photos.json` and include `NEW_FOLDER/photos/base/` at `photos/base/` beside the other photos in the same edition.  Keep all private inputs and built assets outside the repository.  Verify that every referenced image is present before switching editions.  The original inline photo format and the photo-free build both still work.
 
-At whole-farm scale, the viewer opens the selected overview.  When the overview would look soft, the map fetches visible pieces even at the initial scale.  It starts up to six detail requests at a time, dropping to two after a timeout.  Changing dates clears the previous scene.  A failed request leaves the selected date in place with a **Retry** button.  To exercise the preparer without real aerials, run `python3 -IB tests/farm_prepare_photos.py` from the repository root.
+At whole-farm scale, the viewer opens the selected overview.  When the overview would look soft, the map fetches visible pieces even at the initial scale.  It starts up to six detail requests at a time, dropping to two after a timeout.  Changing dates clears the previous scene.  A failed request leaves the selected date in place with a **Retry Photo** button.  To exercise the preparer without real aerials, run `python3 -IB tests/farm_prepare_photos.py` from the repository root.
 
 ### January 2022 Detail
 

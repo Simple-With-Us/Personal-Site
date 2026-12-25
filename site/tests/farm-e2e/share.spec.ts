@@ -1,0 +1,129 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const photo = "#ph [data-s=photo]";
+const overlay = "#ph [data-s=ov]";
+
+async function openLink(page: Page) {
+  await page.getByRole("button", { name: "Share Map View" }).click();
+  const dialog = page.getByRole("dialog", { name: "Share Map View" });
+  await expect(dialog).toBeVisible();
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const url = await dialog.getByLabel("Map link").inputValue();
+  await dialog.getByRole("button", { name: "Close Share Options" }).click();
+  await expect(dialog).toBeHidden();
+  return url;
+}
+
+test("Back and Forward undo deliberate date and layer choices without adding entries for panning", async ({ page }) => {
+  await page.goto("/");
+  const initial = await page.evaluate(() => history.length);
+  await page.locator(photo).selectOption("feb");
+  await page.locator(overlay).selectOption("april-2021");
+  await expect(page.locator("#phn")).toHaveText("The canopy heights are from April 2021.");
+  await page.locator("#c").press("+");
+  await page.locator("#c").press("ArrowLeft");
+  await page.locator("#ph .po").click();
+  await expect(page.locator("#ph .po")).toHaveText("Show Overlays");
+  expect(await page.evaluate(() => history.length)).toBe(initial + 3);
+  await page.goBack();
+  await expect(page.locator(photo)).toHaveValue("feb");
+  await expect(page.locator(overlay)).toHaveValue("april-2021");
+  await expect(page.locator("#phn")).toHaveText("The canopy heights are from April 2021.");
+  await page.goBack();
+  await expect(page.locator(photo)).toHaveValue("feb");
+  await expect(page.locator(overlay)).toHaveValue("");
+  await page.goBack();
+  await expect(page.locator(photo)).toHaveValue("dec");
+  await page.goForward();
+  await expect(page.locator(photo)).toHaveValue("feb");
+  await page.goForward();
+  await page.goForward();
+  await expect(page.locator("#ph .po")).toHaveText("Show Overlays");
+});
+
+test("a fresh page opens the shared photo, overlay, active layers and map area", async ({ page, context }) => {
+  await page.goto("/#photo=jan&overlay=dec");
+  await page.evaluate(() => globalThis.eval("ovSet(BYO.d5,true);zoom(3)"));
+  const link = await openLink(page);
+  const view = (p: Page) => p.evaluate(() => globalThis.eval(
+    "({photo,yr,visible:OV.filter(live).map(o=>o.k),scale:s,x:(W/2-ox)/s,y:(Hh/2-oy)/s})"));
+  const before = await view(page);
+  const other = await context.newPage();
+  await other.goto(link);
+  const after = await view(other);
+  expect(after.photo).toBe("jan");
+  expect(after.yr).toBe("dec");
+  expect(before.visible).toContain("d5");
+  expect(after.visible).toEqual(before.visible);
+  expect(Math.abs(after.x - before.x)).toBeLessThan(3);
+  expect(Math.abs(after.y - before.y)).toBeLessThan(3);
+  expect(after.scale).toBeCloseTo(before.scale, 3);
+  await other.close();
+});
+
+test("a cluster link retains its card and legacy links still work", async ({ page, context }) => {
+  await page.goto("/#spot=12");
+  await expect(page.locator("#card")).toContainText("Cluster 12");
+  const link = await openLink(page);
+  const other = await context.newPage();
+  await other.goto(link);
+  await expect(other.locator("#card")).toBeVisible();
+  await expect(other.locator("#card")).toContainText("Cluster 12");
+  await other.close();
+});
+
+test("the device location, measurement and page query stay out of shared links", async ({ page }) => {
+  await page.goto("/?private=example#photo=dec");
+  await page.evaluate(() => globalThis.eval(
+    "setMeas(true);meas.push([999,777]);gpsRecentered=true;home=null;gps={x:999,y:777,acc:8};ox=W/2-gps.x*s;oy=Hh/2-gps.y*s;draw()"));
+  const link = new URL(await openLink(page));
+  expect(link.search).toBe("");
+  expect(link.hash).not.toMatch(/gps|private|meas|view=|777|999/i);
+  await page.locator(photo).evaluate((el: HTMLSelectElement) => {
+    el.value = "feb";
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  expect(new URL(page.url()).hash).not.toMatch(/gps|meas|view=|777|999/i);
+  expect(await page.evaluate(() => globalThis.eval("meas.length"))).toBe(1);
+});
+
+test("system sharing and clipboard copy use the same clean URL and cancellation leaves the link usable", async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", {value: async (data: ShareData) => {
+      document.body.dataset.shared = data.url;
+      throw new DOMException("Canceled", "AbortError");
+    }});
+    Object.defineProperty(navigator, "clipboard", {value: {
+      writeText: async (url: string) => {document.body.dataset.copied = url;},
+    }});
+  });
+  await page.goto("/#photo=jan");
+  await page.locator("#share").click();
+  const link = await page.locator("#shareLink").inputValue();
+  await page.locator("#shareNative").click();
+  await expect(page.locator("body")).toHaveAttribute("data-shared", link);
+  await expect(page.locator("#shareResult")).toBeEmpty();
+  await page.locator("#copyView").click();
+  await expect(page.locator("body")).toHaveAttribute("data-copied", link);
+  await expect(page.locator("#shareResult")).toHaveText("Map link copied.");
+});
+
+test("copy failure selects a clean link and malformed map options stay local", async ({ page }) => {
+  const faults: string[] = [];
+  page.on("pageerror", error => faults.push(error.message));
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async () => { throw new Error("disabled in this browser"); } },
+  }));
+  await page.goto("/#map=1&photo=__proto__&layers=constructor&view=1,2,Infinity");
+  await expect(page.locator(photo)).toHaveValue("dec");
+  await expect(page.locator("#msg")).toContainText("unavailable");
+  await page.locator("#share").click();
+  await page.getByRole("button", { name: "Copy Link" }).click();
+  await expect(page.locator("#shareResult")).toContainText("selected link");
+  const link = page.locator("#shareLink");
+  expect(await link.evaluate((el: HTMLInputElement) => el.selectionEnd === el.value.length && el.selectionStart === 0)).toBe(true);
+  expect(await link.inputValue()).not.toMatch(/proto|constructor|Infinity/);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#shareDialog")).toBeHidden();
+  expect(faults).toEqual([]);
+});

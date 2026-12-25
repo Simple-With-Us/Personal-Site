@@ -11,7 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 // tracts.
 
 // The date list of the top bar, which also holds the height dates.
-const DATES = 'select[data-s="ov"]';
+const DATES = '#ph select[data-s="ov"]';
 
 // A name from the page's own script.  That script is a classic script, so its
 // top-level names are in the page's global scope but not on window; each
@@ -25,7 +25,7 @@ function faultsOf(page: Page) {
 }
 
 async function pickDate(page: Page, id: string) {
-  await page.locator(DATES).first().selectOption(id);
+  await page.locator(DATES).selectOption(id);
 }
 
 // Waits until the height picture of the date on screen is read and drawn.
@@ -49,9 +49,9 @@ async function heightsReady(page: Page) {
 test("the height dates are listed, newest first, and the layer starts off", async ({ page }) => {
   const faults = faultsOf(page);
   await page.goto("/");
-  const newest = page.locator(DATES).first().locator("option", { hasText: "heights, December 2026" });
+  const newest = page.locator(DATES).locator("option", { hasText: "heights, December 2026" });
   await expect(newest).toHaveCount(1);
-  const labels = await page.locator(DATES).first().locator("option").allTextContents();
+  const labels = await page.locator(DATES).locator("option").allTextContents();
   const at = ["December 2026", "April 2021", "September 2020", "Winter 2017"].map((when) =>
     labels.findIndex((label) => label.trim() === `heights, ${when}`),
   );

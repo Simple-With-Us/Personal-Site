@@ -542,12 +542,90 @@ function tilesOf(id){
 const BG='#20261f';
 // where a photo covers only part of the map, thin slanted lines mark the ground it does not show
 function noPhoto(q){const z=Math.round(9*q),t=document.createElement('canvas');t.width=t.height=z;const h=t.getContext('2d');h.strokeStyle='#4a5749';h.lineWidth=q;h.beginPath();for(const d of[-z,0,z]){h.moveTo(d-1,z+1);h.lineTo(d+z+1,-1)}h.stroke();g.save();g.setTransform(1,0,0,1,((ox*q)%z+z)%z-z,((oy*q)%z+z)%z-z);g.fillStyle=g.createPattern(t,'repeat');g.fillRect(0,0,cv.width+2*z,cv.height+2*z);g.restore()}
+// ---- the land around the map's edge, from the public photos.  A date with none of its own, or with gaps, shows the nearest one that has it, darker, and the key names that date.
+const WIDE=D.wide||{own:{},near:{}},DARKER=.55,wideMasks=new WeakMap();
+const WIDE_AGAIN=15000;   // how long a wider photo that failed waits before the map asks for it again
+let wideIm={},wideShown='';
+const mainReady=()=>{const a=(imgs[photo]||[]).filter(t=>t.main);return a.length>0&&a.every(t=>t.i?.complete&&t.i.naturalWidth)};
+// Whether the screen reaches past a photo's own land:  by default the map's edge, or the four distances beyond it.
+const pastEdge=([l,r,u,d]=[0,0,0,0])=>ox-l*s>0||oy-u*s>0||ox+(2016+r)*s<W||oy+(1880+d)*s<Hh;
+// Part of a picture as rows of runs, so the map can tell whether any of it is on screen.
+function runsOf(w,h,on){
+ const r=[];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(on(y*w+x)){const a=x;while(x<w&&on(y*w+x))x++;r.push(y,a,x)}
+ return {w,h,r};
+}
+function runsInView(t,{w,h,r}){
+ const zx=t.w*s/w,zy=t.h*s/h,x=sx(t.x),y=sy(t.y);
+ for(let i=0;i<r.length;i+=3)if(y+r[i]*zy<Hh&&y+(r[i]+1)*zy>0&&x+r[i+1]*zx<W&&x+r[i+2]*zx>0)return true;
+ return false;
+}
+// The see-through places of a photo that covers only part of the map.
+function gapOf(t){
+ if(t.gap)return t.gap;
+ const c=document.createElement('canvas'),w=c.width=Math.ceil(t.i.naturalWidth/4),h=c.height=Math.ceil(t.i.naturalHeight/4),u=c.getContext('2d',{willReadFrequently:true});
+ u.drawImage(t.i,0,0,w,h);const d=u.getImageData(0,0,w,h).data;
+ return t.gap=runsOf(w,h,k=>d[4*k+3]<128);
+}
+// Whether the screen holds ground this date doesn't show:  outside a part photo, in its see-through places, or in a photo's filler.
+function bareInView(){
+ const b=OLD[photo]?.b,z=s*(window.devicePixelRatio||1);
+ if(b&&pastEdge([-b[0],b[0]+b[2]-2016,-b[1],b[1]+b[3]-1880]))return true;
+ return imgs[photo].some(t=>t.i?.complete&&t.i.naturalWidth&&inView(t)&&(!t.u||detailVisible(t,z))&&
+  (t.m?runsInView(t,t.m.runs):b&&t.main&&runsInView(t,gapOf(t))));
+}
+// The other date in view, if any.
+function wideWanted(){
+ const near=WIDE.near[photo];
+ return near&&mainReady()&&(pastEdge(WIDE.own[photo])||bareInView())?near:'';
+}
+const wideNear=()=>{const k=wideWanted();return k&&wideIm[k]?.ok?k:''};
+function wideStop(w){clearTimeout(w.timer);w.i.onload=w.i.onerror=null;if(!w.i.complete)w.i.removeAttribute('src')}
+function wideLoad(k){
+ if(wideIm[k]&&!(performance.now()>wideIm[k].again))return;
+ const w=wideIm[k]={i:new Image()},failed=()=>{wideStop(w);w.i.removeAttribute('src');w.again=performance.now()+WIDE_AGAIN};
+ w.i.onload=()=>{wideStop(w);w.ok=true;draw()};
+ w.i.onerror=failed;w.timer=setTimeout(failed,PHOTO_TIMEOUT);
+ w.i.src='photos/wide/'+k+'.webp';
+}
+function wideDraw(c,k,x0,y0,zx,zy){
+ const [l,r,u,d]=WIDE.own[k];
+ c.drawImage(wideIm[k].i,x0-l*zx,y0-u*zy,(2016+l+r)*zx,(1880+u+d)*zy);
+}
+function widePaint(){
+ const near=WIDE.near[photo],own=WIDE.own[photo]&&photo;
+ for(const k in wideIm)if(k!==near&&k!==own){wideStop(wideIm[k]);delete wideIm[k]}
+ // The key names the other date only while it is in view.
+ if(wideShown!==wideNear()){wideShown=wideNear();legend()}
+ // The date's own photo always comes first.
+ if(!mainReady())return;
+ const past=pastEdge(),other=wideWanted();
+ if(other)wideLoad(other);
+ if(own&&past)wideLoad(own);
+ if(wideNear()){g.save();g.globalAlpha=DARKER;wideDraw(g,near,ox,oy,s,s);g.restore()}
+ if(own&&past&&wideIm[own]?.ok){
+  // Only outside the map's edge:  the picture is plain inside it.
+  g.save();g.beginPath();g.rect(0,0,W,Hh);g.rect(ox+1,oy+1,2016*s-2,1880*s-2);g.clip('evenodd');
+  wideDraw(g,own,ox,oy,s,s);g.restore();
+ }
+}
+// The cover over a photo's filler, with the darker photo showing in it.
+function wideMask(t,k){
+ let c=wideMasks.get(t.m);
+ if(c?.near===k)return c;
+ c=document.createElement('canvas');c.width=t.m.width;c.height=t.m.height;c.near=k;
+ const u=c.getContext('2d'),zx=c.width/t.w,zy=c.height/t.h;
+ u.drawImage(t.m,0,0);u.globalCompositeOperation='source-atop';u.globalAlpha=DARKER;
+ wideDraw(u,k,-t.x*zx,-t.y*zy,zx,zy);wideMasks.set(t.m,c);
+ return c;
+}
+const wideKey=()=>wideNear()?'<div class="lg wd"><span class="dot wd"></span><span>darker land: '+YEARS[wideNear()].name+' photo</span></div>':'';
 const noKey=()=>OLD[photo]&&OLD[photo].b?'<div class="lg np"><span class="dot np"></span><span>no photo on this date</span></div>':'';
 function blank(i,t){const w=Math.ceil(i.naturalWidth/4),h=Math.ceil(i.naturalHeight/4),c=document.createElement('canvas');c.width=w;c.height=h;const u=c.getContext('2d',{willReadFrequently:true});u.drawImage(i,0,0,w,h);const m=u.getImageData(0,0,w,h),d=m.data,f=new Uint8Array(w*h),out=new Uint8Array(w*h);let any=false;
  for(let k=0,p=0;k<f.length;k++,p+=4){const lo=Math.min(d[p],d[p+1],d[p+2]),hi=Math.max(d[p],d[p+1],d[p+2]);f[k]=lo>=249||lo>=137&&hi<=144&&hi-lo<4?1:0}
  for(let k=0;k<f.length;k++){if(f[k]!==1)continue;const st=[k],cells=[];let rim=false;f[k]=2;while(st.length){const a=st.pop(),x=a%w;cells.push(a);if(!x&&!t.x||a<w&&!t.y||x===w-1&&t.x+t.w>2016||a>=f.length-w&&t.y+t.h>1880)rim=true;if(x&&f[a-1]===1){f[a-1]=2;st.push(a-1)}if(x<w-1&&f[a+1]===1){f[a+1]=2;st.push(a+1)}if(a>=w&&f[a-w]===1){f[a-w]=2;st.push(a-w)}if(a+w<f.length&&f[a+w]===1){f[a+w]=2;st.push(a+w)}}
   if(cells.length<(rim?12:300))continue;any=true;for(const a of cells){const x=a%w,y=(a-x)/w;for(let q=Math.max(0,y-1);q<=Math.min(h-1,y+1);q++)for(let r=Math.max(0,x-1);r<=Math.min(w-1,x+1);r++)out[q*w+r]=1}}
- if(!any)return null;for(let k=0,p=0;k<out.length;k++,p+=4){d[p]=32;d[p+1]=38;d[p+2]=31;d[p+3]=out[k]?255:0}u.putImageData(m,0,0);return c}
+ if(!any)return null;for(let k=0,p=0;k<out.length;k++,p+=4){d[p]=32;d[p+1]=38;d[p+2]=31;d[p+3]=out[k]?255:0}u.putImageData(m,0,0);c.runs=runsOf(w,h,k=>out[k]);return c}
 function draw(){markerFrame=null;if(!raf)raf=requestAnimationFrame(paint)}
 const sx=x=>x*s+ox,sy=y=>y*s+oy;
 
@@ -661,15 +739,17 @@ function paint(keepMarkers=false){
  // Clear every backing pixel, including fractional CSS edges rounded up by size().
  g.setTransform(1,0,0,1,0,0);g.fillStyle=BG;g.fillRect(0,0,cv.width,cv.height);
  g.setTransform(q,0,0,q,0,0);g.imageSmoothingEnabled=true;
+ widePaint();
  if(OLD[photo]&&OLD[photo].b)noPhoto(q);
  sharpen();
+ const near=wideNear();
  for(const t of imgs[photo]||[]){
   if(!t.i?.complete||!t.i.naturalWidth||!inView(t)||(t.u&&!detailVisible(t,s*q)))continue;
   const x=sx(t.x),y=sy(t.y);
   const x0=Math.round(x*q)/q,y0=Math.round(y*q)/q;
   const w=Math.round((x+t.w*s)*q)/q-x0,h=Math.round((y+t.h*s)*q)/q-y0;
   g.drawImage(t.i,x0,y0,w,h);
-  if(t.m)g.drawImage(t.m,x0,y0,w,h);
+  if(t.m)g.drawImage(near?wideMask(t,near):t.m,x0,y0,w,h);
  }
  for(const k in OLDMAP){const i=OLDMAP[k].i;if(topo[k]&&i&&i.complete&&i.naturalWidth&&AL(k)>0){g.save();g.globalAlpha=AL(k);g.drawImage(i,ox,oy,2016*s,1880*s);g.restore()}}
  if(topo.hill&&HILL&&HILL.c&&AL('hill')>0){g.save();g.globalCompositeOperation='hard-light';g.globalAlpha=AL('hill');g.drawImage(HILL.c,ox,oy,2016*s,1880*s);g.restore()}
@@ -851,7 +931,7 @@ function bindDetails(root){
 }
 function showDetails(html){
  const body=$('detailBody');
- body.innerHTML=html;bindDetails(body);
+ body.innerHTML=html;heightLines();bindDetails(body);
  const title=body.querySelector('h3');
  detailSheet.setAttribute('aria-label',title?title.textContent:'Map Details');
  $('detailResult').textContent='';
@@ -909,8 +989,29 @@ function pickIn(px,py,t){const i=pick(px,py,t);if(i<0||hwCell(px,py)<0)return i;
 // judged by color on the smeared February map, kept apart from the readings made on the sharp photos
 const blurLine=i=>FB.has(i)?'<p style="margin:0">Probably green in February 2026, judged by color on the blurred map.</p>':'';
 const feb26=k=>'It read as green in February 2026'+(k===0?', so if it is a dead pine, it died or browned between then and December 2026.':'.');
+// ---- canopy height around each December 2026 dot:  one byte per dot, feet divided by 5, 0 where there is no reading.  Fetched with the first card.
+let TREEH=null;
+function treeHeight(i){
+ const v=TREEH?.v;
+ return ' &middot; '+(v&&!v[i]?'no height reading':'canopy here: <b>'+(v?'~'+v[i]*5+' ft':'&hellip;')+'</b>');
+}
+// A card and its More Details can both show the line, and either can open before the heights arrive.
+function heightLines(){
+ document.querySelectorAll('.canopyHere').forEach(e=>{if(TREEH)e.innerHTML=treeHeight(+e.dataset.i);else e.remove()});
+}
+function treeHeightsLoad(){
+ if(TREEH)return;
+ const F=TREEH={},stop=new AbortController(),timer=setTimeout(()=>stop.abort(),DL_WAIT);
+ // Only the file this page was packed with:  an older one can be the same length.
+ fetch('tree-heights.json?v='+D.tall.slice(0,12),{signal:stop.signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(async j=>{
+  const v=u8(j.feet5),sum=new Uint8Array(await crypto.subtle.digest('SHA-256',v));
+  if(v.length!==n||Array.from(sum,b=>b.toString(16).padStart(2,'0')).join('')!==D.tall)throw 0;
+  F.v=v;heightLines()
+ }).catch(()=>{TREEH=null;heightLines()}).finally(()=>clearTimeout(timer));
+}
 function treeCard(i){const rd=RD[yr],x=X[i]/10,y=Y[i]/10,ll=toLL(x,y);if(rd){const c=rd.g[i];openCard('<h3>'+rd.when+': '+title(rd.w[c].name)+'</h3><p style="margin:0">This spot is mapped as a '+BYK[K[i]].one+' in December 2026'+(T[i]<6?', in '+D.tn[T[i]]:'')+'.  '+(yr==='feb'&&FB.has(i)?'The sharp February 2026 photos do not show it well enough to read.':rd.w[c].name==='no usable photo'?'The '+rd.when+' photos do not show it well enough to read.':'The color shows how it read in the '+rd.when+' photo.  Software made this reading, and it can be wrong for a single tree.')+'</p>'+(yr==='feb'?blurLine(i):'')+posLine(ll[0],ll[1]),[x,y]);return}
- const k=K[i],t=T[i]<7?D.tn[T[i]]:'';let h='<h3>'+title(BYK[k].one+(yr==='dec'?crown(i):''))+'</h3><p style="margin:0">'+t+(yr==='dec'&&SP[i]?' &middot; <a href="#" data-spot="'+SP[i]+'">cluster '+SP[i]+'</a>':'')+'</p>';
+ const k=K[i],t=T[i]<7?D.tn[T[i]]:'';let h='<h3>'+title(BYK[k].one+(yr==='dec'?crown(i):''))+'</h3><p style="margin:0">'+t+(yr==='dec'&&SP[i]?' &middot; <a href="#" data-spot="'+SP[i]+'">cluster '+SP[i]+'</a>':'')+(D.tall&&yr==='dec'&&k!==6?'<span class="canopyHere" data-i="'+i+'">'+treeHeight(i)+'</span>':'')+'</p>';
+ if(D.tall&&yr==='dec'&&k!==6)treeHeightsLoad();
  const d=K[i]===0||K[i]===5||K[i]===8;
  if(k===6)h+='<p style="margin:0">A pine crown seems to have stood at this spot in January 2022.  This has not been checked tree by tree.</p>';
  else if(MV.has(i))h+='<p style="margin:0">It was bare in two or more Winters and still held leaves in December, so it was moved from possible dead pine to hardwood.  This is from photos, not a ground check.</p>';
@@ -1294,6 +1395,14 @@ $('tp').querySelectorAll('[data-zoom]').forEach(button=>button.onclick=()=>{
 });
 $('p-lay').innerHTML='<h1>Map Layers</h1><div class="dates">'+dates()+'</div><button class="btn onmap" data-open>Change These on the Map</button><button type="button" class="btn" id="comparePhotos" aria-haspopup="dialog">Compare Photos</button><div class="ovs" data-h="h2"></div><div id="ln"></div>';bindDates($('p-lay'));
 // Compare two photographs without changing the map's selection, overlays, or GPS state.
+// The comparison has a history entry of its own, so Back closes it and leaves the map as it was.
+// Closing it another way takes that entry out again, and that step back is not a choice of view.
+let compareEntry=false,droppingEntry=false;
+function enterCompare(){
+ // While the last comparison's entry is still being taken out, this waits for that step to finish
+ if(droppingEntry)return;
+ try{history.pushState({compare:true},'');compareEntry=true}catch(e){/* Back leaves the page, as before. */}
+}
 function installComparison(){
  const dialog=$('compare'),view=$('cmpView'),canvas=$('cmpMap'),ctx=canvas.getContext('2d');
  const slide=$('cmpSlide'),warnings=$('cmpWarnings'),selectors=[$('cmpLeft'),$('cmpRight')];
@@ -1494,7 +1603,10 @@ function installComparison(){
   pointers.clear();drag=divider=null;canvas.classList.remove('onDivider');
   sides.forEach(p=>p.pieces.forEach(releasePiece));sides=[];
   canvas.width=canvas.height=0;warnings.replaceChildren();
-  $('comparePhotos').focus({preventScroll:true})
+  $('comparePhotos').focus({preventScroll:true});
+  // Only from its own entry:  a second step back would leave the page
+  if(compareEntry&&history.state?.compare){droppingEntry=true;history.back()}
+  compareEntry=false
  };
  $('comparePhotos').onclick=()=>{
   fit=home!=null;x=(W/2-ox)/s;y=(Hh/2-oy)/s;z=s;
@@ -1502,6 +1614,7 @@ function installComparison(){
   slide.value='50';
   const other=photo==='dec'?'jan':'dec';
   dialog.showModal();resize.observe(view);
+  enterCompare();
   setDates(photo==='dec'?other:photo,photo==='dec'?photo:other);
   slide.focus({preventScroll:true})
  }
@@ -1557,7 +1670,8 @@ function tpSet(v){
 $('tp').querySelector('.ovs').addEventListener('scroll',e=>{const L=e.target,y=L.getBoundingClientRect().top+60;let g='trees';if(L.scrollTop+L.clientHeight>=L.scrollHeight-2&&L.scrollTop>0)return;L.querySelectorAll('section').forEach(q=>{if(q.getBoundingClientRect().top<=y)g=q.dataset.g});navAt(g)},{passive:true});
 $('zl').onclick=e=>{tpSet(!$('tp').classList.contains('on'));if(!e.detail&&$('tp').classList.contains('on'))($('layerSection').offsetWidth?$('layerSection'):$('tp').querySelector('.nav button')).focus({preventScroll:true})};$('tp').querySelector('.x').onclick=()=>{tpSet(false);$('zl').focus({preventScroll:true})};
 $('tp').addEventListener('wheel',e=>e.stopPropagation(),{passive:true});$('tp').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();tpSet(false);$('zl').focus({preventScroll:true})}});
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(card.style.display==='block'&&card.contains(document.activeElement)){e.stopPropagation();closeCard()}else if($('tp').classList.contains('on')){tpSet(false);$('zl').focus({preventScroll:true})}else if(meas){setMeas(false);$('zm').focus({preventScroll:true})}else if(document.body.classList.contains('full'))setFull(false)}});
+// an open window takes Escape for itself, so a measurement or a panel behind it stays.  Share without a modal window has to be closed here
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!modalOpen()){if(shareDialog.hasAttribute('open'))closeShare();else if(card.style.display==='block'&&card.contains(document.activeElement)){e.stopPropagation();closeCard()}else if($('tp').classList.contains('on')){tpSet(false);$('zl').focus({preventScroll:true})}else if(meas){setMeas(false);$('zm').focus({preventScroll:true})}else if(document.body.classList.contains('full'))setFull(false)}});
 const toMap=()=>{if(phone())scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})};$('tomap').onclick=focusMap;
 addEventListener('scroll',()=>document.body.classList.toggle('read',phone()&&scrollY>map.offsetHeight*.45),{passive:true});
 
@@ -1705,7 +1819,7 @@ function legend(){const rd=RD[yr],m=$('ml');let h;if(!OV.some(live))h='<b>'+SHOR
  else if(onlyTot(yr))h='<b>'+YEARS[yr].name+'</b>'+dotKey();
  else if(yr!=='dec')h='<b>'+SHORT(yr)+'</b><div class="lg">no overlay for this date</div>';
  else h='<b>December 2026</b>'+LAYERS.filter(l=>vis(l.k)).map(l=>'<div class="lg">'+swatch(l)+FN(l.name,fmt(count[l.k]))+'</div>').join('')+(clus?'<div class="lg"><span class="dot" style="background:none;border:2px solid #ffd9c9;border-radius:4px"></span>'+FN('clusters',D.spots.length)+'</div>':'')+(svOn?svKey():'')+(hwOn?'<div style="margin-top:8px"><b>Hardwood Areas</b></div>'+[1,2,3].map(c=>'<div class="lg">'+hwSw(c)+FN(HWC[c].name,HWD.a[6][c-1].toFixed(1)+' acres')+'</div>').join(''):'')+(shade?'<div style="margin-top:8px"><b>'+title(SHADES[shade].name)+'</b>'+shadeLeg(SHADES[shade])+'</div>':'');
- if(svOn&&!isDec()&&BYO.surv.has())h+=svKey();h+=noKey();
+ if(svOn&&!isDec()&&BYO.surv.has())h+=svKey();h+=noKey()+wideKey();
  const compact=compactKey(),button=$('mk');
  button.hidden=!compact;button.setAttribute('aria-expanded',!compact||!keyMin);
  button.textContent=keyMin?'Key':'Close Key';
@@ -1904,6 +2018,8 @@ $('p-help').innerHTML='<h1>How to Use This Map</h1>'
  +'<p>December 2026 has the full tree map.  February 2026 and January 2022 show December’s dead pines with that date’s reading.  To see where today’s dots fall on an old photo, set the overlay to December 2026.</p>'
  +(Object.keys(AREAS).length?'<p>Older dates show areas: pine, hardwood, open ground and so on, judged from that date alone.</p>':'')
  +'<p><b>Older photos</b> go back to '+D.old[D.old.length-1].name.slice(-4)+'.  Most were taken from planes, and single trees show clearly in only a few of them.  The two dates from 1973 to 1983 are very coarse satellite pictures.  December 2019 is the sharpest one and covers Tract 3 only.  Slanted lines mark ground with no photo.</p>'
+ +'<p><b>Land around the farm</b> comes from public photos.  Where a date has none of its own, the nearest one is shown darker, and the key names it.</p>'
+ +'<p><b>Canopy here</b> on a tree’s card is the canopy height around its dot in December 2026, to the nearest 5 ft.  It comes from photos.  In 65 checks against shadows it was typically within 3 ft, and 90% were within 14 ft.</p>'
  +(Object.keys(DOTS).length?'<p><b>Yellow dots</b> are single pines, on the dates and tracts where a test showed they can be counted.  A dashed outline marks the ground that was counted.  <b>Violet dots and rings</b> are the clearest hardwoods.  <b>Light blue rings</b>, on a few dates, are pines known from another photo.  They show once you zoom in, and they are not in the pine count.  Turn dots or area colors on and off under Layers.</p>':'')
  +(HDS.length?'<p><b>Canopy height</b>, under Layers, draws tree heights in ranges over any photo.  Its dates are in the overlay list, with no photo of their own: '+HDS.map(h=>h.w).join(' and ')+'.  Tap the map for the range at a spot.  The heights come from laser or from photos, and nothing was checked on the ground.</p>':'')
  +'<p><b>Pine survival</b>, under Layers, follows pines in Tracts 2, 3 and 4 from an older photo to December 2026.  Tract 3 can start in January 2022 or December 2019.  With the overlay on January 2022 or Early 2024, it shows the December 2019 pines on that date.</p>'
@@ -2063,9 +2179,9 @@ function readMapLink(){
  }else restoreLegacy(q);
 }
 readMapLink();
-let priorView=null,choiceEvent=null;
+let priorView=null,choiceEvent=null,viewHash=location.hash;   // the address the map last answered to
 function remember(method,hash){
- try{history[method]({farmView:hash},'',hash)}catch(e){/* Sharing still works if browser history is unavailable. */}
+ try{history[method]({farmView:hash},'',hash);viewHash=location.hash}catch(e){/* Sharing still works if browser history is unavailable. */}
 }
 const historyActions='select[data-s],[data-ov],[data-sub],[data-po],[data-sv],[data-spot],#sp tr[data-n],#p-tracts tr[data-i],#b-2026,#b-sv,#b-sv2,#matchPhoto,#zf';
 function mapChoice(e){
@@ -2085,8 +2201,13 @@ for(const type of ['change','click','keydown']){
  });
 }
 window.addEventListener('popstate',()=>{
+ const same=location.hash===viewHash,comparing=$('compare').open,dropped=droppingEntry;
+ viewHash=location.hash;droppingEntry=false;
+ if(same&&dropped){if(comparing)enterCompare();return}
+ if(comparing){compareEntry=false;$('compare').close()}
+ // The address names the same view, so only the comparison's own entry came or went:  the map stays as it is.
+ if(same&&(comparing||history.state?.compare))return;
  if(shareDialog.open)closeShare();
- if($('compare').open)$('compare').close();
  priorView=null;
  if(!location.hash)restoreView(new URLSearchParams(startLink.slice(1)));
  else readMapLink();

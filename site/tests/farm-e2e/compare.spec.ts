@@ -29,6 +29,8 @@ async function prepare(page: Page) {
     if (!image[id]) return route.abort();
     await route.fulfill({ contentType:"image/png", body:Buffer.from(image[id], "base64") });
   });
+  // The land around the map has its own spec.
+  await page.route("**/photos/wide/**", route => route.abort());
   await page.goto("/");
   await page.locator("#t-lay").click();
   return requests;
@@ -50,6 +52,31 @@ const divide = (page: Page) => page.locator("#cmpView").evaluate(view => {
   return { line: line.left + line.width / 2, handle: bounds.left + 22 + (bounds.width - 44) * value / 100, step: (bounds.width - 44) / 100 };
 });
 
+// The middle of the handle as it is painted, from its green fill just above the arrows.
+async function painted(page: Page) {
+  const slide = await page.locator("#cmpSlide").boundingBox();
+  if (!slide) throw new Error("Missing divider");
+  // 13 px above its middle the 44 px handle is still about 27 px wide inside its white edge.
+  const clip = { x: slide.x, y: Math.round(slide.y + slide.height / 2) - 14, width: slide.width, height: 2 };
+  const shot = (await page.screenshot({ clip })).toString("base64");
+  const found = await page.evaluate(async shot => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + shot;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const row = context.getImageData(0, 0, image.width, 1).data;
+    const green = Array.from({ length: image.width }, (_, x) => x).filter(x => row[4 * x] === 23 && row[4 * x + 1] === 105 && row[4 * x + 2] === 78);
+    return { first: green[0], last: green[green.length - 1], width: image.width };
+  }, shot);
+  if (found.first === undefined || found.last === undefined) throw new Error("No handle painted");
+  const scale = slide.width / found.width;
+  return { middle: slide.x + scale * (found.first + found.last + 1) / 2, width: scale * (found.last + 1 - found.first) };
+}
+
 test("comparison aligns the same ground, swaps sides and leaves map choices alone", async ({page}) => {
   const requests = await prepare(page);
   await expect(page.locator("#c")).not.toHaveAttribute("aria-busy","true");
@@ -68,6 +95,7 @@ test("comparison aligns the same ground, swaps sides and leaves map choices alon
   await page.locator("#cmpMap").press("ArrowLeft");
   await page.locator("#cmpSwap").click();
   await expect.poll(() => pair(page)).toEqual([dec,jan]);
+  await expect(divider).toHaveAttribute("aria-valuetext", "50% December 2026, 50% January 2022");
   await divider.press("Home");
   await expect.poll(() => pair(page)).toEqual([jan,jan]);
   await divider.press("End");
@@ -126,10 +154,14 @@ test("the line runs through the middle of its handle and can be dragged back fro
       await expect(page.locator("#cmpLine")).toBeVisible();
       const at = await divide(page);
       expect(Math.abs(at.line - at.handle)).toBeLessThanOrEqual(1);
+      const drawn = await painted(page);
+      expect(Math.abs(at.line - drawn.middle)).toBeLessThanOrEqual(1);
+      expect(drawn.width).toBeGreaterThan(20);
+      expect(drawn.width).toBeLessThan(34);
       // The photos have to meet at the line, not only the line at the handle.
       await expect.poll(() => pixels(at.line - box.x - 4, at.line - box.x + 4)).toEqual([[176,96,50],[41,118,69]]);
       const share = Math.round(100 * (at.handle - box.x) / box.width);
-      await expect(divider).toHaveAttribute("aria-valuetext", new RegExp(`^${share}% .+, ${100 - share}% `));
+      await expect(divider).toHaveAttribute("aria-valuetext", `${share}% January 2022, ${100 - share}% December 2026`);
       // From the very end the handle can still be taken.
       await divider.press(end);
       const y = box.y + box.height * .25;
@@ -187,16 +219,105 @@ test("Escape folds the map key when Share is not a window it can close", async (
   await expect(key).toHaveAttribute("aria-expanded","false");
 });
 
-test("Back dismisses a comparison and restores the earlier photo", async ({page}) => {
+test("Back closes a comparison and leaves the map as it was, and the next Back restores the earlier photo", async ({page}) => {
   await prepare(page);
   await page.locator('#ph [data-s="photo"]').selectOption("feb");
   await expect(page).toHaveURL(/photo=feb/);
   await page.locator("#comparePhotos").click();
   await expect(page.locator("#compare")).toBeVisible();
+  const camera = () => page.evaluate(() => globalThis.eval("[photo,ov,s,ox,oy,location.hash]"));
+  const before = await camera();
   await page.goBack();
   await expect(page.locator("#compare")).toBeHidden();
-  await expect(page.locator('#ph [data-s="photo"]')).toHaveValue("dec");
+  await expect(page.locator('#ph [data-s="photo"]')).toHaveValue("feb");
   await expect(page.locator("#cmpMap")).toHaveAttribute("width","0");
+  expect(await camera()).toEqual(before);
+  await page.goBack();
+  await expect(page.locator('#ph [data-s="photo"]')).toHaveValue("dec");
+});
+
+test("Back closes a comparison on a first visit instead of leaving the page", async ({page}) => {
+  await prepare(page);
+  const url = page.url();
+  await page.locator("#comparePhotos").click();
+  await expect(page.locator("#compare")).toBeVisible();
+  expect(page.url()).toBe(url);
+  await page.goBack();
+  await expect(page.locator("#compare")).toBeHidden();
+  await expect(page.locator("#comparePhotos")).toBeFocused();
+  expect(page.url()).toBe(url);
+  // Forward does not open it again, and does not move the map
+  const camera = () => page.evaluate(() => globalThis.eval("[photo,ov,s,ox,oy,location.hash]"));
+  await page.evaluate(() => globalThis.eval("zoom(2)"));
+  const before = await camera();
+  await page.goForward();
+  await expect(page.locator("#compare")).toBeHidden();
+  expect(await camera()).toEqual(before);
+});
+
+test("a comparison closed and opened again at once never leaves the page", async ({page}) => {
+  await prepare(page);
+  const url = page.url();
+  await page.locator("#comparePhotos").click();
+  await expect(page.locator("#compare")).toBeVisible();
+  await page.evaluate(async () => {
+    const dialog = document.getElementById("compare")!;
+    for (let turn = 0; turn < 5; turn++) {
+      const closed = new Promise(done => dialog.addEventListener("close", done, {once: true}));
+      document.getElementById("cmpClose")!.click();
+      await closed;
+      document.getElementById("comparePhotos")!.click();
+    }
+  });
+  await expect(page.locator("#compare")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean((history.state as { compare?: boolean } | null)?.compare))).toBe(true);
+  await page.goBack();
+  await expect(page.locator("#compare")).toBeHidden();
+  expect(page.url()).toBe(url);
+  await expect(page.locator("#comparePhotos")).toBeFocused();
+});
+
+test("closing a comparison by its button or Escape leaves no extra step for Back", async ({page}) => {
+  await prepare(page);
+  await page.locator('#ph [data-s="photo"]').selectOption("feb");
+  await expect(page).toHaveURL(/photo=feb/);
+  const compared = () => page.evaluate(() => Boolean((history.state as { compare?: boolean } | null)?.compare));
+  for (const close of [() => page.locator("#cmpClose").click(), () => page.keyboard.press("Escape")]) {
+    await page.locator("#comparePhotos").click();
+    await expect(page.locator("#compare")).toBeVisible();
+    await expect.poll(compared).toBe(true);
+    await close();
+    await expect(page.locator("#compare")).toBeHidden();
+    await expect.poll(compared).toBe(false);
+    await expect(page.locator('#ph [data-s="photo"]')).toHaveValue("feb");
+  }
+  await page.goBack();
+  await expect(page.locator('#ph [data-s="photo"]')).toHaveValue("dec");
+});
+
+test("a shared link opened while comparing shows its own view, and Back returns to the earlier one", async ({page}) => {
+  await prepare(page);
+  await page.locator("#comparePhotos").click();
+  await expect(page.locator("#compare")).toBeVisible();
+  await page.evaluate(() => { location.hash = "#map=1&photo=jan&layers=d1"; });
+  await expect(page.locator("#compare")).toBeHidden();
+  await expect(page.locator('#ph [data-s="photo"]')).toHaveValue("jan");
+  await page.goBack();
+  await expect(page).not.toHaveURL(/photo=jan/);
+  await expect(page.locator('#ph [data-s="photo"]')).toHaveValue("dec");
+  await expect(page.locator("#compare")).toBeHidden();
+});
+
+test("two steps back at once from a comparison restore the earlier photo", async ({page}) => {
+  await prepare(page);
+  await page.locator('#ph [data-s="photo"]').selectOption("feb");
+  await expect(page).toHaveURL(/photo=feb/);
+  await page.locator("#comparePhotos").click();
+  await expect(page.locator("#compare")).toBeVisible();
+  await page.evaluate(() => history.go(-2));
+  await expect(page.locator("#compare")).toBeHidden();
+  await expect(page).toHaveURL(/photo=dec/);
+  await expect(page.locator('#ph [data-s="photo"]')).toHaveValue("dec");
 });
 
 test("comparison never substitutes the other date when a photo fails", async ({page}) => {

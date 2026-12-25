@@ -37,8 +37,8 @@ test("Statistics and Overview keep keyboard focus below the tabs", async ({ page
   await expect(pane.locator(".estimate.live")).toBeInViewport();
 });
 
-test("sideways phones can reach Statistics directly below the map", async ({ page }) => {
-  for (const [width, height] of [[550, 320], [568, 320], [620, 350], [667, 375], [844, 390]]) {
+for (const [width, height] of [[550, 320], [568, 320], [620, 350], [667, 375], [844, 390]]) {
+  test(`a sideways phone at ${width}x${height} can reach Statistics directly below the map`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const jump = page.locator("#b-statistics");
@@ -65,8 +65,8 @@ test("sideways phones can reach Statistics directly below the map", async ({ pag
     }
     await page.locator('#ph select[data-s="photo"]').selectOption("p2018a");
     expect(await positions()).toEqual(start);
-  }
-});
+  });
+}
 
 test("wider fallback fonts keep Statistics in reach on short screens", async ({ page }) => {
   await page.setViewportSize({ width: 550, height: 320 });

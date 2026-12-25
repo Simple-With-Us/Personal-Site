@@ -211,6 +211,23 @@ test("a second shared view opens in the same tab and modifier shortcuts preserve
   await expect(page.locator("#card")).toBeHidden();
 });
 
+for (const kind of ["modal", "plain"]) test(`Escape in the ${kind} Share window closes it and keeps the measurement behind it`, async ({ page }) => {
+  // an older browser opens Share without a modal window
+  if (kind === "plain") await page.addInitScript(() => { Object.defineProperty(HTMLDialogElement.prototype, "showModal", { value: undefined }); });
+  await page.goto("/");
+  await page.evaluate(() => globalThis.eval("setMeas(true);meas.push([700,800],[720,885]);measText();drawMarkers()"));
+  const points = () => page.evaluate(() => globalThis.eval("meas&&meas.length"));
+  await page.locator("#share").click();
+  await expect(page.locator("#shareDialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#shareDialog")).toBeHidden();
+  expect(await points()).toBe(2);
+  await expect(page.locator("#share")).toBeFocused();
+  // with Share gone, Escape ends the measurement as before
+  await page.keyboard.press("Escape");
+  expect(await points()).toBeFalsy();
+});
+
 test("the device location, measurement and page query stay out of shared links", async ({ page }) => {
   await page.goto("/?private=example#photo=dec");
   await page.evaluate(() => globalThis.eval(

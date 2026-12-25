@@ -1,5 +1,9 @@
 # Status
 
+- 2026-12-25: The farm map has one more layer, Ground Changes Since 2017, off at first.  The Summary says what the dead pine range leaves out, and the February 2026 readings are credited to one AI reader, not software.  See [Ground Changes Since 2017](docs/rollouts/2026-12-25-farm-ground-changes.md).
+
+- 2026-12-25: On a phone, a tree's card keeps its position buttons, More and Close in reach and shows an arrow while there is more to read.  Turning the phone keeps the whole farm in view.  Land around the farm that fails to load is asked for again, and My Location waits for a real answer.  See [Farm Map Fixes for iPhone](docs/rollouts/2026-12-25-farm-iphone-fixes.md).
+
 - 2026-12-25: Close-up photo pieces that wait more than three seconds get a small "Loading detail…" cue.  It takes no tap, stays clear of every control and leaves when the last piece arrives.  See [Loading Detail Cue](docs/rollouts/2026-12-25-farm-loading-detail-cue.md).
 
 - 2026-12-25: The farm map shows public photos of the land around the farm instead of a dark edge, and a tree's card gives the canopy height around it.  See [land around the farm and tree heights](docs/rollouts/2026-12-25-farm-surroundings-and-tree-heights.md).

@@ -143,3 +143,15 @@ test("the January photo and follow-up counts keep their separate denominators", 
   await expect(pane.locator("#b-statistics")).toBeVisible();
   await expect(pane.locator("details[open]")).toHaveCount(0);
 });
+
+test("the January and February views say who read the photo", async ({ page }) => {
+  await page.goto("/");
+  const photo = page.locator('#ph select[data-s="photo"]');
+  for (const [date, who, other] of [["feb", "One AI reader made", "Software made"], ["jan", "Software made", "One AI reader made"]]) {
+    await photo.selectOption(date);
+    await expect(page.locator("#p-sum")).toContainText(`${who} these readings, and they can be wrong for a single tree.`);
+    await expect(page.locator("#p-sum")).not.toContainText(other);
+    await page.evaluate(() => (0, eval)("treeCard(Array.from(K).findIndex((k,i)=>k===0&&RD.feb.g[i]===1&&RD.jan.g[i]===1))"));
+    await expect(page.locator("#card")).toContainText(`${who} this reading, and it can be wrong for a single tree.`);
+  }
+});

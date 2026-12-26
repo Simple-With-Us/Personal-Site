@@ -991,10 +991,16 @@ function clearLabels(b,m,L,U,Q,B,numbers){
  }
 }
 // Shows a box of the ground.  On a turned map the points inside it give a closer fit than its corners.
-function fit(ground,m,points){endTurn();m=m==null?40:m;const all=ground===ALLB,b=turnedBox(ground,all?ALLP:points);home=all?m:null;const{l:L,u:U,r:Q,b:B}=ins();s=Math.max(.05,Math.min(30,(W-L-Q-m*2)/(b[2]-b[0]),(Hh-U-B-m*2)/(b[3]-b[1])));ox=L+(W-L-Q)/2-(b[0]+b[2])/2*s;oy=U+(Hh-U-B)/2-(b[1]+b[3])/2*s;if(all&&!clearLabels(b,m,L,U,Q,B)){
+function fit(ground,m,points){endTurn();m=m==null?40:m;const all=ground===ALLB,b=turnedBox(ground,all?ALLP:points);home=all?m:null;const{l:L,u:U,r:Q,b:B}=ins();s=Math.max(.05,Math.min(30,(W-L-Q-m*2)/(b[2]-b[0]),(Hh-U-B-m*2)/(b[3]-b[1])));ox=L+(W-L-Q)/2-(b[0]+b[2])/2*s;oy=U+(Hh-U-B)/2-(b[1]+b[3])/2*s;if(all){
  // Allow imagery under the date bar only if the labels still clear every control.
- // A map under 320 px wide can have no clear place for the names at all.  Then the numbers take one.
- if(!((L||U)&&clearLabels(b,m,0,0,Q,B))&&slimView.matches&&!clearLabels(b,m,L,U,Q,B,true))clearLabels(b,m,0,0,Q,B,true)
+ const named=clearLabels(b,m,L,U,Q,B)||(L||U)&&clearLabels(b,m,0,0,Q,B);
+ // A map under 320 px wide can have no clear place for the names at all, or show numbers at the scale the names would need.
+ // Then the farm takes the largest place that keeps its numbers clear, and goes under the date bar only for a clear gain.
+ if(slimView.matches&&(!named||compactTractBadges())){
+  let best=named?[s,ox,oy]:null;
+  for(const [l,u] of L||U?[[L,U],[0,0]]:[[0,0]])if(clearLabels(b,m,l,u,Q,B,true)&&(!best||s>best[0]*(l===L&&u===U?1:1.15)))best=[s,ox,oy];
+  if(best)[s,ox,oy]=best
+ }
 }tip.style.display='none';draw()}
 function zoom(f,x,y){endTurn();if(home!=null)homeWas={home,s,ox,oy,turn,W,Hh};home=null;x=x==null?W/2:x;y=y==null?Hh/2:y;const z=Math.max(.05,Math.min(24,s*f));ox=x-(x-ox)*z/s;oy=y-(y-oy)*z/s;s=z;if(backHome())home=homeWas.home;tip.style.display='none';draw()}
 const backHome=()=>{const h=homeWas;return!!h&&h.W===W&&h.Hh===Hh&&h.turn===turn&&Math.abs(s/h.s-1)<1e-6&&Math.hypot(ox-h.ox,oy-h.oy)<.5};
@@ -1705,10 +1711,12 @@ function focusMap(){
 }
 // The handle lifts the sheet over the map and folds it back to its peek.
 const sheetHandle=$('sheetHandle');let pull=null;
+// Focus scrolls a handle that is partly below the screen into view.  That little is not a lifted sheet.
+const sheetLifted=()=>phone()&&scrollY>sheetHandle.offsetHeight;
 sheetHandle.onclick=e=>{
  const after=pull?.by&&e.timeStamp-pull.end<500;pull=null;
  if(e.detail&&after)return;   // the end of a pull is not a tap, but a later click with no touch before it, as from a screen reader, is one
- if(phone()&&scrollY>0)return focusMap();
+ if(sheetLifted())return focusMap();
  scrollTo(0,map.offsetHeight);
  activeTab()?.focus({preventScroll:true})
 };
@@ -2114,7 +2122,7 @@ const toMap=()=>{if(phone())scrollTo({top:0,behavior:matchMedia('(prefers-reduce
 addEventListener('scroll',()=>{
  const lifted=phone()&&scrollY>0;
  document.body.classList.toggle('read',lifted&&scrollY>map.offsetHeight*.45);
- $('sheetHandle').setAttribute('aria-expanded',lifted);
+ sheetHandle.setAttribute('aria-expanded',sheetLifted());
  fitTitle();
  clearControls()
 },{passive:true});

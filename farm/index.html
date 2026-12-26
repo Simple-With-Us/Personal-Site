@@ -605,6 +605,13 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 @media(max-width:359px){#ml .lg span{white-space:normal}}
 /* With no room for a line of the title under the map only the handle shows (fitTitle in farm.js).  A phone on its side has no handle from 550 px on and keeps its row. */
 @media screen and (max-width:549px){body.handleOnly #top{opacity:0;pointer-events:none}}
+/* A short screen, which is also what large text makes of a phone, draws its handle in less room.  The same button lies over it, and a swipe there scrolls the page. */
+@media screen and (max-height:500px) and (max-width:549px){
+ #sheetHandle{display:block;position:absolute;inset:0 0 auto;z-index:1;height:24px;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:pan-y;border-radius:16px 16px 0 0}
+ #sheetHandle span{display:none}
+ body.handleOnly #sheetHandle{height:44px}
+ #top button{position:relative;z-index:2}
+}
 /* Where the layer list has less room than its longest words need beside a switch, each name takes the line under it. */
 #tp .ovs{container-type:inline-size}
 @container(max-width:220px){

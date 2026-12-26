@@ -266,8 +266,8 @@
   ],
   "trust": [
    "Trees were found by software on the photos.  Nothing was checked on the ground.",
-   "The live pine numbers come from AI readers counting 338 random squares without seeing the dots.{{Tract 1: 16 squares|Tract 2: 77 squares|Tract 3: 74 squares|Tract 4: 73 squares|Tract 5: 84 squares|Tract 6: 14 squares}}In Tract 3 the squares were counted on single February 2026 photos, and the pines that died since were taken off.  Tracts 2 and 4 were checked the same way, 30 squares each, and held.  Where a big crown has more than one dot, which one is extra is not known, so none were removed.",
-   "For live pines in December 2026, the range covers which sample squares were checked and differences between photo readers.  It is a rough range.  Tract 6, with only 14 squares, is very uncertain.  The range leaves out mistakes all the readers share and pines hidden under taller trees.  The standing dead range and the ranges for other dates cover only which squares were picked, not differences between readers.",
+   "The live pine numbers come from AI readers counting 338 random squares without seeing the dots.{{Tract 1: 16 squares|Tract 2: 77 squares|Tract 3: 74 squares|Tract 4: 73 squares|Tract 5: 84 squares|Tract 6: 14 squares}}In Tract 3 the squares were counted on single February 2026 photos, minus pines that seem to have died since.  Tracts 2 and 4 were checked the same way, 30 squares each, and held up.  Where a big crown has more than one dot, which one is extra is not known, so none were removed.",
+   "For live pines in December 2026, the range covers which sample squares were checked and differences between photo readers.  It is a rough range.  Tract 6, with only 14 squares, is very uncertain.  The range leaves out mistakes all the readers share and pines hidden under taller trees.  The standing dead range and the ranges for other dates allow only for which squares happened to be picked, not for differences between readers.",
    "Two AI readers marked every dead pine in 72 random squares in Tracts 2 to 4 without seeing the dots.  This is how the dots compare:{{likely ones that are right: 82% (74–89)|dead pines the likely ones find: 80% (71–87)}}Possible ones are right about a third of the time.  Tract 5 had too few to tell."
   ],
   "hw": [
@@ -1315,7 +1315,7 @@
      ]
     ]
    ],
-   "note": "At close zoom, the January 2022 photo shows about 17 cm per pixel inside the tracts.  Farther out, the base photo shows 40 cm per pixel at its finest.  Both views use the same map positions.  It includes drone photos taken on January 15 and 16, 2022.  A few patches may be from another day."
+   "note": "At close zoom, the January 2022 photo shows about 17 cm per pixel inside the tracts.  Farther out, the base photo shows 40 cm per pixel at its finest.  Both views use the same map positions.  It includes drone photos taken on January 15 and 16, 2022."
   }
  },
  "older_areas": {
@@ -2753,7 +2753,7 @@
     ]
    ],
    "without": "Tracts 1, 5 and 6 were not counted on this date.",
-   "note": "The totals come from 48 random squares, 16 in each tract, read by AI readers and used to correct a computer’s count.  That is a small sample, so read the ranges, not the single numbers.  The ranges cover only which squares were picked.  The computer’s single marks were not good enough to show.  Nothing was checked on the ground."
+   "note": "The totals come from 48 random squares, 16 in each of Tracts 2 to 4, read by AI readers and used to correct a computer’s count.  That is a small sample, so read the ranges, not the single numbers.  The ranges allow only for which squares happened to be picked.  The computer’s single marks were not good enough to show.  Nothing was checked on the ground."
   },
   "p2020": {
    "seen": false,
@@ -2775,7 +2775,7 @@
      "89%"
     ]
    ],
-   "note": "Two AI readers who couldn’t see each other’s marks read 40 random squares in Tract 3.  On the 20 kept for the test, the dots found 90% of all their pines and 99% of the ones they were sure of.  About 1 in 4 of their marks were maybes: small tufts in green weeds.  The Tract 4 total comes from 36 squares read by eye.  The ranges cover only which squares were picked.  Nothing was checked on the ground.",
+   "note": "Two AI readers who couldn’t see each other’s marks read 40 random squares in Tract 3.  On the 20 kept for the test, the dots found 90% of all their pines and 99% of the ones they were sure of.  About 1 in 4 of their marks were maybes: small tufts in green weeds.  The Tract 4 total comes from 36 squares read by eye.  The ranges allow only for which squares happened to be picked.  Nothing was checked on the ground.",
    "day": "September 5 or 6, 2020",
    "tot": [
     [
@@ -2812,7 +2812,7 @@
    ],
    "acre": 540,
    "day": "December 21, 2019",
-   "note": "The test used 40 random squares the tree finder never saw.  Two AI readers who couldn’t see each other’s marks counted 1163 and 1156 pines in them, and the dots came to 1161.  The range covers only the luck of which squares were picked, not reader error.  Nothing was checked on the ground."
+   "note": "The test used 40 random squares the tree finder never saw.  Two AI readers who couldn’t see each other’s marks counted 1163 and 1156 pines in them, and the dots came to 1161.  The range allows only for which squares happened to be picked, not for reader error.  Nothing was checked on the ground."
   },
   "p2018b": {
    "seen": false,
@@ -2889,7 +2889,7 @@
      "100%"
     ]
    ],
-   "note": "Faint and small pines were left out, so the real number is higher."
+   "note": "Faint and small pines were left out, so the real number is probably higher."
   },
   "p2014": {
    "seen": false,

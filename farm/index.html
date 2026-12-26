@@ -13,7 +13,12 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
 #app{display:flex;height:100%}
-#side{order:-1;width:370px;flex:none;background:#fff;display:flex;flex-direction:column;min-height:0}
+#side{order:-1;width:var(--side-w,330px);flex:none;background:#fff;display:flex;flex-direction:column;min-height:0}
+/* On a wide screen a divider on the panel's right edge sets its width.  farm.js keeps the width, the limits and the spoken value.  It is not shown on phones or on paper. */
+#sideGrip{display:none}
+@media(min-width:781px) and (min-height:501px){#side{position:relative}#sideGrip{display:block;position:absolute;right:-5px;top:0;bottom:0;z-index:2;width:11px;cursor:col-resize;touch-action:none;background:linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat}#sideGrip:is(:hover,:focus-visible){background-image:linear-gradient(#0b573b,#0b573b)}}
+/* With large text the tabs wrap inside the panel or the phone's sheet, instead of running over the map or past the screen.  A short window has its own rule below, except one as narrow as Safari's 200% text makes an upright phone. */
+@media(min-height:501px),(max-width:359px){#tabs{flex-wrap:wrap}}
 #skipNav a{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));z-index:30;padding:11px 14px;background:#fff;color:var(--acc);border-radius:8px;font-weight:600;clip-path:inset(50%)}
 #skipNav a:focus{clip-path:none}
 body.full #skipDetails,body.none #skipNav{display:none}
@@ -42,6 +47,15 @@ body.full #skipDetails,body.none #skipNav{display:none}
 /* A tract's line under its card in the Tracts tab, only for the newest photo: open, it says where the estimate and the last canopy reading come from, and its button opens Summary's topic on how far the counts can be trusted.  That button is a page button; the rules of the list of the download line do not reach it. */
 .tractNotes p{margin:0;padding:0 12px 10px}
 .tractNotes .btn{margin:0}
+/* A tract's counts by date, a second closed line under its card in the Tracts tab on every date:  a note, then the counts of dots and the best estimates in two groups, one row per date with a Show button that opens that date over the tract.  A row wraps, so nothing gets wider than the pane. */
+.tractDates>p{margin:0;padding:0 12px 4px}
+.tractDates .tractMarks{margin:12px 12px 0}
+.dateBody{padding-bottom:6px}
+.dateRow{padding:6px 12px 8px;border-bottom:1px solid var(--line)}
+.dateTop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px}
+.dateTop .btn{margin:0;flex:none;min-height:44px}
+.dateRow p{margin:0;padding-top:2px}
+.tractDates .now{font-weight:600;color:var(--acc)}
 #shareDialog h2{margin:0 36px 0 0;font-size:20px}
 #closeShare{position:absolute;right:8px;top:8px;background:transparent;font:24px/1 system-ui;border:none;width:44px;height:44px;color:var(--mut);cursor:pointer}
 #shareLink{display:block;width:100%;margin:12px 0;padding:10px;border:1px solid #aeb8b3;border-radius:8px;font-size:16px;height:44px;color:var(--ink)}
@@ -95,10 +109,10 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 .marks{margin:0 0 10px}
 .mark{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
 .mark dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
-.countNotes{margin:0 0 14px;border-bottom:1px solid var(--line)}
-.countNotes summary{cursor:pointer;color:var(--acc);font-weight:600;line-height:1.4;padding:12px 0;min-height:44px}
-.countNotes summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.countNotes p{font-size:.94em}
+.countNotes,.dotNotes{margin:0 0 14px;border-bottom:1px solid var(--line)}
+.countNotes summary,.dotNotes summary{cursor:pointer;color:var(--acc);font-weight:600;line-height:1.4;padding:12px 0;min-height:44px}
+.countNotes summary:focus-visible,.dotNotes summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.countNotes p,.dotNotes p{font-size:.94em}
 /* Keep the route into the full statistics beside the first overview. */
 .summaryIntro,.summaryHead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
 .summaryIntro strong,.summaryIntro span{display:block}
@@ -191,6 +205,9 @@ body:has(#detailSheet[open]){overflow:hidden}
 }
 #card .x{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--mut)}
 #zc{position:absolute;right:var(--ir);top:var(--it);display:grid;gap:7px}
+/* only an upright phone shows the sheet's handle, the strip of headline numbers and the joined button groups */
+.zgroup{display:contents}
+#sheetHandle,#peekFigures{display:none}
 #zc button{width:44px;height:44px;border:0;border-radius:8px;background:#fff;cursor:pointer;box-shadow:0 1px 5px #0005;font-size:22px;line-height:1;display:grid;place-items:center;color:var(--ink)}
 #zc button[aria-pressed=true],#zc button[aria-expanded=true]{background:#17694e;color:#fff}
 #zg small:empty,#gpsStatus:empty,#gpsFull{display:none}
@@ -203,6 +220,10 @@ body:has(#detailSheet[open]){overflow:hidden}
 #gpsStatus{margin:2px var(--in) 6px;padding:8px 10px;background:var(--soft);border-radius:8px;font-size:14px;color:var(--ink)}
 body.full #gpsFull:not(:empty){display:block;max-width:260px;padding:4px 8px;border-radius:6px;background:#1b1f1ae6;color:white;font-size:13px}
 #zc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* The compass shows only while the map is turned.  It hangs below the other buttons, so none of them moves when it comes or goes. */
+#zc #zn{position:absolute;right:0;top:calc(100% + 7px)}
+#zc #zn svg{width:32px;height:32px;stroke:none}#zn .north{fill:#c22f1e}#zn .south{fill:#8b948d}
+#sn{display:inline-block}
 #tl{position:absolute;left:var(--il);top:var(--it);max-width:calc(100% - var(--il) - var(--ir) - 54px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
 #ph{pointer-events:auto;background:#fff;border-radius:10px;box-shadow:0 1px 5px #0005;padding:4px 14px;max-width:100%}
 #ph label,.dates label{display:grid;grid-template-columns:50px minmax(0,1fr);column-gap:8px;white-space:nowrap;align-items:center;font-size:13.5px;color:var(--ink)}#ph label{height:41px}#ph label+label{border-top:1px solid #d9ddd6}#ph select,.dates select{font-size:14px;font-weight:600;min-width:0}#ph select{border-color:transparent;padding:0 20px 0 6px;background-position:right 0 center;width:100%;max-width:100%}#ph select.off,.dates select.off{color:var(--mut);font-weight:400}#ph select:focus-visible{outline:2px solid #17694e;outline-offset:-2px}.dates label{grid-template-columns:minmax(56px,max-content) minmax(0,1fr)}.dates{margin:4px 0 14px;display:grid;gap:8px}.dates select{height:44px;font-size:16px}#ph select option{background:#fff;color:#222;font-weight:400}
@@ -257,7 +278,7 @@ body.full #gpsFull:not(:empty){display:block;max-width:260px;padding:4px 8px;bor
 /* On a wide screen the key sits at the bottom left, clear of the tracts, and moves right while a tree card is open there. */
 @media(min-width:781px) and (min-height:501px){#ml{right:auto;left:var(--il);bottom:64px}#map:has(#card[style*="block"]) #ml{left:auto;right:var(--ir);bottom:calc(var(--ib) + 60px)}}
 #tomap{display:none}
-body.wide{--pin:34px}body.wide #side{width:min(760px,66vw);font-size:17px}body.wide .pane{padding:22px var(--pin) 40px}body.wide #top{padding:18px var(--pin) 6px}body.wide #tabs{padding:0 var(--pin);justify-content:flex-start;gap:30px}body.wide #tabs button{font-size:16px}body.wide .kpis .lab{font-size:15.5px}body.wide .kpi .big{font-size:28px}body.wide .mut{font-size:15.5px}
+body.wide{--pin:34px}body.wide #side{font-size:17px}body.wide .pane{padding:22px var(--pin) 40px}body.wide #top{padding:18px var(--pin) 6px}body.wide #tabs{padding:0 var(--pin);justify-content:flex-start;gap:30px}body.wide #tabs button{font-size:16px}body.wide .kpis .lab{font-size:15.5px}body.wide .kpi .big{font-size:28px}body.wide .mut{font-size:15.5px}
 body.full{overflow:hidden}body.full #side{display:none}
 body.full #map{position:fixed;inset:0;height:100vh;height:100dvh;z-index:20}
 body.full #full{background:#1b1f1a;border:1px solid #fff9}
@@ -407,8 +428,6 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #ph #retryPhoto{width:100%;min-height:48px;padding:3px 4px;color:#764000;font-size:13px;line-height:1.2;overflow-wrap:anywhere}
  #ph #photoIssue{display:block;color:var(--ink);font-size:12px;line-height:1.2;font-weight:400;margin-bottom:.25em;pointer-events:none}
  #ph #retryLabel{pointer-events:none}
- /* below the date box with room for the chosen tree, and below the map buttons beside it */
- #card.hasPoint{max-height:max(110px,min(calc(100% - var(--tl,142px) - 100px),calc(100% - var(--zb,211px) - var(--ib))))}
 }
 @media(any-pointer:coarse){
  #wide,#tabs button,.btn,.kb,#ph select,.pane select,.pane label.l{min-width:44px;min-height:44px}
@@ -466,6 +485,10 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #ph .dateCaption{font-size:10px}
  #map.measuring #msg{max-width:calc(100% - var(--il) - var(--ir) - 54px)}
 }
+/* Where the column of map tools fills the map's height, the compass stands beside it. */
+@media(max-height:299px) and (max-width:472px){#zc #zn{top:102px;right:51px}}
+/* Safari's 200% text lays a phone out at half its width.  A card or the key would lie over the compass there, unless a note under the dates has made the map taller. */
+@media(max-height:500px) and (max-width:239px){#map:is(:not(:has(#phn:not(:empty))),:has(#card[style*="block"])) #zc #zn{top:102px;right:51px}}
 @media(max-height:500px){
  /* Keep the error inside the Retry button.  The neighboring notices
     share the space left by its actual width, including with larger text. */
@@ -522,6 +545,53 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 }
 @media(max-height:500px) and (max-width:472px){
  #card{--point-card-gap:48px}
+}
+/* Safari's 200% text lays a phone out at half its size:  about 195 to 220 by 330 to 395 upright, and 420 to 478 by 180 to 220 on its side. */
+@media(max-height:500px){
+ /* a date that has no room on one line takes two, inside its box */
+ #ph .dateValue{white-space:normal}#ph label.dateChoice{height:auto;min-height:48px}
+ #ph :is(.dateCaption,.dateValue){overflow-wrap:anywhere}#ph .dateFace{padding-block:2px}
+ #ph .po,#ph .po.hot{height:auto;min-height:48px;line-height:1.15}
+ /* there the arrow stands beside the second line, because the first has no room for it */
+ @container(max-width:117px){#ph .dateFace::after{top:auto;bottom:5px}#ph .dateCaption{padding:0}}
+}
+@media(max-height:500px) and (max-width:266px){
+ /* the key and Full Screen stay inside the right edge, and a small scale with North under it fits beside them */
+ #ml.min{left:auto;right:calc(var(--ir) + 56px)}
+ #ml.min #mk:not([hidden]){padding:0 10px}
+ #full{left:auto;right:var(--ir)}
+ #sc{flex-direction:column;align-items:flex-start;gap:1px;padding:4px 3px;font-size:11px;white-space:nowrap}
+}
+@media(max-height:500px) and (max-width:239px){
+ /* a taller map gives a card room for its buttons and some lines of text */
+ body:not(.full) #map{height:calc(100svh - 24px)}
+ .pane :is(td,th){overflow-wrap:anywhere;white-space:normal}
+ #card .go{gap:6px}#card .go .btn{font-size:14px;padding:3px 2px}
+ #tp,body.full #tp{width:100vw;border-radius:0}#tp .ovs{padding-inline:10px}#tp .or label{gap:5px}
+}
+/* the note under the dates gives its room to an open card, which names its date itself */
+@media(max-height:500px) and (max-width:239px),(max-height:299px) and (min-width:400px){
+ #map:has(#card[style*="block"]) #phn:not(:empty){visibility:hidden;max-height:0;min-height:0;padding:0;border:0;overflow:hidden}
+}
+@media(max-height:299px) and (min-width:400px){
+ /* the map is never taller than the screen.  The dates take one row, the tools another beside them, and a card's four buttons share its top row (fitCard in farm.js). */
+ body:not(.full) #map{height:min(100svh,max(220px,60svh))}
+ #zc{grid-auto-flow:column}
+ #zc #zn{top:calc(100% + 7px);right:0}
+ #tl,#map.measuring #msg{max-width:calc(100% - var(--il) - var(--ir) - 209px)}
+ #card{--point-card-gap:4px;width:min(310px,calc(100% - var(--il) - var(--ir)));min-height:88px}
+ #card:has(.cardTop .go){padding-bottom:12px}
+ #card .cardTop:has(.go){padding-top:5px}
+ #card .cardTop .go{flex:1;min-width:0;flex-wrap:nowrap;gap:6px;margin:0;padding:0}
+ @container(max-width:175px){#ph .dateFace::after{top:auto;bottom:5px}#ph .dateCaption{padding:0}}
+ @container(min-width:140px){
+  #ph{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.86fr)}
+  #ph label.dateChoice{padding:0 7px}
+  #ph .dateCaption{font-size:10.5px}
+  #ph .dateValue{font-size:13px}
+  #ph .po,#ph .po.hot{grid-column:auto;display:flex;flex-direction:column;justify-content:center;gap:2px;height:auto;min-height:48px;line-height:1.05;padding:2px 3px;border-top:0;border-left:1px solid var(--line);border-radius:0 10px 10px 0;text-align:center;font-size:11px;white-space:normal}
+  #ph .po svg{width:17px;height:17px;flex:none}
+ }
 }
 /* A short visible hint leaves the full loading message available to assistive technology.
    It follows the map's own busy mark, because other messages reuse the message box. */
@@ -603,10 +673,62 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #tl:has(>#photoState:not([hidden])){grid-template-columns:minmax(44px,1fr) fit-content(calc(100% - 50px))}
 }
 #paper,#printHeading,#printScope{display:none}
+#p-help a{color:var(--acc)}
 @page{size:landscape;margin:0.3in}
+/* An upright phone: the map keeps the screen and the sheet peeks over its foot
+   with its handle, the title row and the tabs.  Both headline numbers lie in a
+   strip over the foot of the map, and the map buttons sit in two joined groups. */
+@media(max-width:780px) and (min-height:501px){
+ :root{--peek:150px}
+ #map{height:calc(100vh - var(--peek));height:calc(100svh - var(--peek))}
+ #panelNav{display:flex;flex-direction:column}
+ #panelNav:before{content:none}
+ #sheetHandle{display:block;order:-1;width:100%;height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;border-radius:16px 16px 0 0}
+ #sheetHandle span{display:block;width:44px;height:5px;border-radius:3px;background:#c3cabf;margin:19px auto 0}
+ /* the strip is the top of the sheet for the eye only: the sheet slides over it as it lifts */
+ #peekFigures{display:block;position:absolute;left:0;right:0;bottom:0;z-index:2;padding:2px var(--in) 0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -3px 14px #0004}
+ #peekFigures:empty,body:is(.full,.sheet) #peekFigures{display:none}
+ /* each number keeps its label and its tract on two lines until larger text needs more room */
+ .peekRow{display:flex;flex-wrap:wrap;gap:0 10px;font-variant-numeric:tabular-nums}
+ .peekFigure{flex:1 1 0;min-width:min(100%,140px);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;background:#edf6f1;border-radius:10px;padding:2px 8px;font-size:12.5px}
+ .peekFigure.dead{background:#fcf1ec}
+ .peekFigure b{order:-1;margin:0;font-size:18px;line-height:1.2;color:var(--acc)}
+ .peekFigure.dead b{color:#a03917}
+ .peekFigure span:not(.rg){flex-basis:100%;font-size:12.5px;line-height:1.3;color:var(--mut)}
+ .peekFigure .rg{display:none}
+ /* the compass has the place above the four tools while the map is turned; with north up that place and the gaps pass a touch to the map */
+ #zc{display:flex;flex-direction:column;align-items:flex-end;padding-top:44px;pointer-events:none}#zc button{pointer-events:auto}#zc #zn{top:0}
+ #mapTools{order:-1}
+ .zgroup{display:grid;gap:0;background:#fff;border-radius:10px;box-shadow:0 1px 5px #0005;overflow:hidden}
+ #zc .zgroup button{border-radius:0;box-shadow:none}
+ #zoomPair{grid-template-columns:44px 44px}
+ #zc #mapTools button+button{box-shadow:inset 0 1px 0 #0003}
+ #zc #zoomPair button+button{box-shadow:inset 1px 0 0 #0003}
+ #zc :is(#zi,#zo){display:grid}
+ /* the layer sheet has Zoom In and Zoom Out of its own, the ruler takes the room, and a card has the foot of the map */
+ body.sheet #zoomPair,#map.measuring #zoomPair,body:not(.sheet) #map:has(#card[style*="block"]) #zoomPair{display:none}
+ /* with larger text a date wraps instead of running into the next one, and its row grows */
+ #ph .dateValue{white-space:normal}#ph label.dateChoice{height:auto;min-height:48px}
+ /* with larger text the ruler's buttons drop below its readout, so its words stay whole */
+ #map.measuring .rulerReadout{flex-wrap:wrap}
+ /* the strip has the foot of the map, so the foot controls and a card sit above it; a card stops above the four tools, and the foot controls ride above the sheet's edge as it rises */
+ body:not(.sheet) #map>:is(#full,#ml,#sc){bottom:calc(var(--ib) + max(var(--strip,0px),var(--lift,0px)))}
+ #map>#card{bottom:calc(var(--ib) + var(--strip,0px));max-height:max(110px,min(calc(100% - var(--tl,142px) - 100px - var(--strip,0px)),calc(100% - var(--it) - 228px - var(--ib) - var(--strip,0px))))}
+ /* a control that the sheet's edge would cut, or that would meet another, hides until it is whole again (farm.js) */
+ #map .cut{visibility:hidden}
+ #map.printing .cut{visibility:visible}
+}
+/* A narrow phone gives each headline number three lines of its own. */
+@media(max-width:780px) and (min-height:501px) and (max-width:359px){
+ .peekFigure{min-width:0}
+ .peekFigure>:is(strong,b,span:not(.rg)){flex-basis:100%}
+ .peekFigure b{order:0}
+ .peekFigure span:not(.rg){order:1}
+}
+
 @media print{
  html,body,#app{height:auto;display:block;background:white}
- #side,#zc,#tl,#ph,#phn,#msg,#detailCue,#card,#tp,#full,#tomap,#tip,#mk,#ann,#none,#shareDialog,#detailSheet,#skipNav{display:none!important}
+ #side,#zc,#tl,#ph,#phn,#msg,#detailCue,#card,#tp,#full,#tomap,#tip,#mk,#ann,#none,#shareDialog,#detailSheet,#skipNav,#peekFigures{display:none!important}
  #app #map{display:grid;grid-template-columns:minmax(0,1fr) 235px;grid-template-rows:auto 1fr;gap:12px 18px;position:static!important;height:auto!important;min-height:0!important;overflow:visible;background:#fff}
  #c,#paper{grid-column:1;grid-row:1/3;min-width:0;width:100%;height:auto;max-height:98vh;object-fit:contain;object-position:top center}
  #map.printing #c,#map.printing #sc{display:none!important}
@@ -731,20 +853,23 @@ body:has(#compare[open]){overflow:hidden}
 <div id="app">
  <div id="map">
   <canvas id="paper" aria-hidden="true"></canvas>
-  <div id="printHeading"><h1>Tree Farm Analysis</h1><p id="printDates"></p><div id="printEstimates"></div><span class="mut">Tract lines are approximate.&#160; The trees were identified from imagery without a ground check.</span></div>
-  <canvas id="c" tabindex="0" aria-label="Map of the farm.  Drag to move, scroll or pinch to zoom, arrow keys to move, plus and minus to zoom, Enter to inspect center."></canvas>
+  <div id="printHeading"><h1>Tree Farm Analysis</h1><p id="printDates"></p><div id="printEstimates"></div><span class="mut">Tract lines are approximate.&#160; The trees were identified from imagery without a ground check.<br>treetracts.com/familyfarm</span></div>
+  <canvas id="c" tabindex="0" aria-label="Map of the farm.  Drag to move, scroll or pinch to zoom, arrow keys to move, Shift with the left or right arrow to turn, plus and minus to zoom, Enter to inspect center."></canvas>
   <div id="tl"><div id="ph" role="group" aria-label="dates"></div><div id="phn"></div>
    <span id="gpsFull" aria-hidden="true"></span>
    <div id="photoState" hidden><span id="photoMessage" role="status"></span><button id="retryPhoto" aria-describedby="photoMessage"><span id="photoIssue" aria-hidden="true"></span><span id="retryLabel">Retry Photo</span></button></div>
   </div>
   <div id="zc">
-   <button id="zi" aria-label="zoom in" title="zoom in">+</button>
-   <button id="zo" aria-label="zoom out" title="zoom out">&minus;</button>
+   <div class="zgroup" id="zoomPair" role="group" aria-label="Zoom"><button id="zi" aria-label="zoom in" title="zoom in">+</button><button id="zo" aria-label="zoom out" title="zoom out">&minus;</button></div>
+   <div class="zgroup" id="mapTools">
    <button id="zf" aria-label="show the whole farm" title="show the whole farm"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6.5 9.5V20h11V9.5"/></svg></button>
    <button id="zg" aria-label="My Location" aria-pressed="false" aria-describedby="gpsStatus" title="My Location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><small aria-hidden="true"></small></button>
    <button id="zm" aria-label="measure a distance" aria-pressed="false" title="measure a distance or an area"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
    <button id="zl" aria-label="map layers" aria-expanded="false" aria-controls="tp" title="map layers"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg></button>
+   </div>
+   <button id="zn" hidden aria-label="Turn Map North Up" title="Turn Map North Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="north" d="M12 2l4.5 10h-9z"/><path class="south" d="M12 22l4.5-10h-9z"/></svg></button>
   </div>
+  <div id="peekFigures" aria-hidden="true"></div>
   <button id="full" aria-pressed="false"></button>
   <div id="msg"><div id="msgText" role="status" aria-live="polite" aria-atomic="true"></div></div>
   <div id="detailCue" role="status" hidden>Loading detail&hellip;</div>
@@ -755,7 +880,7 @@ body:has(#compare[open]){overflow:hidden}
   <div id="card" role="dialog" aria-label="Map details" aria-describedby="cardKeys" aria-modal="false" tabindex="0"></div>
   <div id="tp" role="group" aria-label="map layers"></div>
   <div id="ml"><div id="printScope"></div><button id="mk" hidden aria-controls="keyContent" aria-expanded="false">Key</button><div id="keyContent"></div></div>
-  <div id="sc"><div><span id="scl"></span><i id="scb"></i></div><div>N &uarr;</div></div>
+  <div id="sc"><div><span id="scl"></span><i id="scb"></i></div><div>N <span id="sn">&uarr;</span></div></div>
  </div>
  <div id="side">
   <div id="panelNav">
@@ -764,12 +889,14 @@ body:has(#compare[open]){overflow:hidden}
   </div>
   <p id="gpsStatus"></p>
   <div id="tabs" role="tablist" aria-label="panel sections"></div>
+  <button id="sheetHandle" type="button" aria-label="Summary Panel" aria-expanded="false" aria-controls="side"><span aria-hidden="true"></span></button>
   </div>
   <div class="pane" id="p-sum" role="tabpanel"></div>
   <div class="pane" id="p-lay" role="tabpanel"></div>
   <div class="pane" id="p-spots" role="tabpanel"></div>
   <div class="pane" id="p-tracts" role="tabpanel"></div>
   <div class="pane" id="p-help" role="tabpanel"></div>
+  <div id="sideGrip" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="side" aria-label="Farm Details Width" aria-valuemin="280" aria-valuemax="687" aria-valuenow="330" title="Drag to resize Farm Details.&#160; Left and Right arrows move it, Home and End go to the limits, and Enter resets it."></div>
  </div>
 </div>
 <script src="farm-data.js"></script>

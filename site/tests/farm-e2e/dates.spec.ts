@@ -109,6 +109,8 @@ test("Summary separates photo and reading dates and can reunite them", async ({ 
   await expect(source).toContainText("20 cm per pixel");
   await overlay.selectOption("dec");
   await expect(dates.locator("strong")).toHaveText(["January 2018", "December 2026"]);
+  // on a phone the sheet has risen over the map while Summary was read
+  if (await page.locator("#sheetHandle").isVisible()) await page.evaluate(() => scrollTo(0, 0));
   await bar.locator(".po").click();
   await expect(match).toHaveCount(0);
   await bar.locator(".po").click();

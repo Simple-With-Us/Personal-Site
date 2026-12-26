@@ -1,5 +1,21 @@
 # Status
 
+- 2026-12-25: The farm map's print and the end of its Help tab name its second address, treetracts.com/familyfarm.  The page is still called Tree Farm Analysis.  See [farm map version 54](docs/rollouts/2026-12-25-farm-version-54.md).
+
+- 2026-12-25: At Safari's 200% text the farm map's cards keep their buttons in reach and scroll by touch, on an upright phone and on its side.  The date box, the buttons at the foot of the map and the layers panel stay inside the screen.  See [farm map version 54](docs/rollouts/2026-12-25-farm-version-54.md).
+
+- 2026-12-25: The farm map says who read a tree, which tracts the April 2021 squares were in, what a range allows for, and that Tract 3's standing dead figure may be too low.  No figure changes.  See [farm map version 54](docs/rollouts/2026-12-25-farm-version-54.md).
+
+- 2026-12-25: The farm map's key and shared links leave out ground changes when there are none to show.  See [farm map version 54](docs/rollouts/2026-12-25-farm-version-54.md).
+
+- 2026-12-25: A chosen tract in the farm Tracts tab has a second closed line, "Counts by Date", on every date.  Open, it lists each date that counts the tract, newest first, with pine dots and estimated live pines in two groups, and a Show button that opens that date over the tract.  It says nothing about what a difference between two dates means.  See [each tract's counts by date](docs/rollouts/2026-12-25-farm-tract-counts-by-date.md).
+
+- 2026-12-25: On a wide screen a divider sets the width of the farm map's reading panel, which opens at 330 px and keeps the width on the device.  Summary folds the long note about dead pine dots under one line.  See [Farm Details Panel Width](docs/rollouts/2026-12-25-farm-panel-width.md).
+
+- 2026-12-25: Two fingers turn the farm map, as on a phone map, and a compass puts north back up with one tap.  Shared links always open north up.  See [turning the farm map](docs/rollouts/2026-12-25-farm-map-rotation.md).
+
+- 2026-12-25: The farm map's figures say more plainly what they rest on:  two AI readers agreeing, tree shadows and other surveys, not measurements on the ground.  No figure changed.  See [Plainer Words On The Farm Map](docs/rollouts/2026-12-25-farm-plain-words.md).
+
 - 2026-12-25: The farm map has one more layer, Ground Changes Since 2017, off at first.  The Summary says what the dead pine range leaves out, and the February 2026 readings are credited to one AI reader, not software.  See [Ground Changes Since 2017](docs/rollouts/2026-12-25-farm-ground-changes.md).
 
 - 2026-12-25: On a phone, a tree's card keeps its position buttons, More and Close in reach and shows an arrow while there is more to read.  Turning the phone keeps the whole farm in view.  Land around the farm that fails to load is asked for again, and My Location waits for a real answer.  See [Farm Map Fixes for iPhone](docs/rollouts/2026-12-25-farm-iphone-fixes.md).
@@ -13,6 +29,8 @@
 - 2026-12-25: Short farm map windows keep date menus above the point card.  Retry Photo stays with the open ruler or Layers panel when needed.  See [Date Controls and Photo Warnings](docs/rollouts/2026-12-25-farm-date-clearance.md).
 
 - 2026-12-25: Concurrent farm browser tests use separate builds and local ports.  See [Farm Test Isolation](docs/rollouts/2026-12-25-farm-test-isolation.md).
+
+- 2026-12-25: On an upright phone the farm map takes all but 150 px of the screen, and the panel peeks over its foot with its handle, the title row and the tabs.  Both headline numbers lie in a strip over the foot of the map.  Plus and minus are one control, and the other four map buttons form one upright group.  Wherever the sheet stops, it cuts no control in half.  See [Phone Sheet And Map Buttons](docs/rollouts/2026-12-25-farm-phone-sheet-and-map-buttons.md).
 
 - 2026-12-25: Smaller farm map windows keep more space for the ruler, tract numbers and missing-photo controls.  Finishing a measurement keeps the current view.  A slow photo leaves the map buttons within reach.  See [Compact Measurement and Location Notices](docs/rollouts/2026-12-25-farm-compact-measure.md).
 

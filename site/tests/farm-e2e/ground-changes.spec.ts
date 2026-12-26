@@ -21,7 +21,7 @@ const CARDS = [
   [
     "Well Pad Bank Worn or Graded Back",
     "Tract 4. About 2 ft lower, up to ~3 ft, over ~4500 sq ft.",
-    "After April 2021. From photos and laser data, not measured on the ground.",
+    "Between April 2021 and December 2026. From photos and laser data, not measured on the ground.",
   ],
   ["Pit Dug in a Clearing", "Tract 5. Up to ~3.5 ft lower, over ~2400 sq ft with its edges.", FEB],
 ];
@@ -157,16 +157,46 @@ test("a tap just outside an edge still opens the card, unless a tree was tapped"
   }
 });
 
+const withoutChanges = (page: Page) => page.addInitScript(() => {
+  let data: Record<string, unknown> | undefined;
+  Object.defineProperty(window, "FARM_DATA", { get: () => data, set: v => { delete v.changes; data = v; } });
+});
+
 test("data from before this layer leaves the row out and the page working", async ({ page }) => {
-  await page.addInitScript(() => {
-    let data: Record<string, unknown> | undefined;
-    Object.defineProperty(window, "FARM_DATA", { get: () => data, set: v => { delete v.changes; data = v; } });
-  });
+  await withoutChanges(page);
   await page.goto(ONLY);
   await page.locator("#t-lay").click();
   await expect(page.locator("#p-lay [data-ov=hill]")).toBeVisible();
   await expect(page.locator(CHECK)).toHaveCount(0);
   await page.evaluate(() => globalThis.eval("paint()"));
+});
+
+test("the key names the ground changes only when there are some to show", async ({ page }) => {
+  const named = () => page.evaluate(() => globalThis.eval("topoSet('chg',true);legend();document.getElementById('keyContent').textContent.includes('ground changes since 2017')") as boolean);
+  await page.goto(NONE);
+  expect(await named()).toBe(true);
+  await withoutChanges(page);
+  await page.reload();
+  expect(await named()).toBe(false);
+});
+
+test("a shared link cannot turn on ground changes that this edition does not have", async ({ page }) => {
+  const layerOn = () => page.evaluate(() => globalThis.eval("topo.chg") as boolean);
+  const message = page.locator("#msgText");
+  // December has no pine dots and no area colors of its own, but a link lists every layer that is on.
+  const link = "/#map=1&photo=dec&layers=pine,areas,chg,tract";
+  await page.goto(link);
+  expect(await layerOn()).toBe(true);
+  await expect(message).not.toContainText("unavailable");
+  await withoutChanges(page);
+  await page.reload();
+  expect(await layerOn()).toBe(false);
+  await expect(message).toContainText("This view is unavailable.");
+  // The same link without that layer is an ordinary one, and the tract labels it leaves out are off.
+  await page.goto(link.replace(",chg", ""));
+  await page.reload();
+  await expect(message).not.toContainText("unavailable");
+  expect(await page.evaluate(() => globalThis.eval("[lineOn.tract,lineOn.names]") as boolean[])).toEqual([true, false]);
 });
 
 test("a tap away from an outline, or with the layer off, opens nothing", async ({ page, hasTouch }) => {

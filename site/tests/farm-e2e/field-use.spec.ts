@@ -26,7 +26,7 @@ test("estimated trees stay distinct from mapped dots and include coverage and un
   }
   // The dead pine range leaves out reader differences, which the live pine range beside it includes.
   const dead = sum.locator("#summary-dead");
-  await expect(dead).toContainText("cover only which squares were picked");
+  await expect(dead).toContainText("allow only for which squares happened to be picked");
   await expect(dead).toContainText("rougher than the total");
   await expect(sum).toContainText("One AI reader judged that by eye on the original photos.");
   expect(faults).toEqual([]);
@@ -202,7 +202,7 @@ test("the page, each tract and the saved table give the same live pine range", a
   await expect(body).not.toContainText(OLD_TOTAL);
   // one explanation of the range, in one place
   expect((await body.textContent())!.split("It is a rough range.")).toHaveLength(2);
-  await expect(page.locator("#summary-trust")).toContainText("cover only which squares were picked");
+  await expect(page.locator("#summary-trust")).toContainText("allow only for which squares happened to be picked");
   await page.getByRole("tab", { name: "Tracts" }).click();
   const rows = page.locator("#p-tracts table").first().locator("tbody tr");
   await expect(rows).toHaveCount(PINES.length);
@@ -243,4 +243,47 @@ test("the headline range stays whole at narrow, phone and wide sizes and in prin
   await expect(page.locator("#printEstimates")).toContainText("~45,100 pines seen from above (roughly 41,000\u201350,000)");
   await expect(page.locator("body")).not.toContainText(OLD_TOTAL);
   expect(await fits("#printEstimates", "#printEstimates .rg")).toEqual({ lines: 1, inside: true });
+});
+
+test("a tree's card says that an AI reader looked at it on five dates", async ({ page }) => {
+  await page.goto("/");
+  const card = (tree: string) => page.evaluate((pick) => {
+    const g = (code: string) => (0, eval)(code);
+    g(`(()=>{const i=${pick};sel=i;treeCard(i)})()`);
+    return document.getElementById("card")!.textContent!;
+  }, tree);
+  const settled = await card("[...LE].find(i=>!NEW.has(i))"), open = await card("[...PE].find(i=>!NEW.has(i)&&!LE.has(i)&&!LG.has(i))");
+  expect(settled).toContain("An AI reader looked at this tree on photos from five dates.\u00a0 It was green in two or more Winters");
+  expect(open).toContain("An AI reader looked at this tree on photos from five dates and could not settle it.\u00a0 ");
+  for (const text of [settled, open]) expect(text).not.toMatch(/\bwe read\b|by eye/i);
+});
+
+test("the April 2021 note says which tracts its squares were in", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#ph [data-s=photo]").selectOption("p2021");
+  await expect(page.locator("#p-sum")).toContainText("48 random squares, 16 in each of Tracts 2 to 4, read by AI readers");
+});
+
+test("the dead pine figures say they are rounded, and Tract 3's own figure says it may be too low", async ({ page }) => {
+  const low = "Tract 3\u2019s figure may be too low.\u00a0 A new count is under way.";
+  await page.goto("/");
+  // why the sentence is there: the tracts add to 100 less than the total
+  const [total, tracts] = await page.evaluate(() => {
+    const facts = (0, eval)("D.facts");
+    return [facts.all.est_dead[0], facts.tracts.filter((t: { est_dead?: number[] }) => t.est_dead).map((t: { est_dead: number[] }) => t.est_dead[0])] as [number, number[]];
+  });
+  expect(tracts).toHaveLength(3);
+  expect(total - tracts.reduce((sum, value) => sum + value, 0)).toBe(100);
+  const summary = (await page.locator("#summary-dead").textContent())!;
+  expect(summary).toContain("Figures are rounded, so they may not add up exactly.\u00a0 " + low);
+  expect(summary.split(low)).toHaveLength(2);
+  await page.locator("#t-tracts").click();
+  for (const tract of [0, 1, 2, 3, 4, 5]) {
+    await page.locator(`#p-tracts tr.s[data-i="${tract}"]`).click();
+    const details = page.locator("#td");
+    // the card must be this tract's before a missing sentence means anything
+    await expect(details).toContainText(`Tract ${tract + 1}`);
+    if (tract === 2) await expect(details).toContainText(low);
+    else await expect(details).not.toContainText(low);
+  }
 });

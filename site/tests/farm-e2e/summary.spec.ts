@@ -10,6 +10,9 @@ async function expectUncovered(target: Locator) {
 
 test("Statistics and Overview keep keyboard focus below the tabs", async ({ page }) => {
   await page.goto("/");
+  // on a phone the panel peeks over the foot of the map until its handle lifts it
+  const handle = page.locator("#sheetHandle");
+  if (await handle.isVisible()) await handle.click();
   const pane = page.locator("#p-sum");
   const jump = pane.getByRole("button", { name: "Statistics", exact: true });
   const title = pane.getByRole("heading", { name: "Detailed Statistics" });
@@ -142,6 +145,32 @@ test("the January photo and follow-up counts keep their separate denominators", 
   await page.reload();
   await expect(pane.locator("#b-statistics")).toBeVisible();
   await expect(pane.locator("details[open]")).toHaveCount(0);
+});
+
+test("the page says what its figures rest on, and claims no more", async ({ page }) => {
+  await page.goto("/");
+  // the words of every panel, also the closed parts, for the newest photo and for January 2022
+  const words = () => page.evaluate(() => ["p-sum", "p-lay", "p-tracts", "p-help"].map(id => document.getElementById(id)!.textContent).join("\n").replace(/\s+/g, " "));
+  const newest = await words();
+  for (const said of [
+    "two AI readers looking at the photos agreed with 82% (74–89) of likely dead dots",
+    "These estimates add dead pines the map missed and leave out dots that weren’t dead pines:",
+    "This assumes the dots count the same share of trees inside pine stands as outside them.",
+    "so some of these pines may have died.",
+    "minus pines that seem to have died since",
+    "In the model, the Tract 2 dam, built between 1984 and 1995, moved one draw.",
+    "If those are open, no low spot in the model is held back by the road.",
+    "Live pines are estimated trees, with the dots on the map below them. Dead pines are dots, not an estimate.",
+    "In 65 checks against tree shadows, not measured trees,",
+    "Positions are good to ~10 ft, judging by the state’s photos and the 2017 laser survey. No marker was measured on the ground.",
+  ]) expect(newest).toContain(said);
+  for (const claimed of ["photo checks confirmed", "the most that can have survived", "With those open", "Live pines are likely trees"]) {
+    expect(newest).not.toContain(claimed);
+  }
+  await page.locator('#ph select[data-s="photo"]').selectOption("jan");
+  const january = await words();
+  expect(january).toContain("It includes drone photos taken on January 15 and 16, 2022.");
+  expect(january).not.toContain("may be from another day");
 });
 
 test("the January and February views say who read the photo", async ({ page }) => {

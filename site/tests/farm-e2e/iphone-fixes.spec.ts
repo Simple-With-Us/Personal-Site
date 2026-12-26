@@ -112,7 +112,8 @@ test("the three counts of a cluster can be read on the shortest phone", async ({
 });
 
 test("More and Close stay clear of the text while a card scrolls, and the arrow leaves at the end", async ({ page }) => {
-  await open(page, 390, 664);
+  // The map keeps more of an upright phone than it did, so a card on 390 × 664 shows nearly all its text.  This height leaves enough to scroll.
+  await open(page, 390, 600);
   await openCard(page, "likely dead pine");
   const card = page.locator("#card"), end = await card.evaluate(e => e.scrollHeight - e.clientHeight);
   expect(end).toBeGreaterThan(60);

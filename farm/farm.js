@@ -1597,8 +1597,10 @@ $('ph').innerHTML=dates(true);bindDates($('ph'));
 // ---- side panel
 const TABS=[['sum','Summary'],['lay','Layers'],['spots','Clusters'],['tracts','Tracts'],['help','Help']];
 function tab(id){TABS.forEach(t=>{$('p-'+t[0]).classList.toggle('on',t[0]===id);const button=$('t-'+t[0]);button.setAttribute('aria-selected',t[0]===id?'true':'false');button.tabIndex=t[0]===id?0:-1});if(phone()&&scrollY>map.offsetHeight)scrollTo(0,map.offsetHeight)}
+// A tab the reader picks while the sheet is less than half lifted lifts it all the way, as the handle does.
+const pickTab=id=>{tab(id);if(peekView.matches&&scrollY<map.offsetHeight/2)scrollTo(0,map.offsetHeight)};
 $('tabs').innerHTML=TABS.map(t=>'<button role="tab" id="t-'+t[0]+'" aria-controls="p-'+t[0]+'" data-t="'+t[1]+'">'+t[1]+'</button>').join('');
-TABS.forEach((t,i)=>{const b=$('t-'+t[0]);$('p-'+t[0]).setAttribute('aria-labelledby',b.id);b.onclick=()=>tab(t[0]);b.onkeydown=e=>{let j=-1;if(e.key==='ArrowRight')j=(i+1)%TABS.length;else if(e.key==='ArrowLeft')j=(i-1+TABS.length)%TABS.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=TABS.length-1;if(j>=0){e.preventDefault();const n=$('t-'+TABS[j][0]);tab(TABS[j][0]);n.focus()}}});
+TABS.forEach((t,i)=>{const b=$('t-'+t[0]);$('p-'+t[0]).setAttribute('aria-labelledby',b.id);b.onclick=()=>pickTab(t[0]);b.onkeydown=e=>{let j=-1;if(e.key==='ArrowRight')j=(i+1)%TABS.length;else if(e.key==='ArrowLeft')j=(i-1+TABS.length)%TABS.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=TABS.length-1;if(j>=0){e.preventDefault();const n=$('t-'+TABS[j][0]);pickTab(TABS[j][0]);n.focus()}}});
 const activeTab=()=>$('tabs').querySelector('[aria-selected=true]');
 function readingOrder(){
  positionPhotoAlert();
@@ -2157,7 +2159,8 @@ function sumPane(){let h='';const rd=RD[yr];
  $('p-sum').innerHTML=h+photoDetail()+(yr==='dec'?'':'<button class="btn" id="b-2026">Show the December 2026 Dots</button>');
  // An upright phone shows the two headline numbers in a strip over the foot of the map too: one compact copy, for the eye only.
  const headline=$('p-sum').querySelector('.estimates');
- $('peekFigures').innerHTML=headline?headline.outerHTML.replace('<span>pines seen from above</span>','').replace('class="estimates"','class="peekRow"').replace(/class="estimate /g,'class="peekFigure '):'';
+ // Photo Only also hides the note naming the dots' date, so figures from another date would read as the photo's own.
+ $('peekFigures').innerHTML=headline&&!(hid&&photo!==yr)?headline.outerHTML.replace('<span>pines seen from above</span>','').replace('class="estimates"','class="peekRow"').replace(/class="estimate /g,'class="peekFigure '):'';
  const match=$('matchPhoto');
  if(match)match.onclick=()=>{
   setOverlayDate('');
@@ -2605,9 +2608,23 @@ function readMapLink(keepTurn=false){
  }else{endTurn();turnTo(0);restoreLegacy(q)}
 }
 readMapLink();
-let priorView=null,choiceEvent=null,viewHash=location.hash;   // the address the map last answered to
-function remember(method,hash){
- try{history[method]({farmView:hash},'',hash);viewHash=location.hash}catch(e){/* Sharing still works if browser history is unavailable. */}
+let priorView=null,choiceEvent=null,shownRow=null,viewHash=location.hash;   // the address the map last answered to
+// Each entry has a number, so one step Back can be told from Forward and from a jump.
+let place=history.state?.place||0;
+function remember(method,hash,shown){
+ const n=method==='pushState'?place+1:place;
+ try{history[method]({farmView:hash,place:n,shown},'',hash);place=n;viewHash=location.hash}catch(e){/* Sharing still works if browser history is unavailable. */}
+}
+// The Show buttons of one date in Counts by Date:  a date can have one in each of its two lists.
+const dateButtons=date=>[...$('td').querySelectorAll('#tdates button[data-date]')].filter(b=>b.dataset.date===date);
+// Back from a date opened in Counts by Date returns to the button that opened it, with the sheet up on an upright phone.
+function backToRow(date,nth){
+ const button=dateButtons(date)[nth];
+ if(!button||document.body.classList.contains('full'))return false;
+ tab('tracts');$('tdates').open=true;
+ button.focus({preventScroll:true});button.scrollIntoView({block:'center',behavior:'instant'});
+ if(peekView.matches&&scrollY<map.offsetHeight)scrollTo(0,map.offsetHeight);
+ return true
 }
 const historyActions='select[data-s],[data-ov],[data-sub],[data-po],[data-sv],[data-spot],#sp tr[data-n],#p-tracts tr[data-i],#tdates button[data-date],#b-2026,#b-sv,#b-sv2,#matchPhoto,#zf';
 function mapChoice(e){
@@ -2619,16 +2636,22 @@ function mapChoice(e){
 }
 // One entry per deliberate navigation.  Camera motion alone adds no entries.
 for(const type of ['change','click','keydown']){
- document.addEventListener(type,e=>{if(mapChoice(e)){priorView=mapLink();choiceEvent=e}},true);
+ document.addEventListener(type,e=>{
+  if(!mapChoice(e))return;
+  priorView=mapLink();choiceEvent=e;
+  const b=e.target.closest('#tdates button[data-date]');
+  shownRow=b?[b.dataset.date,dateButtons(b.dataset.date).indexOf(b)]:null
+ },true);
  document.addEventListener(type,e=>{
   if(!priorView||choiceEvent!==e)return;
   const before=priorView,after=mapLink();priorView=choiceEvent=null;
-  if(before!==after){remember('replaceState',before);remember('pushState',after)}
+  if(before!==after){remember('replaceState',before,shownRow);remember('pushState',after)}
  });
 }
 window.addEventListener('popstate',e=>{
  const same=location.hash===viewHash,comparing=$('compare').open,dropped=droppingEntry;
- viewHash=location.hash;droppingEntry=false;
+ const shown=e.state?.place===place-1&&e.state.shown;
+ viewHash=location.hash;droppingEntry=false;place=e.state?.place||0;
  if(same&&dropped){if(comparing)enterCompare();return}
  if(comparing){compareEntry=false;$('compare').close()}
  // The address names the same view, so only the comparison's own entry came or went:  the map stays as it is.
@@ -2639,6 +2662,13 @@ window.addEventListener('popstate',e=>{
  const ours=!!(e.state?.farmView||e.state?.compare);
  if(!location.hash)restoreView(new URLSearchParams(startLink.slice(1)),ours);
  else readMapLink(ours);
+ // The browser puts back its own saved scroll after this event, so the page moves a frame later.
+ requestAnimationFrame(()=>{
+  if(shown&&backToRow(...shown))return;
+  // On a phone a restored tract can leave the focus on its card below the screen.  The map takes it then.
+  const card=$('td'),r=card.getBoundingClientRect();
+  if(phone()&&document.activeElement===card&&(r.top>=innerHeight||r.bottom<=0))cv.focus({preventScroll:true})
+ });
 });
 function closeShare(){
  if(shareDialog.close)shareDialog.close();else shareDialog.removeAttribute('open');

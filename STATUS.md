@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-25: On an upright phone, a tab tapped on the farm map's peeking sheet now lifts the sheet to that tab.  Back from a date opened in Counts by Date returns to the Show button that was used.  The sheet's handle is named Farm Details.  Photo Only on another date than the figures takes the December figures off the map.  See [sheet taps, Back and Photo Only](docs/rollouts/2026-12-25-farm-tab-tap.md).
+
 - 2026-12-25: GitHub runs the farm map's browser tests in four parts, because one runner could not finish them in 15 minutes, and its layout tests once more in a wide font.  See [tests in parts](docs/rollouts/2026-12-25-farm-tests-in-parts.md).
 
 - 2026-12-25: The farm map gives way to wider fonts, such as many Android phones use or an iPhone with bold text.  The tabs stay in one row, a card keeps its buttons, and dates, tables and map buttons no longer break or overlap.  No figure changes.  See [wider fonts](docs/rollouts/2026-12-25-farm-wide-fonts.md).

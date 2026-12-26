@@ -135,6 +135,16 @@ async function expectWholeWords(spans: Locator) {
   expect(broken, "every word stays whole").toEqual([]);
 }
 
+// The sheet is all the way up over the map, or back at its peek.
+async function expectLifted(page: Page) {
+  await expect.poll(() => page.evaluate(() => document.getElementById("side")!.getBoundingClientRect().top), "the sheet covers the map").toBeLessThanOrEqual(1);
+  await expect(page.locator("#sheetHandle")).toHaveAttribute("aria-expanded", "true");
+}
+async function expectFolded(page: Page) {
+  await expect.poll(() => page.evaluate(() => scrollY), "the sheet is at its peek").toBe(0);
+  await expect(page.locator("#sheetHandle")).toHaveAttribute("aria-expanded", "false");
+}
+
 const noSidewaysScroll = (page: Page, width: number) =>
   expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), "nothing scrolls sideways").toBe(width);
 
@@ -167,7 +177,7 @@ for (const [width, height] of PHONES) {
     // The handle is a real button above the title row, and every tab shows without opening the sheet.
     const handle = page.locator("#sheetHandle");
     await expect(handle).toBeVisible();
-    await expect(handle).toHaveAccessibleName("Summary Panel");
+    await expect(handle).toHaveAccessibleName("Farm Details");
     await expect(handle).toHaveAttribute("aria-expanded", "false");
     await expectUncovered(handle);
     const handleBox = (await handle.boundingBox())!;
@@ -205,6 +215,86 @@ for (const [width, height] of PHONES) {
     await page.locator("#tomap").click();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     await expect(handle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test(`a tab tapped at the peek lifts the sheet to that tab, the chosen one too, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    const handle = page.locator("#sheetHandle");
+    for (const id of TABS) {
+      const tab = page.locator(id);
+      const heading = page.locator(id.replace("#t-", "#p-")).locator("h1, h2, h3").first();
+      // the second time round it is the chosen tab, tapped after the sheet was folded back
+      for (const time of ["first", "again"]) {
+        await tab.click();
+        await expectLifted(page);
+        await expect(tab).toHaveAttribute("aria-selected", "true");
+        await expectUncovered(heading, `${id}, ${time}: its heading`);
+        await expect(handle, "one name on every tab").toHaveAccessibleName("Farm Details");
+        await handle.click();
+        await expectFolded(page);
+      }
+    }
+  });
+
+  test(`a tab chosen with the keys at the peek lifts the sheet and keeps the focus in sight, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    for (const [from, key, to] of [["#t-sum", "ArrowRight", "#t-lay"], ["#t-sum", "ArrowLeft", "#t-help"], ["#t-lay", "End", "#t-help"], ["#t-help", "Home", "#t-sum"]]) {
+      await page.locator(from).press(key);
+      await expectLifted(page);
+      await expect(page.locator(to)).toHaveAttribute("aria-selected", "true");
+      await expect(page.locator(to)).toBeFocused();
+      await expectUncovered(page.locator(to), `the tab chosen with ${key}`);
+      await expectUncovered(page.locator(to.replace("#t-", "#p-")).locator("h1, h2, h3").first(), `its heading after ${key}`);
+      await page.locator("#sheetHandle").click();
+      await expectFolded(page);
+    }
+  });
+
+  test(`a tab lifts a sheet that is less than half up, and leaves one that is further up as before, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    const lift = await page.locator("#map").evaluate((el) => (el as HTMLElement).offsetHeight);
+    const scrolled = () => page.evaluate(() => Math.round(scrollY));
+    const scrollToY = async (y: number) => {
+      await page.evaluate((to) => scrollTo(0, to), y);
+      await expect.poll(scrolled).toBe(y);
+    };
+    for (const y of [47, Math.round(lift * 0.3)]) {
+      await scrollToY(y);
+      await page.locator("#t-lay").click();
+      await expectLifted(page);
+    }
+    const most = Math.round(lift * 0.7);
+    await scrollToY(most);
+    await page.locator("#t-tracts").click();
+    await expect(page.locator("#t-tracts")).toHaveAttribute("aria-selected", "true");
+    expect(await scrolled(), "a sheet most of the way up stays where it was").toBe(most);
+    // further into the text, a tab goes back to its own top and no further, as before
+    await scrollToY(lift + 120);
+    await page.locator("#t-help").click();
+    await expect.poll(scrolled).toBe(lift);
+  });
+
+  test(`Photo Only on another date than the dots takes the December figures off the map, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    const strip = page.locator("#peekFigures");
+    const photoOnly = page.locator("#ph [data-po]");
+    const footGap = () => page.evaluate(() => Math.round(document.getElementById("map")!.getBoundingClientRect().bottom - document.getElementById("full")!.getBoundingClientRect().bottom));
+    for (const date of ["jan", "feb"]) {
+      await page.locator("#ph select[data-s=photo]").selectOption(date);
+      await page.locator("#ph select[data-s=ov]").selectOption("dec");
+      await expect(strip, "with the dots on, the note names their date").toBeVisible();
+      await photoOnly.click();
+      await expect(strip, `${date}: photo only`).toBeHidden();
+      await expect.poll(footGap, "the strip takes no room").toBe(14);
+      await photoOnly.click();
+      await expect(strip, `${date}: the overlays are back`).toBeVisible();
+    }
+    // a photo of the figures' own date brings them back at once
+    await photoOnly.click();
+    await expect(strip).toBeHidden();
+    await page.locator("#ph select[data-s=photo]").selectOption("dec");
+    await expect(strip).toBeVisible();
+    await expect(photoOnly, "Photo Only is still on, on December 2026").toContainText("Show Overlays");
   });
 
   test(`the map buttons are two joined groups of 44 px with a free place above the tools, ${width}x${height}`, async ({ page }) => {
@@ -407,6 +497,66 @@ for (const [width, height] of PHONES) {
     await noSidewaysScroll(page, width);
   });
 }
+
+for (const [width, height] of [[360, 740], [320, 568], [1375, 900]]) {
+  test(`Back from a date opened in Counts by Date returns to its Show button, ${width}x${height}`, async ({ page }, info) => {
+    test.skip(info.project.name !== (width > 780 ? "desktop" : "phone-390"), "One browser for each size.");
+    const phone = width <= 780;
+    await openPhone(page, width, height);
+    const at = () => page.evaluate(() => (0, eval)("photo") as string);
+    const focusInSight = () => page.evaluate(() => {
+      const r = document.activeElement!.getBoundingClientRect();
+      return r.top < innerHeight && r.bottom > 0;
+    });
+    await page.locator("#t-tracts").click();
+    await page.locator('#p-tracts tr.s[data-i="2"]').click();
+    await page.locator("#tdates summary").click();
+    // the last of a date's buttons:  where it has two, that is the one under the estimates
+    const show = page.getByRole("button", { name: "Show Early 2024" }).last();
+    await show.click();
+    await expect.poll(at).not.toBe("dec");
+    const opened = await at();
+
+    await page.goBack();
+    await expect.poll(at).toBe("dec");
+    await expect(page.locator("#tdates")).toHaveAttribute("open", "");
+    await expect(page.locator("#t-tracts")).toHaveAttribute("aria-selected", "true");
+    await expect(show).toBeFocused();
+    await expectUncovered(show, "the Show button that was used");
+    if (phone) await expectLifted(page);
+
+    await page.goForward();
+    await expect.poll(at).toBe(opened);
+    if (phone) {
+      await expectFolded(page);
+      await expect.poll(focusInSight, "the focus is on something on the screen").toBe(true);
+    }
+    await expect(show).not.toBeFocused();
+
+    // Back from another choice does not go to a button, and on a phone leaves no focus below the screen.
+    await page.locator('#p-tracts tr.s[data-i="4"]').dispatchEvent("click");
+    await expect(page.locator("#td h2")).toHaveText("Tract 5");
+    await page.goBack();
+    await expect(page.locator("#td h2")).toHaveText("Tract 3");
+    await expect(show).not.toBeFocused();
+    if (phone) await expect.poll(focusInSight).toBe(true);
+  });
+}
+
+test("a tab does not scroll a wide screen or a phone on its side", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "One browser is enough; the sizes are set inside the test.");
+  for (const [width, height] of [[1375, 900], [844, 390], [568, 320]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.locator("#peekFigures .peekFigure")).toHaveCount(2);
+    for (const id of ["#t-lay", "#t-sum"]) {
+      // on its side the tabs start below the map, so the click is sent without scrolling to them
+      await page.locator(id).dispatchEvent("click");
+      await expect(page.locator(id)).toHaveAttribute("aria-selected", "true");
+      expect(await page.evaluate(() => scrollY), `${width}x${height}`).toBe(0);
+    }
+  }
+});
 
 test("a wide screen and a short window keep the buttons and the numbers where they were", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "One browser is enough; the sizes are set inside the test.");

@@ -25,4 +25,7 @@ No figure changes.
 
 - Two new tests in `site/tests/farm-e2e/large-text.spec.ts`.  Both fail on the version before.
 - The table was looked at in pictures at 187, 220, 299 and 300 px wide, for December, February and 2021.
-- Tested in Chromium only so far.
+- The whole farm suite in Chromium, from `site/`:  `npx playwright test --config playwright.farm.config.ts`.  1143 tests passed, none failed, at the desktop, 390 px and 320 px screen sizes.
+- Seven of its files again with a wider font (`FONTCONFIG_FILE` set to `tests/farm-e2e/wide-font.conf`, the file list is in `.github/workflows/site-ci.yml`).  295 tests passed, none failed.
+- Both were run on the server before the pull request and by CI on commit `2ca9f96f`, with the same totals:  https://github.com/Simple-With-Us/Personal-Site/actions/runs/51948086250
+- Not run in Safari.  That is looked at in an iPhone simulator after the release.

@@ -32,7 +32,7 @@ MARKS, ESTIMATES, CANOPY, CLUSTERS = 'marks-by-tract.csv', 'estimates-by-tract.c
 # the kinds of cell.  A value is served by the page, or made by this tool from served counts and acres.
 TRACT, DATE, PHOTO, WHEN, HOW, FLAG, LABEL, COUNT, SHARE, ACRES, FEET, NOTE = 'tract', 'date', 'photo', 'when', 'how', 'flag', 'label', 'count', 'share', 'acres', 'feet', 'note'
 ESTIMATED, NOT_ESTIMATED, THIS_TRACT = 'estimated', 'not estimated', 'this tract'
-COVERS = 'December 2026 live pine ranges are rough and cover which squares were checked and differences between photo readers; standing dead ranges cover only which squares were picked'
+COVERS = 'December 2026 live pine ranges are rough and cover which squares were checked and differences between photo readers; standing dead ranges allow only for which squares happened to be picked'
 TESTED, PICTURE_ONLY, NO_HEIGHTS = 'tested summary', 'heights on the picture only', 'no heights on this date'
 LABELS = {ESTIMATED, NOT_ESTIMATED, THIS_TRACT, COVERS, TESTED, PICTURE_ONLY, NO_HEIGHTS}
 # a number with four or more decimals, or one with three that is not a share between 0 and 1.  The page's positions are degrees to five or meters with a decimal;  of the figures it serves outside them, only the shares have three decimals.
@@ -241,11 +241,11 @@ def readme(p, t):
         f"The numbers of the farm map as of {p['updated']}.  Files: " + ', '.join(names) + '.', '',
         f'{MARKS}:  the marks on the map for the newest photo, {NEWEST}, a row a tract and one for all tracts together.  A dots column counts marks drawn on the photo, not trees on the ground.  Acres of pine stand is the ground that is mostly pine.  Likely and possible dead pine dots are the dead pines marked, by how sure the reader was.',
         '', f'{ESTIMATES}:  what readers estimated from random squares of that photo, a row a tract and one for all tracts.  Ranges, not counts.  The live pine columns are one range: estimated, low and high, then the same range per acre of pine stand and over the whole tract.  The standing dead columns are blank, and standing_dead_pines_status says "not estimated", where too few marks were checked.  On the row for all tracts, standing_dead_pines_scope names the tracts the estimate covers.',
-        *(['', f'{CANOPY}:  a row for each tract on each date with heights, read from photos or measured by laser.  A tract with heights on its picture only has blank figures.  The first acres columns and the share say how much was measured, the median and the p95 are the middle height and the tallest 5% in feet, and the last acres columns give the acres in each height range.'] if CANOPY in names else []),
+        *(['', f'{CANOPY}:  a row for each tract on each date with heights, read from photos or measured by laser.  A tract with heights on its picture only has blank figures.  The first acres columns and the share say how much was measured, the median is the middle height and only 5% is above the p95, in feet, and the last acres columns give the acres in each height range.'] if CANOPY in names else []),
         '', f'{CLUSTERS}:  the Clusters table of the map, a row for each group of likely dead pines.  Counts overlap between clusters and must never be added up.',
         '', 'What Was Not Checked',
         '- What the page says about its numbers:  ' + G.join(said(x) for x in p['txt']['trust']),
-        '- Heights are in ranges, not single feet.  Positions are good to about 10 feet, and tract lines are not a survey.',
+        '- Heights are in ranges.  Positions are good to ~10 ft against other surveys.  Tract lines are not a survey.',
         '', 'No file holds a position.  A note a spreadsheet might read as a formula starts with an apostrophe.',
     ])) + '\n'
 

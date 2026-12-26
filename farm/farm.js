@@ -48,10 +48,10 @@ function contSet(v){if(!isCol(v))return;contCol=v;try{localStorage.setItem(CCK,v
 function contShow(){const own=!CCS.some(c=>c[0]===contCol);document.querySelectorAll('[data-cc]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.cc===contCol));document.querySelectorAll('[data-cp]').forEach(e=>{if(e.value!==contCol)e.value=contCol;e.parentNode.classList.toggle('own',own);e.parentNode.style.setProperty('--c',contCol);e.setAttribute('aria-label',own?'other contour line color, in use':'other contour line color')});document.querySelectorAll('.cl').forEach(e=>e.style.borderTopColor=contCol)}
 const contPick=()=>'<div class="cc" role="group" aria-label="contour line color">'+CCS.map(c=>'<button data-cc="'+c[0]+'" aria-label="'+c[1]+'" title="'+c[1]+'" style="--c:'+c[0]+'"></button>').join('')+'<label class="cp" title="other color"><input type="color" data-cp="1" value="'+contCol+'"></label></div>';
 // every 10 ft when zoomed out, every 2 ft closer in
-function contPaint(){if(!CONT||!CONT.ready)return;const x0=Math.floor(-ox/s/CEL)-1,x1=Math.floor((W-ox)/s/CEL)+1,y0=Math.floor(-oy/s/CEL)-1,y1=Math.floor((Hh-oy)/s/CEL)+1,see=[];for(const b of s>=FINE?[0,1]:[1])for(const[c,p]of CONT.p[b]){const cx=c%64,cy=(c-cx)/64;if(cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1)see.push([b,p])}
- const lit=contLit();g.save();g.transform(s,0,0,s,ox,oy);for(const[w,col]of[[1.7,lit?'#0009':'#fffc'],[0,contCol]])for(const[b,p]of see){g.lineWidth=((b?2:1)+w)/s;g.strokeStyle=col;g.stroke(p)}g.restore();
+function contPaint(){if(!CONT||!CONT.ready)return;const[x0,y0,x1,y1]=landBox(0).map((v,i)=>Math.floor(v/CEL)+(i<2?-1:1)),see=[];for(const b of s>=FINE?[0,1]:[1])for(const[c,p]of CONT.p[b]){const cx=c%64,cy=(c-cx)/64;if(cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1)see.push([b,p])}
+ const lit=contLit();g.save();spin(g);g.transform(s,0,0,s,ox,oy);for(const[w,col]of[[1.7,lit?'#0009':'#fffc'],[0,contCol]])for(const[b,p]of see){g.lineWidth=((b?2:1)+w)/s;g.strokeStyle=col;g.stroke(p)}g.restore();
  // heights sit on the 10 ft lines, spaced by zoom so they hold still while the map moves
- const D0=300/s,D1=2**Math.ceil(Math.log2(D0)),used=[];g.font='700 12px "Segoe UI",sans-serif';g.textAlign='center';g.textBaseline='middle';for(const[e,P,len]of CONT.l){if(len*s<110)continue;for(let d=len<D1?len/2:D1/2;d<len;d+=D1){let a=0,b=P.length-1;while(b-a>1){const m=a+b>>1;P[m][2]<=d?a=m:b=m}const A=P[a],B=P[b],t=(d-A[2])/(B[2]-A[2]||1),x=sx(A[0]+(B[0]-A[0])*t),y=sy(A[1]+(B[1]-A[1])*t);if(x<16||y<16||x>W-16||y>Hh-16||used.some(u=>Math.hypot(u[0]-x,u[1]-y)<64))continue;used.push([x,y]);let k=a,j=b;while(k>0&&(d-P[k][2])*s<12)k--;while(j<P.length-1&&(P[j][2]-d)*s<12)j++;let r=Math.atan2(P[j][1]-P[k][1],P[j][0]-P[k][0]);if(r>Math.PI/2)r-=Math.PI;if(r<-Math.PI/2)r+=Math.PI;g.save();g.translate(x,y);g.rotate(r);g.lineJoin='round';g.lineWidth=4;g.strokeStyle=lit?'#000d':'#fffe';g.strokeText(e,0,0);g.fillStyle=contCol===CC0?'#ffe3b3':contCol;g.fillText(e,0,0);g.restore()}}g.textAlign='start';g.textBaseline='alphabetic'}
+ const D0=300/s,D1=2**Math.ceil(Math.log2(D0)),used=[];g.font='700 12px "Segoe UI",sans-serif';g.textAlign='center';g.textBaseline='middle';for(const[e,P,len]of CONT.l){if(len*s<110)continue;for(let d=len<D1?len/2:D1/2;d<len;d+=D1){let a=0,b=P.length-1;while(b-a>1){const m=a+b>>1;P[m][2]<=d?a=m:b=m}const A=P[a],B=P[b],t=(d-A[2])/(B[2]-A[2]||1),u=A[0]+(B[0]-A[0])*t,v=A[1]+(B[1]-A[1])*t,x=mapX(u,v),y=mapY(u,v);if(x<16||y<16||x>W-16||y>Hh-16||used.some(p=>Math.hypot(p[0]-x,p[1]-y)<64))continue;used.push([x,y]);let k=a,j=b;while(k>0&&(d-P[k][2])*s<12)k--;while(j<P.length-1&&(P[j][2]-d)*s<12)j++;let r=wrap(Math.atan2(P[j][1]-P[k][1],P[j][0]-P[k][0])+turn);if(r>Math.PI/2)r-=Math.PI;if(r<-Math.PI/2)r+=Math.PI;g.save();g.translate(x,y);g.rotate(r);g.lineJoin='round';g.lineWidth=4;g.strokeStyle=lit?'#000d':'#fffe';g.strokeText(e,0,0);g.fillStyle=contCol===CC0?'#ffe3b3':contCol;g.fillText(e,0,0);g.restore()}}g.textAlign='start';g.textBaseline='alphabetic'}
 // the day the laser survey was flown over these tracts, from the GPS time stored with each point.  Both forms on the page come from this one date.
 const FLOWN=new Date(2017,1,25),DAY=FLOWN.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}),DAY2=FLOWN.toLocaleDateString('en-US',{month:'numeric',day:'numeric',year:'2-digit'});
 const TOPO_WHEN='Bare ground from USGS laser data flown '+DAY+'.\u00a0 Ground heights are spaced ~3 ft apart.',TOPO_CR='Elevation: U.S. Geological Survey, 3D Elevation Program.',contKey=()=>s>=FINE?'every 2 ft':'every 10 ft';
@@ -60,13 +60,13 @@ const oldSw='<span class="dot" style="border-radius:4px;background:linear-gradie
 const DV='<i>, </i>',TL=(d,w)=>'<span class="tl">Topo<small>'+d+DV+w+'</small></span>',topoLab=()=>TL('3 ft',DAY2),oldLab=k=>TL(OLDMAP[k].d,OLDMAP[k].w);
 // ---- places where the ground changed since the laser survey:  a thin dashed outline each, or a small diamond while the place is too small to see.  Round marks are trees.
 const CHG=D.changes||[],CHC='#ffe600',chgSw='<span class="dot" style="background:'+CHC+';border:2px solid #000c;border-radius:1px;transform:rotate(45deg) scale(.8)"></span>';
-// the outline on screen, its middle, and whether it is too small to see there
-function chgAt(c){const P=c.r.map(p=>[sx(p[0]),sy(p[1])]),X=P.map(p=>p[0]),Y=P.map(p=>p[1]),a=Math.min(...X),b=Math.max(...X),u=Math.min(...Y),v=Math.max(...Y);return{P,x:(a+b)/2,y:(u+v)/2,small:Math.max(b-a,v-u)<12}}
+// the outline on screen, its middle on the ground and on screen, and whether it is too small to see there.  Middle and size are the ground's, so a turning map never moves a diamond off its place or swaps it for the outline.
+function chgAt(c){const[a,u,b,v]=bb(c.r),at=[(a+b)/2,(u+v)/2];return{P:c.r.map(p=>[mapX(p[0],p[1]),mapY(p[0],p[1])]),at,x:mapX(...at),y:mapY(...at),small:Math.max(b-a,v-u)*s<12}}
 function chgPaint(){g.save();g.lineJoin='round';for(const c of CHG){const q=chgAt(c);if(q.small){g.beginPath();g.moveTo(q.x,q.y-7);g.lineTo(q.x+7,q.y);g.lineTo(q.x,q.y+7);g.lineTo(q.x-7,q.y);g.closePath()}else ring(c.r);g.fillStyle=CHC+(q.small?'':'1f');g.fill();g.setLineDash([]);g.lineWidth=4;g.strokeStyle='#000c';g.stroke();if(!q.small){g.setLineDash([9,4]);g.lineWidth=2.2;g.strokeStyle=CHC;g.stroke()}}g.restore()}
 // Inside an outline or on its diamond wins over the tree dots, which are all around when zoomed out.  A tree drawn to size under the tap keeps it, and so does any mark near an edge from outside.
-function chgPick(px,py,tch,i,dt){if(!topo.chg||AL('chg')<=0||i>=0&&s>4&&Math.hypot(sx(X[i]/10)-px,sy(Y[i]/10)-py)<=Math.max(R[i]/10*s,tch?12:6))return null;const m=tch?12:7;return CHG.find(c=>{const{P,x,y,small}=chgAt(c);if(small)return Math.hypot(px-x,py-y)<6+m;let inn=false;for(let k=1;k<P.length;k++){const[a,b]=P[k-1],[d,e]=P[k],t=Math.max(0,Math.min(1,((px-a)*(d-a)+(py-b)*(e-b))/((d-a)**2+(e-b)**2||1)));if(i<0&&!dt&&Math.hypot(px-a-t*(d-a),py-b-t*(e-b))<m)return true;if(b>py!==e>py&&px<(d-a)*(py-b)/(e-b)+a)inn=!inn}return inn})||null}
-function chgCard(c){const q=chgAt(c),x=(q.x-ox)/s,y=(q.y-oy)/s;sel=-1;hwSel=null;openCard('<h3>'+c.title+'</h3><p style="margin:0;padding-top:8px;clear:right">Tract '+c.tract+'.\u00a0 '+c.how+'.</p><p class="mut" style="margin:6px 0 0">'+c.when+'.\u00a0 From photos and laser data, not measured on the ground.</p>',[x,y]);draw()}
-const topoKey=()=>['m83','m58'].filter(k=>topo[k]).map((k,i,a)=>'<div class="dk">'+oldLab(k)+'<div class="lg">'+oldSw+'<span>'+OLDMAP[k].n+'</span></div>'+(i===a.length-1?'<div class="hn">'+COARSE+'</div>':'')+'</div>').join('')+(topo.hill||topo.cont?'<div class="dk">'+topoLab()+(topo.hill?'<div class="lg">'+hillSw+'<span>hillshade</span></div>':'')+(topo.cont?'<div class="lg">'+contSw()+'<span>contour lines, '+contKey()+'</span></div>':'')+'<div class="hn">'+TOPO_WHEN+'</div></div>':'')+(topo.chg?'<div class="dk"><div class="lg">'+chgSw+'<span>ground changes since 2017</span></div></div>':'');
+function chgPick(px,py,tch,i,dt){if(!topo.chg||AL('chg')<=0||i>=0&&s>4&&Math.hypot(mapX(X[i]/10,Y[i]/10)-px,mapY(X[i]/10,Y[i]/10)-py)<=Math.max(R[i]/10*s,tch?12:6))return null;const m=tch?12:7;return CHG.find(c=>{const{P,x,y,small}=chgAt(c);if(small)return Math.hypot(px-x,py-y)<6+m;let inn=false;for(let k=1;k<P.length;k++){const[a,b]=P[k-1],[d,e]=P[k],t=Math.max(0,Math.min(1,((px-a)*(d-a)+(py-b)*(e-b))/((d-a)**2+(e-b)**2||1)));if(i<0&&!dt&&Math.hypot(px-a-t*(d-a),py-b-t*(e-b))<m)return true;if(b>py!==e>py&&px<(d-a)*(py-b)/(e-b)+a)inn=!inn}return inn})||null}
+function chgCard(c){sel=-1;hwSel=null;openCard('<h3>'+c.title+'</h3><p style="margin:0;padding-top:8px;clear:right">Tract '+c.tract+'.\u00a0 '+c.how+'.</p><p class="mut" style="margin:6px 0 0">'+c.when+'.\u00a0 From photos and laser data, not measured on the ground.</p>',chgAt(c).at);draw()}
+const topoKey=()=>['m83','m58'].filter(k=>topo[k]).map((k,i,a)=>'<div class="dk">'+oldLab(k)+'<div class="lg">'+oldSw+'<span>'+OLDMAP[k].n+'</span></div>'+(i===a.length-1?'<div class="hn">'+COARSE+'</div>':'')+'</div>').join('')+(topo.hill||topo.cont?'<div class="dk">'+topoLab()+(topo.hill?'<div class="lg">'+hillSw+'<span>hillshade</span></div>':'')+(topo.cont?'<div class="lg">'+contSw()+'<span>contour lines, '+contKey()+'</span></div>':'')+'<div class="hn">'+TOPO_WHEN+'</div></div>':'')+(topo.chg&&CHG.length?'<div class="dk"><div class="lg">'+chgSw+'<span>ground changes since 2017</span></div></div>':'');
 
 // ---- water.  Modeled flow and low spots from the 2017 bare ground, and ponds as the photos show them.  One file, fetched when the first of the three is turned on.
 const wat={flow:false,low:false,pond:false},FC=['#a8ecff','#4fc3ff','#2f8dff'],FW=[1.6,2.6,3.8],FN2=['small draw','draw','creek'],LOWC='#ffb347';let WAT=null,wSel=null;
@@ -76,33 +76,33 @@ function watSet(k,v){wat[k]=v;if(!v&&wSel&&(wSel[0]===k||k==='flow'&&wSel[0]==='
   F.flow=j.flow.map(f=>{const P=[];let x=0,y=0,d=0;for(let i=0;i<f[5].length;i+=2){const a=f[5][i]/10,b=f[5][i+1]/10;x+=a;y+=b;if(i)d+=Math.hypot(a,b);P.push([x,y,d])}const X=P.map(p=>p[0]),Y=P.map(p=>p[1]);return[...f.slice(0,5),P,d,Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]});
   F.low=j.low.map(l=>{const P=[];for(let i=0;i<l[3].length;i+=2)P.push([l[3][i]/10,l[3][i+1]/10]);return[...l.slice(0,3),P]});F.ponds=j.ponds;F.pipes=j.pipes||[];F.ready=true;legend();draw()}).catch(()=>{WAT=null;for(const n in wat)wat[n]=false;legend();draw();say('The water layers could not be loaded.\u00a0 Check your connection and turn them on again.',7000)})}
  legend();draw()}
-function flowPaint(){const z=Math.max(.75,Math.min(1.7,s/1.4)),e=12/s,L=WAT.flow.filter(f=>flowOn(f)&&f[9]>-ox/s-e&&f[7]<(W-ox)/s+e&&f[10]>-oy/s-e&&f[8]<(Hh-oy)/s+e);g.save();g.lineCap='round';g.lineJoin='round';
- for(const top of[0,1])for(const c of[0,1,2])for(const sure of[1,0]){g.beginPath();for(const f of L)if(f[0]===c&&!!f[1]===!!sure)f[5].forEach((p,i)=>g[i?'lineTo':'moveTo'](sx(p[0]),sy(p[1])));const w=FW[c]*z;g.setLineDash(sure?[]:[w*2.2,w*2.4]);g.lineWidth=top?w:w+2.4;g.strokeStyle=top?FC[c]:'#001a33b0';g.stroke()}
+function flowPaint(){const z=Math.max(.75,Math.min(1.7,s/1.4)),[x0,y0,x1,y1]=landBox(12/s),L=WAT.flow.filter(f=>flowOn(f)&&f[9]>x0&&f[7]<x1&&f[10]>y0&&f[8]<y1);g.save();g.lineCap='round';g.lineJoin='round';
+ for(const top of[0,1])for(const c of[0,1,2])for(const sure of[1,0]){g.beginPath();for(const f of L)if(f[0]===c&&!!f[1]===!!sure)trace(g,f[5]);const w=FW[c]*z;g.setLineDash(sure?[]:[w*2.2,w*2.4]);g.lineWidth=top?w:w+2.4;g.strokeStyle=top?FC[c]:'#001a33b0';g.stroke()}
  // arrows point downstream, spaced by zoom so they hold still while the map moves
- g.setLineDash([]);const D=2**Math.ceil(Math.log2(90/s)),A=4.2+1.2*z;for(const f of L){const P=f[5],len=f[6];if(len*s<26)continue;for(let d=len<D?len/2:D/2;d<len;d+=D){let a=0,b=P.length-1;while(b-a>1){const m=a+b>>1;P[m][2]<=d?a=m:b=m}const t=(d-P[a][2])/(P[b][2]-P[a][2]||1),x=sx(P[a][0]+(P[b][0]-P[a][0])*t),y=sy(P[a][1]+(P[b][1]-P[a][1])*t);if(x<-9||y<-9||x>W+9||y>Hh+9)continue;let k=a,j=b;while(k>0&&(d-P[k][2])*s<9)k--;while(j<P.length-1&&(P[j][2]-d)*s<9)j++;
-  const r=Math.atan2(P[j][1]-P[k][1],P[j][0]-P[k][0]),q=A+f[0];g.save();g.translate(x,y);g.rotate(r);g.beginPath();g.moveTo(q,0);g.lineTo(-q*.7,-q*.75);g.lineTo(-q*.25,0);g.lineTo(-q*.7,q*.75);g.closePath();g.lineWidth=2.5;g.strokeStyle='#001a33';g.stroke();g.fillStyle='#fff';g.fill();g.restore()}}g.restore()}
+ g.setLineDash([]);const D=2**Math.ceil(Math.log2(90/s)),A=4.2+1.2*z;for(const f of L){const P=f[5],len=f[6];if(len*s<26)continue;for(let d=len<D?len/2:D/2;d<len;d+=D){let a=0,b=P.length-1;while(b-a>1){const m=a+b>>1;P[m][2]<=d?a=m:b=m}const t=(d-P[a][2])/(P[b][2]-P[a][2]||1),u=P[a][0]+(P[b][0]-P[a][0])*t,v=P[a][1]+(P[b][1]-P[a][1])*t,x=mapX(u,v),y=mapY(u,v);if(x<-9||y<-9||x>W+9||y>Hh+9)continue;let k=a,j=b;while(k>0&&(d-P[k][2])*s<9)k--;while(j<P.length-1&&(P[j][2]-d)*s<9)j++;
+  const r=Math.atan2(P[j][1]-P[k][1],P[j][0]-P[k][0])+turn,q=A+f[0];g.save();g.translate(x,y);g.rotate(r);g.beginPath();g.moveTo(q,0);g.lineTo(-q*.7,-q*.75);g.lineTo(-q*.25,0);g.lineTo(-q*.7,q*.75);g.closePath();g.lineWidth=2.5;g.strokeStyle='#001a33';g.stroke();g.fillStyle='#fff';g.fill();g.restore()}}g.restore()}
 function lowPaint(){for(const l of WAT.low){ring(l[3]);g.fillStyle=LOWC+'80';g.fill();g.lineWidth=4;g.strokeStyle='#000a';g.stroke();g.lineWidth=2;g.strokeStyle=LOWC;g.stroke()}}
 // a culvert is a white bar across the road, drawn from one pipe end to the other but never shorter than it can be seen
-const pipeOn=c=>c[5]<=wYear(),pipeXY=c=>{const a=sx(c[1]),b=sy(c[2]),d=sx(c[3]),e=sy(c[4]),l=Math.hypot(d-a,e-b)||1,k=Math.max(l,16)/l/2,x=(a+d)/2,y=(b+e)/2,u=(d-a)*k,v=(e-b)*k;return[x-u,y-v,x+u,y+v]};
+const pipeOn=c=>c[5]<=wYear(),pipeXY=c=>{const a=mapX(c[1],c[2]),b=mapY(c[1],c[2]),d=mapX(c[3],c[4]),e=mapY(c[3],c[4]),l=Math.hypot(d-a,e-b)||1,k=Math.max(l,16)/l/2,x=(a+d)/2,y=(b+e)/2,u=(d-a)*k,v=(e-b)*k;return[x-u,y-v,x+u,y+v]};
 function pipePaint(){g.save();g.lineCap='butt';for(const c of WAT.pipes){if(!pipeOn(c))continue;const[a,b,d,e]=pipeXY(c),l=Math.hypot(d-a,e-b),u=(d-a)/l,v=(e-b)/l;for(const[w,t,k]of[[8,6.5,'#001a33'],[4,4.5,'#fff']]){const o=w===8?2:0;g.beginPath();g.moveTo(a-u*o,b-v*o);g.lineTo(d+u*o,e+v*o);g.lineWidth=w;g.strokeStyle=k;g.stroke();g.beginPath();for(const[x,y]of[[a,b],[d,e]]){g.moveTo(x-v*t,y+u*t);g.lineTo(x+v*t,y-u*t)}g.lineWidth=w-1;g.stroke()}}g.restore()}
 const pondTx=p=>p[4]?p[3]+'–'+p[4]:'by '+p[3];
-function pondPaint(){g.save();g.font='700 13px "Segoe UI",sans-serif';g.textAlign='center';g.textBaseline='middle';for(const p of WAT.ponds){if(!pondOn(p))continue;const x=sx(p[1]),y=sy(p[2]),t=pondTx(p),w=g.measureText(t).width/2;g.beginPath();if(s>=.75){g.fillStyle='#07365ce0';g.strokeStyle='#fff';g.lineWidth=1.5;g.roundRect(x-w-7,y-11,w*2+14,22,11);g.fill();g.stroke();g.fillStyle='#fff';g.fillText(t,x,y+1)}else{g.arc(x,y,6,0,7);g.fillStyle='#07365c';g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}}g.restore()}
-function watPaint(){if(!WAT||!WAT.ready)return;if(wat.low)layer('low',lowPaint);if(wat.flow)layer('flow',()=>{flowPaint();if(wSel&&wSel[0]==='flow'){g.beginPath();wSel[1][5].forEach((p,i)=>g[i?'lineTo':'moveTo'](sx(p[0]),sy(p[1])));g.lineWidth=2;g.strokeStyle='#fff';g.stroke()}pipePaint()});if(wat.pond)layer('pond',pondPaint)}
+function pondPaint(){g.save();g.font='700 13px "Segoe UI",sans-serif';g.textAlign='center';g.textBaseline='middle';for(const p of WAT.ponds){if(!pondOn(p))continue;const x=mapX(p[1],p[2]),y=mapY(p[1],p[2]),t=pondTx(p),w=g.measureText(t).width/2;g.beginPath();if(s>=.75){g.fillStyle='#07365ce0';g.strokeStyle='#fff';g.lineWidth=1.5;g.roundRect(x-w-7,y-11,w*2+14,22,11);g.fill();g.stroke();g.fillStyle='#fff';g.fillText(t,x,y+1)}else{g.arc(x,y,6,0,7);g.fillStyle='#07365c';g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}}g.restore()}
+function watPaint(){if(!WAT||!WAT.ready)return;if(wat.low)layer('low',lowPaint);if(wat.flow)layer('flow',()=>{flowPaint();if(wSel&&wSel[0]==='flow'){g.beginPath();trace(g,wSel[1][5]);g.lineWidth=2;g.strokeStyle='#fff';g.stroke()}pipePaint()});if(wat.pond)layer('pond',pondPaint)}
 // a pond label first, then a culvert, then the nearest line, then a low spot.  Where a tree is under the pointer too, only a pond label, a culvert or a tap right on a line counts as water.
-function watPick(px,py,tch,tree){if(!WAT||!WAT.ready)return null;const x=(px-ox)/s,y=(py-oy)/s,m=tree?tch?4:2:tch?12:7;let b=null,bd=m;
- if(wat.pond&&AL('pond')>0)for(const p of WAT.ponds)if(pondOn(p)&&Math.abs(sx(p[1])-px)<(s>=.75?36:Math.max(m,8))&&Math.abs(sy(p[2])-py)<Math.max(m+4,11))return['pond',p];
+function watPick(px,py,tch,tree){if(!WAT||!WAT.ready)return null;const x=landX(px,py),y=landY(px,py),m=tree?tch?4:2:tch?12:7;let b=null,bd=m;
+ if(wat.pond&&AL('pond')>0)for(const p of WAT.ponds)if(pondOn(p)&&Math.abs(mapX(p[1],p[2])-px)<(s>=.75?36:Math.max(m,8))&&Math.abs(mapY(p[1],p[2])-py)<Math.max(m+4,11))return['pond',p];
  if(wat.flow&&AL('flow')>0)for(const c of WAT.pipes)if(pipeOn(c)){const[a,e,d,f]=pipeXY(c),t=Math.max(0,Math.min(1,((px-a)*(d-a)+(py-e)*(f-e))/((d-a)**2+(f-e)**2)));if(Math.hypot(px-a-t*(d-a),py-e-t*(f-e))<Math.max(m,8))return['pipe',c]}
  if(wat.flow&&AL('flow')>0)for(const f of WAT.flow){if(!flowOn(f))continue;const P=f[5];for(let i=1;i<P.length;i++){const dx=P[i][0]-P[i-1][0],dy=P[i][1]-P[i-1][1],t=Math.max(0,Math.min(1,((x-P[i-1][0])*dx+(y-P[i-1][1])*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(x-P[i-1][0]-t*dx,y-P[i-1][1]-t*dy)*s;if(d<bd){bd=d;b=['flow',f]}}}
  if(b)return b;
- if(wat.low&&!tree&&AL('low')>0)for(const l of WAT.low){const P=l[3];let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if(P[i][1]>y!==P[j][1]>y&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;if(c||Math.hypot(sx(P[0][0])-px,sy(P[0][1])-py)<m)return['low',l]}
+ if(wat.low&&!tree&&AL('low')>0)for(const l of WAT.low){const P=l[3];let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if(P[i][1]>y!==P[j][1]>y&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;if(c||Math.hypot(mapX(P[0][0],P[0][1])-px,mapY(P[0][0],P[0][1])-py)<m)return['low',l]}
  return null}
 const WMODEL='Modeled from the ground as it was on '+DAY+', not seen water.',WCULV='Pipes under roads do not show in the laser data.\u00a0 Five were found on photos and opened in the model by hand.',WWHY='Every line drains 2 acres or more.\u00a0 Dashed lines moved when the heights were changed by the laser’s own error, so they are less sure.';
-function watCard(w,px,py){const[k,v]=w,ll=toLL((px-ox)/s,(py-oy)/s);let h;
+function watCard(w,px,py){const[k,v]=w,ll=toLL(landX(px,py),landY(px,py));let h;
  if(k==='flow')h=v[1]===2?'<h3>Old Draw, Before the Dam</h3><p style="margin:0">This draw shows on the 1968 and 1984 photos.\u00a0 A dam was built across it between 1984 and 1995.</p>':'<h3>'+title(FN2[v[0]])+(v[1]?'':' <span class="mut">Less Sure</span>')+'</h3><p style="margin:0">'+FG(['land draining here: ~'+fmt(v[2])+' acres'])+WMODEL+(v[3]>0?'\u00a0 This way around the dam dates from when the dam was built, between 1984 and 1995.':'')+'</p>';
  else if(k==='low')h='<h3>Low Spot</h3><p style="margin:0">'+FG(['deepest: ~'+v[1].toFixed(1)+' ft','size: ~'+v[0].toFixed(1)+' acres'])+'Water would stand here if it has no way out.\u00a0 '+WCULV+'\u00a0 '+WMODEL+'</p>';
  else if(k==='pipe')h='<h3>Culvert &middot; Tract '+v[0]+'</h3><p style="margin:0">'+FG(['road built here: '+(v[5]===2006?'spring 2006':'early 2007')])+'A pipe that carries water under the road.\u00a0 It was found on photos.\u00a0 Its size and condition were not checked on the ground.</p>';
  else h='<h3>Pond &middot; Tract '+v[0]+'</h3><p style="margin:0">'+FG(['first seen: '+v[3],...(v[4]?['last seen: '+v[4]]:[]),...(v[5]?['land draining to it: ~'+v[5]+' acres']:[])])+'First seen means the first photo that clearly shows it.\u00a0 It may have been built years before.'+(v[4]?'\u00a0 By January 2009 the spot was dry, bare ground.':'')+(v[5]?'\u00a0 The acres are modeled from the 2017 ground.':'')+'</p>';
- sel=-1;hwSel=null;openCard(h+posLine(ll[0],ll[1]),[(px-ox)/s,(py-oy)/s]);wSel=w;draw()}
+ sel=-1;hwSel=null;openCard(h+posLine(ll[0],ll[1]),[landX(px,py),landY(px,py)]);wSel=w;draw()}
 const flSw='<span class="dot ln" style="border-top:3px solid '+FC[1]+'"></span>',lowSw='<span class="dot" style="border-radius:4px;background:'+LOWC+'"></span>',pipeSw='<span class="dot ln" style="width:16px;height:0;border-top:4px solid #fff;box-shadow:0 0 0 2px #001a33"></span>',pdSw='<span class="dot" style="background:#07365c;border:2px solid #fff;box-shadow:0 0 0 1px #0009"></span>';
 const watKey=()=>!wat.flow&&!wat.low&&!wat.pond?'':'<div class="dk"><span class="tl">Water</span>'+(wat.flow?FN2.map((n,c)=>'<div class="lg"><span class="dot ln" style="width:16px;height:0;border-top:'+(c+2)+'px solid '+FC[c]+'"></span><span>'+n+', '+['2 to 10','10 to 60','over 60'][c]+' acres</span></div>').join('')+'<div class="lg"><span class="dot ln" style="width:16px;height:0;box-shadow:none;border-top:3px dashed '+FC[2]+'"></span><span>less sure</span></div>'+(WAT&&WAT.pipes&&WAT.pipes.some(pipeOn)?'<div class="lg">'+pipeSw+'<span>culvert</span></div>':''):'')+(wat.low?'<div class="lg">'+lowSw+'<span>low spot</span></div>':'')+(wat.pond?'<div class="lg">'+pdSw+'<span>pond, by first photo</span></div>':'')+(wat.flow||wat.low?'<div class="hn">'+WMODEL+'</div>':'')+'</div>';
 
@@ -213,17 +213,21 @@ function hwLoad(){if(HW)return;HW={};areaImage(HW,'data:image/png;base64,'+HWD.d
 function oldLoad(id){if(AIM[id])return;AIM[id]={};areaImage(AIM[id],'areas/'+id+'.png',2016,1880,5,8,AREAC,()=>{delete AIM[id];if(yr===id)say('The '+YEARS[id].name+' areas could not be loaded.  Check your connection and pick the date again.',7000)})}
 // the areas on the map now, if any
 const areaNow=()=>{const A=yr==='dec'?(hwOn?HW:null):AREAS[yr]&&areasOn?AIM[yr]:null;return A&&A.ready&&AL(yr==='dec'?'hw':'areas')>0?A:null};
-function hwBlit(ctx,m,q,A){const x0=Math.max(0,Math.floor(-ox/s)),y0=Math.max(0,Math.floor(-oy/s)),x1=Math.min(A.w,Math.ceil((W-ox)/s)),y1=Math.min(A.h,Math.ceil((Hh-oy)/s));if(x1<=x0||y1<=y0)return false;ctx.drawImage(m,x0,y0,x1-x0,y1-y0,sx(x0)*q,sy(y0)*q,(x1-x0)*s*q,(y1-y0)*s*q);return true}
+function hwBlit(ctx,m,q,A){const[l,t,r,b]=landBox(0),x0=Math.max(0,Math.floor(l)),y0=Math.max(0,Math.floor(t)),x1=Math.min(A.w,Math.ceil(r)),y1=Math.min(A.h,Math.ceil(b));if(x1<=x0||y1<=y0)return false;ctx.save();spin(ctx,q);ctx.drawImage(m,x0,y0,x1-x0,y1-y0,sx(x0)*q,sy(y0)*q,(x1-x0)*s*q,(y1-y0)*s*q);ctx.restore();return true}
+// Fills the whole canvas with the pattern in use.  The pattern keeps its place on the ground, so it moves and turns with the map.
+function hatchFill(h,q,z){const[l,t,r,b]=screenBox();spin(h,q);h.translate(((ox*q)%z+z)%z-z,((oy*q)%z+z)%z-z);if(turn)h.fillRect(l*q,t*q,(r-l)*q+2*z,(b-t)*q+2*z);else h.fillRect(0,0,h.canvas.width+2*z,h.canvas.height+2*z)}
 function areaPaint(q){const A=areaNow();if(!A)return;const S=A.s;if(S.width!==cv.width||S.height!==cv.height){S.width=cv.width;S.height=cv.height}const h=S.getContext('2d');
- for(let c=1;c<A.C.length;c++){if(!A.m[c]||A!==HW&&!aOn[c])continue;h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='source-over';h.clearRect(0,0,S.width,S.height);if(!hwBlit(h,A.m[c],q,A))return;const t=areaTile(A.C[c],q),z=t.width;h.globalCompositeOperation='source-in';h.fillStyle=h.createPattern(t,'repeat');h.translate(((ox*q)%z+z)%z-z,((oy*q)%z+z)%z-z);h.fillRect(0,0,S.width+2*z,S.height+2*z);
+ for(let c=1;c<A.C.length;c++){if(!A.m[c]||A!==HW&&!aOn[c])continue;h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='source-over';h.clearRect(0,0,S.width,S.height);if(!hwBlit(h,A.m[c],q,A))return;const t=areaTile(A.C[c],q),z=t.width;h.globalCompositeOperation='source-in';
+  // A turned pattern is slow to fill with, and a plain area needs none.
+  if(turn&&!A.C[c].p){h.fillStyle=A.C[c].col;h.fillRect(0,0,S.width,S.height)}else{h.fillStyle=h.createPattern(t,'repeat');hatchFill(h,q,z)}
   g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=AL(A===HW?'hw':'areas');g.drawImage(S,0,0);g.restore()}
- if(hwSel){g.save();g.imageSmoothingEnabled=false;g.drawImage(hwSel.c,sx(hwSel.x),sy(hwSel.y),hwSel.c.width*s,hwSel.c.height*s);g.restore()}}
-const hwCell=(px,py)=>{const A=areaNow();if(!A)return-1;const x=Math.floor((px-ox)/s),y=Math.floor((py-oy)/s);if(x<0||y<0||x>=A.w||y>=A.h)return-1;const v=A.v[y*A.w+x];return !v||A!==HW&&!aOn[v%A.per]?-1:y*A.w+x};
+ if(hwSel){g.save();spin(g);g.imageSmoothingEnabled=false;g.drawImage(hwSel.c,sx(hwSel.x),sy(hwSel.y),hwSel.c.width*s,hwSel.c.height*s);g.restore()}}
+const hwCell=(px,py)=>{const A=areaNow();if(!A)return-1;const x=Math.floor(landX(px,py)),y=Math.floor(landY(px,py));if(x<0||y<0||x>=A.w||y>=A.h)return-1;const v=A.v[y*A.w+x];return !v||A!==HW&&!aOn[v%A.per]?-1:y*A.w+x};
 // a patch is every touching cell of one class inside one tract
 function hwPatch(at){const A=areaNow(),w=A.w,h=A.h,v=A.v,c=v[at],seen=new Uint8Array(w*h),st=[at],cells=[];seen[at]=1;let x0=w,y0=h,x1=0,y1=0;while(st.length){const k=st.pop(),x=k%w,y=(k-x)/w;cells.push(k);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const X=x+a,Y=y+b;if(X<0||Y<0||X>=w||Y>=h)continue;const j=Y*w+X;if(!seen[j]&&v[j]===c){seen[j]=1;st.push(j)}}}
  const e=document.createElement('canvas');e.width=x1-x0+1;e.height=y1-y0+1;const f=e.getContext('2d'),a=f.createImageData(e.width,e.height);for(const k of cells){const x=k%w,y=(k-x)/w;if(x&&y&&x<w-1&&y<h-1&&seen[k-1]&&seen[k+1]&&seen[k-w]&&seen[k+w])continue;a.data.fill(255,((y-y0)*e.width+x-x0)*4,((y-y0)*e.width+x-x0)*4+4)}f.putImageData(a,0,0);
  return{c:e,x:x0,y:y0,cls:c%A.per,name:A===HW?HWC[c%A.per].name:aName(yr,c%A.per),t:(c-c%A.per)/A.per+1,ac:cells.length/4046.86,m2:cells.length}}
-function hwCard(at,px,py){hwSel=hwPatch(at);sel=-1;const p=hwSel,ll=toLL((px-ox)/s,(py-oy)/s);openCard('<h3>'+title(p.name)+' &middot; Tract '+p.t+(yr==='dec'?'':' <span class="mut">'+YEARS[yr].name+'</span>')+'</h3><p style="margin:0">'+FG(p.ac<.1?['this patch: ~'+fmt(Math.round(p.m2*10.7639/10)*10)+' sq ft','acres: '+(p.ac<.01?'under 0.01':p.ac.toFixed(2))]:['this patch: '+p.ac.toFixed(p.ac<10?2:1)+' acres'])+(yr!=='dec'?OLD[yr].sat?'Judged from coarse satellite pictures, not on the ground.  Edges can be off by 100 to 200 ft.'+(p.cls===3?'  Mixed trees here means hardwood, mixed woods or the edge of a pine stand.':''):'Judged from '+(OLD[yr].areas||'this one photo')+', not on the ground.':p.cls===3?'It may be pine or hardwood.':D.txt.patch[p.t]||'Judged from photos, not on the ground.')+'</p>'+posLine(ll[0],ll[1]),[(px-ox)/s,(py-oy)/s]);draw()}
+function hwCard(at,px,py){hwSel=hwPatch(at);sel=-1;const p=hwSel,ll=toLL(landX(px,py),landY(px,py));openCard('<h3>'+title(p.name)+' &middot; Tract '+p.t+(yr==='dec'?'':' <span class="mut">'+YEARS[yr].name+'</span>')+'</h3><p style="margin:0">'+FG(p.ac<.1?['this patch: ~'+fmt(Math.round(p.m2*10.7639/10)*10)+' sq ft','acres: '+(p.ac<.01?'under 0.01':p.ac.toFixed(2))]:['this patch: '+p.ac.toFixed(p.ac<10?2:1)+' acres'])+(yr!=='dec'?OLD[yr].sat?'Judged from coarse satellite pictures, not on the ground.  Edges can be off by 100 to 200 ft.'+(p.cls===3?'  Mixed trees here means hardwood, mixed woods or the edge of a pine stand.':''):'Judged from '+(OLD[yr].areas||'this one photo')+', not on the ground.':p.cls===3?'It may be pine or hardwood.':D.txt.patch[p.t]||'Judged from photos, not on the ground.')+'</p>'+posLine(ll[0],ll[1]),[landX(px,py),landY(px,py)]);draw()}
 const hwSw=c=>'<span class="dot hw" style="background-image:url('+areaTile(HWC[c],2).toDataURL()+')"></span>';
 const areaSw=c=>'<span class="dot hw" style="background-image:url('+areaTile(AREAC[c],2).toDataURL()+')"></span>';
 const hwTable=()=>'<table><thead><tr><th>tract</th>'+[1,2,3].map(c=>'<th>'+hwSw(c)+'<br>'+HWC[c].name+', acres</th>').join('')+'</tr></thead><tbody>'+HWD.a.map((r,i)=>'<tr'+(i===6?' style="font-weight:600"':'')+'><td>'+(i===6?'all':i+1)+'</td>'+r.map(v=>'<td>'+v.toFixed(1)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
@@ -252,16 +256,16 @@ function canLoad(id){if(!canOn||!HDT[id])return;const F=CANF[id];if(F){if(F.read
 function canKeep(id){const read=Object.keys(CANF).filter(k=>CANF[k].ready&&k!==id&&k!==yr);for(const k of read.slice(0,Math.max(0,read.length-1)))delete CANF[k]}
 const canLive=()=>canOn&&!!HDT[yr]&&!!CANF[yr]&&!!CANF[yr].ready;
 // nothing outside the tracts is colored
-function tractCut(h,q){h.setTransform(1,0,0,1,0,0);h.fillStyle='#000';h.globalCompositeOperation='destination-in';h.setTransform(q,0,0,q,0,0);h.beginPath();for(const p of D.tracts)for(const r of p.r)r.forEach((v,i)=>h[i?'lineTo':'moveTo'](sx(v[0]),sy(v[1])));h.fill();h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='source-over'}
+function tractCut(h,q){h.setTransform(1,0,0,1,0,0);h.fillStyle='#000';h.globalCompositeOperation='destination-in';h.setTransform(q,0,0,q,0,0);h.beginPath();for(const p of D.tracts)for(const r of p.r)trace(h,r);h.fill();h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='source-over'}
 function canPaint(q){if(!canLive())return;const F=CANF[yr],S=F.s;if(S.width!==cv.width||S.height!==cv.height){S.width=cv.width;S.height=cv.height}const h=S.getContext('2d'),t=hatchTile(q),z=t.width;
  layer('can',()=>{for(const[m,hatch]of[[F.c,0],[F.z,1]]){h.setTransform(1,0,0,1,0,0);h.imageSmoothingEnabled=false;h.clearRect(0,0,S.width,S.height);if(!hwBlit(h,m,q,F))continue;
-  if(hatch){h.globalCompositeOperation='source-in';h.fillStyle=h.createPattern(t,'repeat');h.translate(((ox*q)%z+z)%z-z,((oy*q)%z+z)%z-z);h.fillRect(0,0,S.width+2*z,S.height+2*z);h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='source-over'}
+  if(hatch){h.globalCompositeOperation='source-in';h.fillStyle=h.createPattern(t,'repeat');hatchFill(h,q,z);h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='source-over'}
   tractCut(h,q);
   g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(S,0,0);g.restore()}});
- if(canSel){g.beginPath();g.arc(sx(canSel.x),sy(canSel.y),Math.max(8,HR*s),0,7);g.strokeStyle='#000';g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}}
+ if(canSel){g.beginPath();g.arc(mapX(canSel.x,canSel.y),mapY(canSel.x,canSel.y),Math.max(8,HR*s),0,7);g.strokeStyle='#000';g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}}
 function tractAt(x,y){for(let i=0;i<D.tracts.length;i++){let inn=false;for(const r of D.tracts[i].r)for(let a=0,b=r.length-1;a<r.length;b=a++){if(r[a][1]>y!==r[b][1]>y&&x<(r[b][0]-r[a][0])*(y-r[a][1])/(r[b][1]-r[a][1])+r[a][0])inn=!inn}if(inn)return i}return-1}
 // a spot is the tract times the cell, so one number carries both
-function canCell(px,py){if(!canLive()||AL('can')<=0)return-1;const x=Math.floor((px-ox)/s),y=Math.floor((py-oy)/s);if(x<0||y<0||x>=2016||y>=1880)return-1;const t=tractAt(x+.5,y+.5);return t<0?-1:y*2016+x+t*HN}
+function canCell(px,py){if(!canLive()||AL('can')<=0)return-1;const x=Math.floor(landX(px,py)),y=Math.floor(landY(px,py));if(x<0||y<0||x>=2016||y>=1880)return-1;const t=tractAt(x+.5,y+.5);return t<0?-1:y*2016+x+t*HN}
 function canNear(F,x,y){const R=new Array(9).fill(0);let all=0;for(let b=Math.max(0,y-12);b<=Math.min(1879,y+12);b++)for(let a=Math.max(0,x-12);a<=Math.min(2015,x+12);a++){const dx=a-x,dy=b-y;if(dx*dx+dy*dy>HR*HR)continue;R[F.v[b*2016+a]]++;all++}let best=0;for(let n=1;n<9;n++)if(R[n]>R[best])best=n;return[best,all?R[best]/all:0]}
 function canCard(cc,px,py){const F=CANF[yr],t=Math.floor(cc/HN),at=cc%HN,x=at%2016,y=(at-x)/2016,h=HDT[yr],c=F.v[at],r=canNear(F,x,y),ll=toLL(x+.5,y+.5);sel=-1;hwSel=null;
  openCard('<h3>Canopy Height &middot; Tract '+(t+1)+' <span class="mut">'+h.w+'</span></h3><p style="margin:0">'+FG([c?'height: '+hLab(c,1):'tested height: none at this spot','most common within 37 ft: '+hLab(r[0])+', '+Math.round(r[1]*100)+'% of that ground'])+'</p><p style="margin:0">'+h.a+'  '+(h.t[t+1]&&h.t[t+1][1]<1?'Part of this tract has no tested height.  ':'')+'Heights are in ranges, not single feet.</p>'+posLine(ll[0],ll[1]),[x+.5,y+.5]);canSel={x:x+.5,y:y+.5,at:cc};draw()}
@@ -291,18 +295,18 @@ const totOf=(id,t)=>((DOTS[id]||{}).tot||[]).find(p=>p[0]===t),onlyTot=id=>{cons
 function dotLoad(id){if(DOTF[id]||!DOTS[id]||!dotAny())return;const F=DOTF[id]={};fetch('dots/'+id+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{const g=F.g=[];F.p=[];for(const t in j.pine){const a=j.pine[t];for(let i=0;i<a.length;i+=2){const x=a[i]/10,y=a[i+1]/10,c=Math.floor(y/GS)*64+Math.floor(x/GS);(g[c]||(g[c]=[])).push(F.p.length);F.p.push([x,y,+t])}}
   F.h=[];for(let i=0;i<j.hardwood.length;i+=3)F.h.push([j.hardwood[i]/10,j.hardwood[i+1]/10,j.hardwood[i+2]]);F.o=j.outlines;F.ready=true;draw()}).catch(()=>{delete DOTF[id];if(yr===id)say('The '+YEARS[id].name+' tree dots could not be loaded.  Check your connection and pick the date again.',7000)})}
 const dotNow=()=>DOTF[yr]&&DOTF[yr].ready?DOTF[yr]:null;
-function dotEach(F,x0,y0,x1,y1,fn){for(let b=Math.max(0,Math.floor(y0/GS));b<=Math.floor(y1/GS);b++)for(let a=Math.max(0,Math.floor(x0/GS));a<=Math.min(63,Math.floor(x1/GS));a++){const c=F.g[b*64+a];if(c)for(const i of c)fn(F.p[i])}}
+function dotEach(F,x0,y0,x1,y1,fn){for(let b=Math.max(0,Math.floor(y0/GS));b<=Math.floor(y1/GS);b++)for(let a=Math.max(0,Math.floor(x0/GS));a<=Math.min(63,Math.floor(x1/GS));a++){if(turn&&!cellSeen(a,b))continue;const c=F.g[b*64+a];if(c)for(const i of c)fn(F.p[i])}}
 const dotR=()=>[Math.max(.7,Math.min(5,s*.62)),Math.max(3,Math.min(9,s*1.5))];
 function dotPaint(){const F=dotNow();if(!F)return;const[r,R2]=dotR();
  if(dotOn.p&&F.p.length)layer('pine',()=>{for(const o of F.o){ring(o);g.lineWidth=4.5;g.strokeStyle='#000b';g.stroke();g.setLineDash([9,6]);g.lineWidth=2.2;g.strokeStyle=DC.p;g.stroke();g.setLineDash([])}
-  const e=r+(r<1.6?.5:1);g.beginPath();g.fillStyle='#000b';const V=[-ox/s-2,-oy/s-2,(W-ox)/s+2,(Hh-oy)/s+2],sq=r<2.2;
-  if(sq){if(r>1.3)dotEach(F,...V,p=>g.fillRect(sx(p[0])-e,sy(p[1])-e,e*2,e*2));g.fillStyle=DC.p;g.globalAlpha=Math.max(.42,Math.min(1,s*.95));dotEach(F,...V,p=>g.fillRect(sx(p[0])-r,sy(p[1])-r,r*2,r*2));g.globalAlpha=1}
-  else{const q=window.devicePixelRatio||1,z=Math.ceil(e)+1,t=document.createElement('canvas');t.width=t.height=2*z*q;const h=t.getContext('2d');h.scale(q,q);for(const[c,w]of[['#000c',e],[DC.p,r]]){h.beginPath();h.arc(z,z,w,0,7);h.fillStyle=c;h.fill()}dotEach(F,...V,p=>g.drawImage(t,sx(p[0])-z,sy(p[1])-z,2*z,2*z))}});
- if(dotOn.h)layer('hard',()=>{const seen=DOTS[yr].seen;g.beginPath();for(const p of F.h){const x=sx(p[0]),y=sy(p[1]);if(x<-12||y<-12||x>W+12||y>Hh+12)continue;g.moveTo(x+R2,y);g.arc(x,y,R2,0,7)}
+  const e=r+(r<1.6?.5:1);g.beginPath();g.fillStyle='#000b';const V=landBox(2),sq=r<2.2;
+  if(sq){if(r>1.3)dotEach(F,...V,p=>g.fillRect(mapX(p[0],p[1])-e,mapY(p[0],p[1])-e,e*2,e*2));g.fillStyle=DC.p;g.globalAlpha=Math.max(.42,Math.min(1,s*.95));dotEach(F,...V,p=>g.fillRect(mapX(p[0],p[1])-r,mapY(p[0],p[1])-r,r*2,r*2));g.globalAlpha=1}
+  else{const q=window.devicePixelRatio||1,z=Math.ceil(e)+1,t=document.createElement('canvas');t.width=t.height=2*z*q;const h=t.getContext('2d');h.scale(q,q);for(const[c,w]of[['#000c',e],[DC.p,r]]){h.beginPath();h.arc(z,z,w,0,7);h.fillStyle=c;h.fill()}dotEach(F,...V,p=>g.drawImage(t,mapX(p[0],p[1])-z,mapY(p[0],p[1])-z,2*z,2*z))}});
+ if(dotOn.h)layer('hard',()=>{const seen=DOTS[yr].seen;g.beginPath();for(const p of F.h){const x=mapX(p[0],p[1]),y=mapY(p[0],p[1]);if(x<-12||y<-12||x>W+12||y>Hh+12)continue;g.moveTo(x+R2,y);g.arc(x,y,R2,0,7)}
   if(seen){g.lineWidth=3.4;g.strokeStyle='#fff';g.stroke();g.fillStyle=DC.h;g.fill()}else{g.lineWidth=R2<4?3.6:5;g.strokeStyle='#fff';g.stroke();g.lineWidth=R2<4?1.8:2.4;g.strokeStyle=DC.h;g.stroke()}});
- if(selDot&&selDot[3]!=='c'){g.beginPath();g.arc(sx(selDot[0]),sy(selDot[1]),(selDot[3]==='p'?r+5:R2+8),0,7);g.strokeStyle='#000';g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}}
+ if(selDot&&selDot[3]!=='c'){g.beginPath();g.arc(mapX(selDot[0],selDot[1]),mapY(selDot[0],selDot[1]),(selDot[3]==='p'?r+5:R2+8),0,7);g.strokeStyle='#000';g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}}
 // a dot is picked only when it is big enough to aim at; inside an area the tap must be on the dot
-function dotPick(px,py,t){if(svNow())return svPick(px,py,t);const F=dotNow(),C=carNow();if(!F&&!C||s<2)return null;const x=(px-ox)/s,y=(py-oy)/s,[r,R2]=dotR(),pad=hwCell(px,py)>=0?0:t?8:4;let b=null,bd=1e9;const see=(p,k,m)=>{const d=Math.hypot(p[0]-x,p[1]-y)*s;if(d<=m&&d/m<bd){bd=d/m;b=[p[0],p[1],p[2],k]}};
+function dotPick(px,py,t){if(svNow())return svPick(px,py,t);const F=dotNow(),C=carNow();if(!F&&!C||s<2)return null;const x=landX(px,py),y=landY(px,py),[r,R2]=dotR(),pad=hwCell(px,py)>=0?0:t?8:4;let b=null,bd=1e9;const see=(p,k,m)=>{const d=Math.hypot(p[0]-x,p[1]-y)*s;if(d<=m&&d/m<bd){bd=d/m;b=[p[0],p[1],p[2],k]}};
  if(C&&AL('back')>0)gridEach(C.g,x-20/s,y-20/s,x+20/s,y+20/s,p=>see(p,'c',carR()+(t?5:2)+pad));if(!F)return b;
  if(dotOn.h&&AL('hard')>0)for(const p of F.h)see(p,'h',R2+(t?5:2)+pad);if(dotOn.p&&AL('pine')>0)dotEach(F,x-20/s,y-20/s,x+20/s,y+20/s,p=>see(p,'p',r+(t?5:2)+pad));return b}
 const RINGS='A violet ring is the same tree seen on a Winter photo.  Trees lean differently on each photo, so it can sit ~25 feet off.',CLEAR='Only the clearest hardwoods are marked, not all of them.',LOWER='Growing crowns hide smaller trees, so a lower count later doesn’t mean trees died.',INSIDE='Counted only inside the outline.',MORE=y=>onlyT(y)?'  The other tracts are not on this date.':y==='p2020'?'  In Tract 3, older trees that weren’t cut in 2016 aren’t counted.  '+SEP+'  '+TOT4:y==='p2018a'?'  Tract 4 is the least certain.':['jan','p2024'].includes(y)?'  In Tract 3, older trees that weren’t cut in 2016 aren’t counted.':'';
@@ -326,14 +330,14 @@ function carLoad(id){if(!carOn||CARF[id]||!CAR[id])return;const F=CARF[id]={};fe
 const carNow=()=>carLive()&&s>=RZ&&CARF[yr]&&CARF[yr].ready?CARF[yr]:null,carR=()=>Math.max(2.6,Math.min(7,s*.85));
 function carDot(h,x,r){const w=r<4?1.4:2.2;h.beginPath();h.arc(x,x,r+w/2+.5,0,7);h.lineWidth=1.4;h.strokeStyle='#000c';h.stroke();h.beginPath();h.arc(x,x,r,0,7);h.lineWidth=w;h.strokeStyle=CARC;h.stroke()}
 let carS={};function carStamp(r,z,q){const k=r+' '+q;if(carS.k!==k){const t=document.createElement('canvas');t.width=t.height=2*z*q;const h=t.getContext('2d');h.scale(q,q);carDot(h,z,r);carS={k,t}}return carS.t}
-function carPaint(){if(carLive()&&carNear!==s>=RZ){carNear=s>=RZ;legend()}const F=carNow();if(!F)return;const r=carR(),z=Math.ceil(r)+3,t=carStamp(r,z,window.devicePixelRatio||1),m=z/s;layer('back',()=>gridEach(F.g,-ox/s-m,-oy/s-m,(W-ox)/s+m,(Hh-oy)/s+m,p=>g.drawImage(t,sx(p[0])-z,sy(p[1])-z,2*z,2*z)));
- if(selDot&&selDot[3]==='c'){g.beginPath();g.arc(sx(selDot[0]),sy(selDot[1]),r+6,0,7);g.strokeStyle='#000';g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}}
+function carPaint(){if(carLive()&&carNear!==s>=RZ){carNear=s>=RZ;legend()}const F=carNow();if(!F)return;const r=carR(),z=Math.ceil(r)+3,t=carStamp(r,z,window.devicePixelRatio||1),m=z/s;layer('back',()=>gridEach(F.g,...landBox(m),p=>g.drawImage(t,mapX(p[0],p[1])-z,mapY(p[0],p[1])-z,2*z,2*z)));
+ if(selDot&&selDot[3]==='c'){g.beginPath();g.arc(mapX(selDot[0],selDot[1]),mapY(selDot[0],selDot[1]),r+6,0,7);g.strokeStyle='#000';g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}}
 const carSw='<span class="dot" style="background:none;border:3px solid '+CARC+';box-shadow:0 0 0 1px #000b"></span>';
 function carCard(d){const ll=toLL(d[0],d[1]);sel=-1;hwSel=null;openCard('<h3>'+carHead()+' &middot; Tract '+d[2]+' <span class="mut">'+YEARS[yr].name+'</span></h3><p style="margin:0">'+(carBoth()?(q=>'Seen in '+q.b+(q.c?'.  In '+q.a+' a live crown covered the spot.  It can be a neighbor’s crown.':' and '+q.a+'.'))(CAR[yr].s.find(q=>q.t.includes(d[2])))+'  It was not counted on this photo.':carRow()?'Carried back from January 2022, not seen on this photo.  Planted in 2017.  The ring can sit a few feet off.':carBack()?'Carried back, not seen on this photo.  Seen in '+CARW[d[2]]+(d[2]===3?', planted in 2017.':'.'):'Seen in January 2018.  A live crown covers the spot on this photo.  It can be a neighbor’s crown.')+'  This is from photos, not a ground check.</p>'+posLine(ll[0],ll[1]),[d[0],d[1]]);selDot=d;draw()}
 const carH2=()=>carBoth()?'Pines Seen Before and After':carBack()?'Pines Carried Back':'Live Crown',carText=()=>CAR[yr]?'<h2>'+carH2()+'</h2>'+FG(CAR[yr].n.map(p=>'Tract '+p[0]+': '+fmt(p[1])))+'<p>'+carNote()+'  They are not part of the '+((DOTS[yr]||{}).tot?'totals':'pine count')+' above.  Read from photos, not checked on the ground.</p>':'';
 
 // ---- pines followed from an older photo to December 2026.  One file, fetched only when turned on.  The four labels are never "survived" or "died".
-const SV=D.surv||[],SVC=[{name:'live crown',col:'#35a7ff'},{name:'edge of a live crown',col:'#ffffff'},{name:'no live crown',col:'#ffc400'},{name:'dead pine',col:'#e6007a'}],SVMOST='A live crown can be a neighbor’s, so this is the most that can have survived.',SVNONE='No live crown can mean the tree died and fell, is in shade, or is hidden under taller trees.',THIN='Tract 4, and likely the same-age pines in Tract 2, were thinned twice: every third row and every fifth row.';let svOn=false,SVF=null;
+const SV=D.surv||[],SVC=[{name:'live crown',col:'#35a7ff'},{name:'edge of a live crown',col:'#ffffff'},{name:'no live crown',col:'#ffc400'},{name:'dead pine',col:'#e6007a'}],SVMOST='A live crown can be a neighbor’s, so some of these pines may have died.',SVNONE='No live crown can mean the tree died and fell, is in shade, or is hidden under taller trees.',THIN='Tract 4, and likely the same-age pines in Tract 2, were thinned twice: every third row and every fifth row.';let svOn=false,SVF=null;
 // Tract 3 can also be followed from December 2019, to January 2022, early 2024 and December 2026.  On the first two dates the layer shows only that.  One file, fetched when needed.
 const SV2=D.sv2||{n:{}},SVD={jan:'January 2022',p2024:'early 2024',dec:'December 2026'},SVDEAD='Dead pines were not looked for on this date.',svWhen=()=>SVD[yr],svTwo=()=>!isDec()||svEarly;let svEarly=false,SVF2=null,svAside=null;
 function svLoad(){if(!BYO.surv.has())return;if(svTwo())svLoad2();if(SVF||!isDec())return;const F=SVF={};fetch('survival.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{F.g=SVC.map(()=>[]);for(const t in j)j[t].forEach((a,c)=>{for(let i=0;i<a.length;i+=2){const x=a[i]/10,y=a[i+1]/10,k=Math.floor(y/GS)*64+Math.floor(x/GS);(F.g[c][k]||(F.g[c][k]=[])).push([x,y,+t,c,(a[i]*7+a[i+1]*13)%16])}});F.ready=true;draw()}).catch(()=>{SVF=null;svSet(false);say('The survival dots could not be loaded.  Check your connection and turn them on again.',7000)})}
@@ -347,17 +351,17 @@ function svStart(v){svEarly=v;if(svOn)svLoad();closeCard();legend();draw()}
 const svPickStart=()=>'<div class="sg" role="group" aria-label="Tract 3 followed from"><span>Tract 3 from</span><button data-sv="0">'+svFrom(3)+'</button><button data-sv="1">'+SV2.from+'</button></div>';
 const svNow=()=>svOn&&BYO.surv.has()&&(!isDec()||!!SVF&&!!SVF.ready)&&(!svTwo()||!!SVF2&&!!SVF2.ready);
 const svEach=(c,x0,y0,x1,y1,fn)=>{const two=svTwo();if(isDec())gridEach(SVF.g[c],x0,y0,x1,y1,two?p=>{if(p[2]!==3)fn(p)}:fn);if(two)gridEach(svGrid()[c],x0,y0,x1,y1,fn)};
-function gridEach(G,x0,y0,x1,y1,fn){for(let b=Math.max(0,Math.floor(y0/GS));b<=Math.floor(y1/GS);b++)for(let a=Math.max(0,Math.floor(x0/GS));a<=Math.min(63,Math.floor(x1/GS));a++){const q=G[b*64+a];if(q)for(const p of q)fn(p)}}
+function gridEach(G,x0,y0,x1,y1,fn){for(let b=Math.max(0,Math.floor(y0/GS));b<=Math.floor(y1/GS);b++)for(let a=Math.max(0,Math.floor(x0/GS));a<=Math.min(63,Math.floor(x1/GS));a++){if(turn&&!cellSeen(a,b))continue;const q=G[b*64+a];if(q)for(const p of q)fn(p)}}
 // 0 filled, 1 filled and small, 2 an open ring, 3 filled with a cross, so the kinds differ by shape as well as color once zoomed in
 function svDot(h,c,x,r){const C=SVC[c].col;h.beginPath();h.arc(x,x,c===2?r-1:c===1?r*.8:r,0,7);if(c===2){h.lineWidth=5.5;h.strokeStyle='#000c';h.stroke();h.lineWidth=2.8;h.strokeStyle=C;h.stroke()}else{h.lineWidth=2.6;h.strokeStyle='#000c';h.stroke();h.fillStyle=C;h.fill()}if(c===3){const d=r*.5;h.beginPath();h.moveTo(x-d,x-d);h.lineTo(x+d,x+d);h.moveTo(x-d,x+d);h.lineTo(x+d,x-d);h.lineWidth=2;h.strokeStyle='#fff';h.stroke()}}
 const svR=()=>Math.max(.8,Math.min(7,s*.8));
 // the four marks are drawn once for each dot size and screen, then stamped
 let svS={};function svStamps(r,z,q){const k=r+' '+q;if(svS.k!==k)svS={k,t:SVC.map((_,c)=>{const t=document.createElement('canvas');t.width=t.height=2*z*q;const h=t.getContext('2d');h.scale(q,q);svDot(h,c,z,r);return t})};return svS.t}
-function svPaint(){if(!svNow())return;const r=svR(),V=[-ox/s-2,-oy/s-2,(W-ox)/s+2,(Hh-oy)/s+2];
- layer('surv',()=>{if(r<3.2){if(r>1.3){g.fillStyle='#000b';for(const c of[0,1,2,3])svEach(c,...V,p=>g.fillRect(sx(p[0])-r-.7,sy(p[1])-r-.7,r*2+1.4,r*2+1.4))}const Q=[];for(const c of[0,1,2,3])svEach(c,...V,p=>(Q[p[4]*4+c]||(Q[p[4]*4+c]=[])).push(p));Q.forEach((q,i)=>{g.fillStyle=SVC[i%4].col;for(const p of q)g.fillRect(sx(p[0])-r,sy(p[1])-r,r*2,r*2)})}
-  else{const q=window.devicePixelRatio||1,z=Math.ceil(r)+3,T=svStamps(r,z,q);for(const c of[0,1,2,3])svEach(c,...V,p=>g.drawImage(T[c],sx(p[0])-z,sy(p[1])-z,2*z,2*z))}});
- if(selDot&&selDot[3]==='v'){g.beginPath();g.arc(sx(selDot[0]),sy(selDot[1]),r+6,0,7);g.strokeStyle='#000';g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}}
-function svPick(px,py,t){if(s<2||AL('surv')<=0)return null;const x=(px-ox)/s,y=(py-oy)/s,m=svR()+(t?12:6);let b=null,bd=m;for(const c of[3,2,1,0])svEach(c,x-m/s,y-m/s,x+m/s,y+m/s,p=>{const d=Math.hypot(p[0]-x,p[1]-y)*s;if(d<bd){bd=d;b=[p[0],p[1],p[2],'v',c,p[5]]}});return b}
+function svPaint(){if(!svNow())return;const r=svR(),V=landBox(2);
+ layer('surv',()=>{if(r<3.2){if(r>1.3){g.fillStyle='#000b';for(const c of[0,1,2,3])svEach(c,...V,p=>g.fillRect(mapX(p[0],p[1])-r-.7,mapY(p[0],p[1])-r-.7,r*2+1.4,r*2+1.4))}const Q=[];for(const c of[0,1,2,3])svEach(c,...V,p=>(Q[p[4]*4+c]||(Q[p[4]*4+c]=[])).push(p));Q.forEach((q,i)=>{g.fillStyle=SVC[i%4].col;for(const p of q)g.fillRect(mapX(p[0],p[1])-r,mapY(p[0],p[1])-r,r*2,r*2)})}
+  else{const q=window.devicePixelRatio||1,z=Math.ceil(r)+3,T=svStamps(r,z,q);for(const c of[0,1,2,3])svEach(c,...V,p=>g.drawImage(T[c],mapX(p[0],p[1])-z,mapY(p[0],p[1])-z,2*z,2*z))}});
+ if(selDot&&selDot[3]==='v'){g.beginPath();g.arc(mapX(selDot[0],selDot[1]),mapY(selDot[0],selDot[1]),r+6,0,7);g.strokeStyle='#000';g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}}
+function svPick(px,py,t){if(s<2||AL('surv')<=0)return null;const x=landX(px,py),y=landY(px,py),m=svR()+(t?12:6);let b=null,bd=m;for(const c of[3,2,1,0])svEach(c,x-m/s,y-m/s,x+m/s,y+m/s,p=>{const d=Math.hypot(p[0]-x,p[1]-y)*s;if(d<bd){bd=d;b=[p[0],p[1],p[2],'v',c,p[5]]}});return b}
 const svFrom=(t,two)=>two?SV2.from:SV.find(v=>v[0]===t)[1],svSw=c=>{const t=document.createElement('canvas');t.width=t.height=36;const h=t.getContext('2d');h.scale(2,2);svDot(h,c,9,6);return'<span class="dot sv" style="background-image:url('+t.toDataURL()+')"></span>'};
 function svCard(d){const ll=toLL(d[0],d[1]);sel=-1;hwSel=null;const at='A pine stood at this spot in '+svFrom(d[2],d[5])+'.  ',D6=isDec();openCard('<h3>'+title(SVC[d[4]].name)+' &middot; Tract '+d[2]+(D6?'':' <span class="mut">'+YEARS[yr].name+'</span>')+'</h3><p style="margin:0">'+at+['In '+svWhen()+' a live crown '+(D6?'covers':'covered')+' the spot.  It can be a neighbor’s crown.','In '+svWhen()+' the spot '+(D6?'is':'was')+' at the edge of a live crown, so we can’t tell.',(D6?'':'In '+svWhen()+' no live crown covered it.  ')+SVNONE,'The December 2026 map marks it as a likely dead pine.'][d[4]]+'  This is from photos, not a ground check.</p>'+posLine(ll[0],ll[1]),[d[0],d[1]]);selDot=d;draw()}
 // The photo counts and the registered follow-up use different boundaries.
@@ -379,9 +383,9 @@ const CX=u16(D.cells.x),CY=u16(D.cells.y),CL=u8(D.cells.l),CZ=D.cells.size,CAC=C
 const SHADES={den:{name:'live pine dots per acre',note:'Each square is 66 ft wide and mostly pine.  Likely hardwood is left out.  '+FEWER,cols:['#e7e1fb','#bcaeee','#8f77e0','#5b3fc4','#2c1a70'],labs:['0','100','150','200','250+'],cut:[100,150,200,250]}};
 const cls=(v,cut)=>{let c=0;while(c<cut.length&&v>=cut[c])c++;return c};
 const CELLS={den:Array.from(CX,(x,i)=>[x*CZ,CY[i]*CZ,cls(CL[i]/CAC,SHADES.den.cut)])};
-function shadePaint(q){if(!HW||!HW.ready){hwLoad();return}const S=HW.s;if(S.width!==cv.width||S.height!==cv.height){S.width=cv.width;S.height=cv.height}const h=S.getContext('2d'),z=CZ*s;h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='source-over';h.clearRect(0,0,S.width,S.height);h.setTransform(q,0,0,q,0,0);
- for(const c of CELLS[shade]){const x=sx(c[0]),y=sy(c[1]);if(x>W||y>Hh||x+z<0||y+z<0)continue;h.fillStyle=SHADES[shade].cols[c[2]];h.fillRect(x,y,z+.5,z+.5)}
- h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='destination-out';hwBlit(h,HW.m[1],q,HW);h.setTransform(q,0,0,q,0,0);h.globalCompositeOperation='destination-in';h.beginPath();for(const p of D.tracts)for(const r of p.r)r.forEach((v,i)=>h[i?'lineTo':'moveTo'](sx(v[0]),sy(v[1])));h.fill();
+function shadePaint(q){if(!HW||!HW.ready){hwLoad();return}const S=HW.s;if(S.width!==cv.width||S.height!==cv.height){S.width=cv.width;S.height=cv.height}const h=S.getContext('2d'),z=CZ*s;h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='source-over';h.clearRect(0,0,S.width,S.height);h.setTransform(q,0,0,q,0,0);spin(h);
+ const[left,top,right,bottom]=screenBox();for(const c of CELLS[shade]){const x=sx(c[0]),y=sy(c[1]);if(x>right||y>bottom||x+z<left||y+z<top)continue;h.fillStyle=SHADES[shade].cols[c[2]];h.fillRect(x,y,z+.5,z+.5)}
+ h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='destination-out';hwBlit(h,HW.m[1],q,HW);h.setTransform(q,0,0,q,0,0);h.globalCompositeOperation='destination-in';h.beginPath();for(const p of D.tracts)for(const r of p.r)trace(h,r);h.fill();
  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=AL('den');g.drawImage(S,0,0);g.restore()}
 
 // ---- what the January 2022 photo shows at each possible dead pine: 1 not green, 2 green, 3 unclear
@@ -397,7 +401,8 @@ const swR=c=>'<span class="dot" style="background:'+c.col+';box-shadow:0 0 0 1px
 // ---- state
 let g=$('c').getContext('2d');
 const cv=$('c'),map=$('map'),tip=$('tip'),card=$('card');
-let W=0,Hh=0,s=.4,ox=0,oy=0,raf=0,sel=-1,selSpot=-1,selTract=-1,shade='',photo='dec',yr='dec',ov='',gps=null,meas=null,moved=0;
+// s, ox, oy and turn are the camera:  pixels per meter, where the ground's corner is on the screen, and how far the map is turned.  turn is in radians, clockwise, and 0 is north up.
+let W=0,Hh=0,s=.4,ox=0,oy=0,turn=0,turnC=1,turnS=0,raf=0,sel=-1,selSpot=-1,selTract=-1,shade='',photo='dec',yr='dec',ov='',gps=null,meas=null,moved=0;
 const on=[];LAYERS.forEach(l=>on[l.k]=!!l.on);const vis=k=>RD[yr]?readOn&&(k===0||k===5):yr==='dec'&&on[k];
 const imgs={},OLD={};D.old.forEach(o=>OLD[o.id]=o);
 // b: the part of the map a photo covers, when that is not all of it.  lv: sets of pieces from coarse to sharp, each with its size in meters, the zoom that asks for it and the pieces that hold no photo.
@@ -499,7 +504,15 @@ function oldOf(o,start){
  piecesOf(a,o,folder,ext);
  return layOver(o.id,a,start);
 }
-const inView=t=>sx(t.x)<W&&sy(t.y)<Hh&&sx(t.x+t.w)>0&&sy(t.y+t.h)>0;
+// Whether a box of the ground reaches the screen.  The box is given as sx and sy place it, and seen is screenBox().
+// On a turned map the box has to reach the screen, and the box around the turned screen has to reach the box.  Together these are exact, so few extra pieces load.
+function reaches(x0,y0,x1,y1,seen){
+ if(x0>=seen[2]||y0>=seen[3]||x1<=seen[0]||y1<=seen[1])return false;
+ if(!turn)return true;
+ const x=(x0+x1)/2-ox,y=(y0+y1)/2-oy,w=(x1-x0)/2,h=(y1-y0)/2,c=Math.abs(turnC),n=Math.abs(turnS),a=w*c+h*n,b=w*n+h*c,mx=x*turnC-y*turnS+ox,my=x*turnS+y*turnC+oy;
+ return mx+a>0&&mx-a<W&&my+b>0&&my-b<Hh
+}
+const inView=t=>reaches(sx(t.x),sy(t.y),sx(t.x+t.w),sy(t.y+t.h),screenBox());
 const detailVisible=(t,z)=>z>=t.at&&!(t.zoomed&&home!=null)&&inView(t);
 function sharpen(){
  const pieces=imgs[photo];
@@ -517,7 +530,7 @@ function sharpen(){
  const waiting=pieces.filter(t=>t.u&&!t.i&&!t.failed&&detailVisible(t,z));
  detailCue(pending+waiting.length);
  if(pending>=detailLimit)return;
- const distance=t=>(sx(t.x+t.w/2)-W/2)**2+(sy(t.y+t.h/2)-Hh/2)**2;
+ const distance=t=>(mapX(t.x+t.w/2,t.y+t.h/2)-W/2)**2+(mapY(t.x+t.w/2,t.y+t.h/2)-Hh/2)**2;
  waiting.sort((a,b)=>distance(a)-distance(b));
  for(const t of waiting.slice(0,detailLimit-pending))loadPhotoPiece(t,t.u,photo);
 }
@@ -540,7 +553,7 @@ function placeCue(){
  for(const place of [
   {top:'',bottom:'',left:'',right:'',transform:'',marginTop:msg.style.display==='block'?msg.offsetHeight+6+'px':''},
   {top:under?under+'px':'',bottom:'auto',left:'50%',right:'auto',transform:'translateX(-50%)',marginTop:''},
-  {top:'auto',bottom:'calc(var(--ib) + 6px)',left:'50%',right:'auto',transform:'translateX(-50%)',marginTop:''}
+  {top:'auto',bottom:'calc(var(--ib) + '+(peekView.matches?'var(--strip,0px) + ':'')+'6px)',left:'50%',right:'auto',transform:'translateX(-50%)',marginTop:''}
  ]){
   Object.assign(cue.style,place);
   cue.hidden=false;
@@ -548,7 +561,7 @@ function placeCue(){
   if(!cue.offsetWidth)return;
   const r=cue.getBoundingClientRect();
   // With no clear place the cue stays out of the way instead of covering something.
-  const covered=['card','ph','phn','photoState','gpsFull','zc','tl','msg','ml','full','sc','tp'].some(id=>{
+  const covered=['card','ph','phn','photoState','gpsFull',...(peekView.matches?['mapTools','zoomPair']:['zc']),'zn','tl','msg','ml','full','sc','tp','peekFigures'].some(id=>{
    const e=$(id),b=e.getBoundingClientRect();
    return e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility==='visible'&&r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top
   });
@@ -586,7 +599,7 @@ function tilesOf(id){
 // ---- photos come with flat white or gray filler where nothing was flown.  A small mask per piece covers it, so the map has one background.
 const BG='#20261f';
 // where a photo covers only part of the map, thin slanted lines mark the ground it does not show
-function noPhoto(q){const z=Math.round(9*q),t=document.createElement('canvas');t.width=t.height=z;const h=t.getContext('2d');h.strokeStyle='#4a5749';h.lineWidth=q;h.beginPath();for(const d of[-z,0,z]){h.moveTo(d-1,z+1);h.lineTo(d+z+1,-1)}h.stroke();g.save();g.setTransform(1,0,0,1,((ox*q)%z+z)%z-z,((oy*q)%z+z)%z-z);g.fillStyle=g.createPattern(t,'repeat');g.fillRect(0,0,cv.width+2*z,cv.height+2*z);g.restore()}
+function noPhoto(q){const z=Math.round(9*q),t=document.createElement('canvas');t.width=t.height=z;const h=t.getContext('2d');h.strokeStyle='#4a5749';h.lineWidth=q;h.beginPath();for(const d of[-z,0,z]){h.moveTo(d-1,z+1);h.lineTo(d+z+1,-1)}h.stroke();g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=g.createPattern(t,'repeat');hatchFill(g,q,z);g.restore()}
 // ---- the land around the map's edge, from the public photos.  A date with none of its own, or with gaps, shows the nearest one that has it, darker, and the key names that date.
 const WIDE=D.wide||{own:{},near:{}},DARKER=.55,wideMasks=new WeakMap();
 // A wider photo that failed is asked for again after WIDE_SOON, then every WIDE_AGAIN.  The map does so on its own
@@ -595,7 +608,7 @@ const WIDE_SOON=4000,WIDE_AGAIN=15000,WIDE_TRIES=3;
 let wideIm={},wideShown='';
 const mainReady=()=>{const a=(imgs[photo]||[]).filter(t=>t.main);return a.length>0&&a.every(t=>t.i?.complete&&t.i.naturalWidth)};
 // Whether the screen reaches past a photo's own land:  by default the map's edge, or the four distances beyond it.
-const pastEdge=([l,r,u,d]=[0,0,0,0])=>ox-l*s>0||oy-u*s>0||ox+(2016+r)*s<W||oy+(1880+d)*s<Hh;
+const pastEdge=([l,r,u,d]=[0,0,0,0])=>{const[a,b,c,e]=screenBox();return ox-l*s>a||oy-u*s>b||ox+(2016+r)*s<c||oy+(1880+d)*s<e};
 // Part of a picture as rows of runs, so the map can tell whether any of it is on screen.
 function runsOf(w,h,on){
  const r=[];
@@ -603,8 +616,8 @@ function runsOf(w,h,on){
  return {w,h,r};
 }
 function runsInView(t,{w,h,r}){
- const zx=t.w*s/w,zy=t.h*s/h,x=sx(t.x),y=sy(t.y);
- for(let i=0;i<r.length;i+=3)if(y+r[i]*zy<Hh&&y+(r[i]+1)*zy>0&&x+r[i+1]*zx<W&&x+r[i+2]*zx>0)return true;
+ const zx=t.w*s/w,zy=t.h*s/h,x=sx(t.x),y=sy(t.y),seen=screenBox();
+ for(let i=0;i<r.length;i+=3)if(reaches(x+r[i+1]*zx,y+r[i]*zy,x+r[i+2]*zx,y+(r[i]+1)*zy,seen))return true;
  return false;
 }
 // The see-through places of a photo that covers only part of the map.
@@ -636,13 +649,13 @@ function wideLoad(k){
  const was=wideIm[k];let tries=0;
  if(was){
   if(was.ok)return;
-  const moved=was.x!==ox||was.y!==oy||was.s!==s;
-  if(moved){was.x=ox;was.y=oy;was.s=s;was.tries=0}
+  const moved=was.x!==ox||was.y!==oy||was.s!==s||was.turn!==turn;
+  if(moved){was.x=ox;was.y=oy;was.s=s;was.turn=turn;was.tries=0}
   if(!was.again||was.tries>=WIDE_TRIES)return;
   if(performance.now()<was.again){wideWait(was);return}
   wideStop(was);if(!moved)tries=was.tries+1;
  }
- const w=wideIm[k]={i:new Image(),x:ox,y:oy,s,tries,wait:was?WIDE_AGAIN:WIDE_SOON},failed=()=>{wideStop(w);w.i.removeAttribute('src');w.again=performance.now()+w.wait;wideWait(w)};
+ const w=wideIm[k]={i:new Image(),x:ox,y:oy,s,turn,tries,wait:was?WIDE_AGAIN:WIDE_SOON},failed=()=>{wideStop(w);w.i.removeAttribute('src');w.again=performance.now()+w.wait;wideWait(w)};
  w.i.onload=()=>{wideStop(w);w.ok=true;draw()};
  w.i.onerror=failed;w.timer=setTimeout(failed,PHOTO_TIMEOUT);
  w.i.src='photos/wide/'+k+'.webp';
@@ -662,10 +675,11 @@ function widePaint(){
  // Land that went out of view is asked for afresh when it comes back.
  if(other)wideLoad(other);else if(wideIm[near])wideIm[near].s=0;
  if(own&&past)wideLoad(own);else if(wideIm[own])wideIm[own].s=0;
- if(wideNear()){g.save();g.globalAlpha=DARKER;wideDraw(g,near,ox,oy,s,s);g.restore()}
+ if(wideNear()){g.save();spin(g);g.globalAlpha=DARKER;wideDraw(g,near,ox,oy,s,s);g.restore()}
  if(own&&past&&wideIm[own]?.ok){
   // Only outside the map's edge:  the picture is plain inside it.
-  g.save();g.beginPath();g.rect(0,0,W,Hh);g.rect(ox+1,oy+1,2016*s-2,1880*s-2);g.clip('evenodd');
+  const[l,u,r,d]=screenBox();
+  g.save();spin(g);g.beginPath();g.rect(l,u,r-l,d-u);g.rect(ox+1,oy+1,2016*s-2,1880*s-2);g.clip('evenodd');
   wideDraw(g,own,ox,oy,s,s);g.restore();
  }
 }
@@ -687,15 +701,37 @@ function blank(i,t){const w=Math.ceil(i.naturalWidth/4),h=Math.ceil(i.naturalHei
   if(cells.length<(rim?12:300))continue;any=true;for(const a of cells){const x=a%w,y=(a-x)/w;for(let q=Math.max(0,y-1);q<=Math.min(h-1,y+1);q++)for(let r=Math.max(0,x-1);r<=Math.min(w-1,x+1);r++)out[q*w+r]=1}}
  if(!any)return null;for(let k=0,p=0;k<out.length;k++,p+=4){d[p]=32;d[p+1]=38;d[p+2]=31;d[p+3]=out[k]?255:0}u.putImageData(m,0,0);c.runs=runsOf(w,h,k=>out[k]);return c}
 function draw(){markerFrame=null;if(!raf)raf=requestAnimationFrame(paint)}
+// ---- from the ground to the screen and back
+// mapX and mapY give the place of a spot on the ground on the screen, and landX and landY the ground under a place on the screen.
+// turnX and turnY are the turn alone, in meters.  With north up, all of them are the plain sums they were before the map could turn.
+const turnX=(x,y)=>turn?x*turnC-y*turnS:x,turnY=(x,y)=>turn?x*turnS+y*turnC:y;
+const mapX=(x,y)=>turnX(x,y)*s+ox,mapY=(x,y)=>turnY(x,y)*s+oy;
+const landX=(px,py)=>turn?((px-ox)*turnC+(py-oy)*turnS)/s:(px-ox)/s,landY=(px,py)=>turn?((py-oy)*turnC-(px-ox)*turnS)/s:(py-oy)/s;
+// Photos, filled areas and patterns are drawn as if north were up, with sx and sy, on a canvas that spin has turned.  q is 1, or the pixel ratio on a canvas that counts its own pixels.
 const sx=x=>x*s+ox,sy=y=>y*s+oy;
+function spin(h,q=1){if(turn){h.translate(ox*q,oy*q);h.rotate(turn);h.translate(-ox*q,-oy*q)}}
+// The box around the screen as seen on such a canvas:  the screen itself while north is up.  landBox is the same box in meters, with m to spare.
+function screenBox(){
+ if(!turn)return[0,0,W,Hh];
+ const x=[0,W,0,W].map((px,i)=>sx(landX(px,i<2?0:Hh))),y=[0,W,0,W].map((px,i)=>sy(landY(px,i<2?0:Hh)));
+ return[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]
+}
+function landBox(m){const[l,t,r,b]=screenBox();return[(l-ox)/s-m,(t-oy)/s-m,(r-ox)/s+m,(b-oy)/s+m]}
+// The box around a turned view has empty corners.  Their squares of trees are left out.
+function cellSeen(cx,cy){const x=mapX((cx+.5)*GS,(cy+.5)*GS),y=mapY((cx+.5)*GS,(cy+.5)*GS),m=GS*s*.71+30;return x>-m&&x<W+m&&y>-m&&y<Hh+m}
+// The box around some points of the ground, or around a box, as it lies on the turned map.
+const turnedBox=(b,points)=>turn?bb((points||[[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]]]).map(v=>[turnX(v[0],v[1]),turnY(v[0],v[1])])):b;
+const wrap=a=>Math.abs(a)>Math.PI?a-2*Math.PI*Math.round(a/2/Math.PI):a;
+function trace(h,r){r.forEach((v,i)=>h[i?'lineTo':'moveTo'](mapX(v[0],v[1]),mapY(v[0],v[1])))}
 
-function eachOf(k,fn){const x0=Math.max(0,Math.floor(-ox/s/GS)),x1=Math.min(GW-1,Math.floor((W-ox)/s/GS)),y0=Math.max(0,Math.floor(-oy/s/GS)),y1=Math.min(GH-1,Math.floor((Hh-oy)/s/GS)),gr=grid[k];
- for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){const a=gr[cy*GW+cx];if(a)for(let j=0;j<a.length;j++)fn(a[j])}}
-function ring(r){g.beginPath();r.forEach((v,i)=>g[i?'lineTo':'moveTo'](sx(v[0]),sy(v[1])));g.closePath()}
+function eachOf(k,fn){const[l,t,r,b]=landBox(0),x0=Math.max(0,Math.floor(l/GS)),x1=Math.min(GW-1,Math.floor(r/GS)),y0=Math.max(0,Math.floor(t/GS)),y1=Math.min(GH-1,Math.floor(b/GS)),gr=grid[k];
+ for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){if(turn&&!cellSeen(cx,cy))continue;const a=gr[cy*GW+cx];if(a)for(let j=0;j<a.length;j++)fn(a[j])}}
+function ring(r){g.beginPath();trace(g,r);g.closePath()}
 // The full labels need 56 × 19 CSS pixels including their outline.
 // At closer spacing, use numbered tract badges distinct from plain cluster numbers.
-const badgeScale=D.tracts.reduce((limit,a,i)=>D.tracts.slice(i+1).reduce((z,b)=>
- Math.max(z,Math.min(56/Math.abs(a.x-b.x),19/Math.abs(a.y-b.y))),limit),0);
+const badgeLimit=()=>D.tracts.reduce((limit,a,i)=>D.tracts.slice(i+1).reduce((z,b)=>
+ Math.max(z,Math.min(56/Math.abs(turnX(a.x,a.y)-turnX(b.x,b.y)),19/Math.abs(turnY(a.x,a.y)-turnY(b.x,b.y)))),limit),0);
+let badgeScale=badgeLimit();
 const tractBadgeRadius=8,tractBadgeStroke=1.5;
 const compactTractBadges=()=>s<badgeScale&&phone();
 let concealedTractBadges=0,badgeControls=null;
@@ -714,7 +750,7 @@ function badgeObstructions(){
  if(!controls.length)return 0;
  const radius=tractBadgeRadius+tractBadgeStroke/2;
  return D.tracts.reduce((mask,p,i)=>{
-  const x=sx(p.x),y=sy(p.y);
+  const x=mapX(p.x,p.y),y=mapY(p.x,p.y);
   const obscured=controls.some(r=>Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom))<radius);
   return obscured?mask|(1<<i):mask
  },0);
@@ -723,15 +759,17 @@ function refreshTractBadges(){
  if(!$('detailCue').hidden)placeCue();
  badgeControls=null;
  // Rebuild the cached map only when a transient panel changes which badges are visible.
- if(compactTractBadges()&&badgeObstructions()!==concealedTractBadges)draw()
+ if(compactTractBadges()&&badgeObstructions()!==concealedTractBadges)draw();
+ // A panel that came or went changes which map controls have room.
+ clearControls()
 }
 function tractLabels(){
  concealedTractBadges=badgeObstructions();
- if(s>=badgeScale){for(const p of D.tracts)label(p.n,sx(p.x)-24,sy(p.y),CLUSTER_FONT);return}
+ if(s>=badgeScale){for(const p of D.tracts)label(p.n,mapX(p.x,p.y)-24,mapY(p.x,p.y),CLUSTER_FONT);return}
  g.save();g.font='700 12px "Segoe UI",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=tractBadgeStroke;
  for(const [i,p] of D.tracts.entries()){
   if(concealedTractBadges&(1<<i))continue;
-  const x=sx(p.x),y=sy(p.y);
+  const x=mapX(p.x,p.y),y=mapY(p.x,p.y);
   g.beginPath();g.arc(x,y,tractBadgeRadius,0,Math.PI*2);g.fillStyle='#153c31';g.fill();
   g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.fillText(p.n.replace(/^Tract /,''),x,y+.5)
  }
@@ -749,9 +787,9 @@ function markerExtent(q){
  function include(x,y,r){
   left=Math.min(left,x-r);top=Math.min(top,y-r);right=Math.max(right,x+r);bottom=Math.max(bottom,y+r);
  }
- if(sel>=0)include(sx(X[sel]/10),sy(Y[sel]/10),Math.max(8,R[sel]/10*s+4)+3);
- if(meas)for(const p of meas)include(sx(p[0]),sy(p[1]),5);
- if(gps)include(sx(gps.x),sy(gps.y),Math.max(10,gps.acc*s));
+ if(sel>=0)include(mapX(X[sel]/10,Y[sel]/10),mapY(X[sel]/10,Y[sel]/10),Math.max(8,R[sel]/10*s+4)+3);
+ if(meas)for(const p of meas)include(mapX(p[0],p[1]),mapY(p[0],p[1]),5);
+ if(gps)include(mapX(gps.x,gps.y),mapY(gps.x,gps.y),Math.max(10,gps.acc*s));
  if(left===Infinity)return {x:0,y:0,w:0,h:0};
  const x=Math.max(0,Math.floor(left*q)-2),y=Math.max(0,Math.floor(top*q)-2);
  return {x,y,w:Math.max(0,Math.min(cv.width,Math.ceil(right*q)+2)-x),h:Math.max(0,Math.min(cv.height,Math.ceil(bottom*q)+2)-y)};
@@ -770,12 +808,12 @@ function captureMarkerBackground(q){
   }
   markerPatch.getContext('2d').drawImage(cv,box.x,box.y,box.w,box.h,0,0,box.w,box.h);
  }
- markerFrame={s,ox,oy,q,width:cv.width,height:cv.height,photo,yr,box};
+ markerFrame={s,ox,oy,turn,q,width:cv.width,height:cv.height,photo,yr,box};
 }
 function updateMarkers(){
  raf=0;
  const f=markerFrame,q=window.devicePixelRatio||1;
- if(!f||f.s!==s||f.ox!==ox||f.oy!==oy||f.q!==q||f.width!==cv.width||f.height!==cv.height||
+ if(!f||f.s!==s||f.ox!==ox||f.oy!==oy||f.turn!==turn||f.q!==q||f.width!==cv.width||f.height!==cv.height||
   f.photo!==photo||f.yr!==yr||map.classList.contains('printing')){paint(true);return}
  if(f.box.w&&f.box.h){
   g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(markerPatch,f.box.x,f.box.y);g.restore();
@@ -784,12 +822,12 @@ function updateMarkers(){
  g.setTransform(q,0,0,q,0,0);paintMarkers();
 }
 function paintMarkers(){
- if(sel>=0){g.beginPath();g.arc(X[sel]/10*s+ox,Y[sel]/10*s+oy,Math.max(8,R[sel]/10*s+4),0,7);g.strokeStyle='#000';g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}
+ if(sel>=0){g.beginPath();g.arc(mapX(X[sel]/10,Y[sel]/10),mapY(X[sel]/10,Y[sel]/10),Math.max(8,R[sel]/10*s+4),0,7);g.strokeStyle='#000';g.lineWidth=5;g.stroke();g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}
  // measuring line
- if(meas&&meas.length){g.beginPath();meas.forEach((v,i)=>g[i?'lineTo':'moveTo'](sx(v[0]),sy(v[1])));g.lineWidth=5;g.strokeStyle='#000a';g.stroke();g.lineWidth=2.5;g.strokeStyle='#ffe58a';g.stroke();for(const v of meas){g.beginPath();g.arc(sx(v[0]),sy(v[1]),5,0,7);g.fillStyle='#ffe58a';g.fill();g.lineWidth=1.5;g.strokeStyle='#000';g.stroke()}}
+ if(meas&&meas.length){g.beginPath();trace(g,meas);g.lineWidth=5;g.strokeStyle='#000a';g.stroke();g.lineWidth=2.5;g.strokeStyle='#ffe58a';g.stroke();for(const v of meas){g.beginPath();g.arc(mapX(v[0],v[1]),mapY(v[0],v[1]),5,0,7);g.fillStyle='#ffe58a';g.fill();g.lineWidth=1.5;g.strokeStyle='#000';g.stroke()}}
  // my position
  if(gps&&!map.classList.contains('printing')){
-  const x=sx(gps.x),y=sy(gps.y),radius=Math.min(gps.acc*s,Math.hypot(x,y)+W+Hh);
+  const x=mapX(gps.x,gps.y),y=mapY(gps.x,gps.y),radius=Math.min(gps.acc*s,Math.hypot(x,y)+W+Hh);
   g.beginPath();g.arc(x,y,radius,0,7);g.fillStyle=gps.last?'#66666622':'#2f7bff33';g.fill();
   g.beginPath();g.arc(x,y,8,0,7);g.fillStyle=gps.last?'#666':'#2f7bff';g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke();
  }
@@ -804,16 +842,19 @@ function paint(keepMarkers=false){
  if(OLD[photo]&&OLD[photo].b)noPhoto(q);
  sharpen();
  const near=wideNear();
+ g.save();spin(g);
  for(const t of imgs[photo]||[]){
   if(!t.i?.complete||!t.i.naturalWidth||!inView(t)||(t.u&&!detailVisible(t,s*q)))continue;
   const x=sx(t.x),y=sy(t.y);
-  const x0=Math.round(x*q)/q,y0=Math.round(y*q)/q;
-  const w=Math.round((x+t.w*s)*q)/q-x0,h=Math.round((y+t.h*s)*q)/q-y0;
+  // Pieces meet on whole pixels while north is up.  Turned ones cannot, so they overlap by half a pixel and no seam shows.
+  const x0=turn?x:Math.round(x*q)/q,y0=turn?y:Math.round(y*q)/q;
+  const w=turn?t.w*s+.5:Math.round((x+t.w*s)*q)/q-x0,h=turn?t.h*s+.5:Math.round((y+t.h*s)*q)/q-y0;
   g.drawImage(t.i,x0,y0,w,h);
   if(t.m)g.drawImage(near?wideMask(t,near):t.m,x0,y0,w,h);
  }
  for(const k in OLDMAP){const i=OLDMAP[k].i;if(topo[k]&&i&&i.complete&&i.naturalWidth&&AL(k)>0){g.save();g.globalAlpha=AL(k);g.drawImage(i,ox,oy,2016*s,1880*s);g.restore()}}
  if(topo.hill&&HILL&&HILL.c&&AL('hill')>0){g.save();g.globalCompositeOperation='hard-light';g.globalAlpha=AL('hill');g.drawImage(HILL.c,ox,oy,2016*s,1880*s);g.restore()}
+ g.restore();
  canPaint(q);
  if(shade&&yr==='dec')shadePaint(q);
  areaPaint(q);
@@ -828,19 +869,19 @@ function paint(keepMarkers=false){
   // At farm scale many crowns share a pixel.  Smaller marks keep the image and tract edges visible.
   if(s<=4){const minimum=dead?Math.min(1.6,.7+1.1*s):Math.min(1.1,.28+.88*s);
    const r=Math.max(minimum,s*(dead?1.2:.85));g.fillStyle=L.col;
-   if(r<2.3){const w=r*2;each(k,i=>g.fillRect(X[i]/10*s+ox-r,Y[i]/10*s+oy-r,w,w))}
-   else{g.beginPath();each(k,i=>{const x=X[i]/10*s+ox,y=Y[i]/10*s+oy;g.moveTo(x+r,y);g.arc(x,y,r,0,7)});if(open){g.lineWidth=4;g.strokeStyle='#000b';g.stroke();g.fillStyle='#0007';g.fill();g.lineWidth=2;g.strokeStyle=L.col;g.stroke()}else{g.fill();if(dead){g.lineWidth=1;g.strokeStyle='#000b';g.stroke()}}}}
-  else{g.beginPath();each(k,i=>{const x=X[i]/10*s+ox,y=Y[i]/10*s+oy,r=R[i]/10*s;g.moveTo(x+r,y);g.arc(x,y,r,0,7)});
+   if(r<2.3){const w=r*2;each(k,i=>g.fillRect(mapX(X[i]/10,Y[i]/10)-r,mapY(X[i]/10,Y[i]/10)-r,w,w))}
+   else{g.beginPath();each(k,i=>{const x=mapX(X[i]/10,Y[i]/10),y=mapY(X[i]/10,Y[i]/10);g.moveTo(x+r,y);g.arc(x,y,r,0,7)});if(open){g.lineWidth=4;g.strokeStyle='#000b';g.stroke();g.fillStyle='#0007';g.fill();g.lineWidth=2;g.strokeStyle=L.col;g.stroke()}else{g.fill();if(dead){g.lineWidth=1;g.strokeStyle='#000b';g.stroke()}}}}
+  else{g.beginPath();each(k,i=>{const x=mapX(X[i]/10,Y[i]/10),y=mapY(X[i]/10,Y[i]/10),r=R[i]/10*s;g.moveTo(x+r,y);g.arc(x,y,r,0,7)});
    if(dead){g.lineWidth=5;g.strokeStyle='#000a';g.stroke();g.lineWidth=3}else g.lineWidth=1.7;g.strokeStyle=L.col;g.stroke();
-   if(dead){g.beginPath();each(k,i=>{const x=X[i]/10*s+ox,y=Y[i]/10*s+oy,c=Math.min(R[i]/10*s*.42,10);g.moveTo(x-c,y-c);g.lineTo(x+c,y+c);if(!open){g.moveTo(x-c,y+c);g.lineTo(x+c,y-c)}});g.lineWidth=2;g.stroke()}}}}})
+   if(dead){g.beginPath();each(k,i=>{const x=mapX(X[i]/10,Y[i]/10),y=mapY(X[i]/10,Y[i]/10),c=Math.min(R[i]/10*s*.42,10);g.moveTo(x-c,y-c);g.lineTo(x+c,y+c);if(!open){g.moveTo(x-c,y+c);g.lineTo(x+c,y-c)}});g.lineWidth=2;g.stroke()}}}}})
  // water lies over the dots, which would hide its lines
  watPaint();
  if(topo.chg)layer('chg',chgPaint);
  // cluster outlines and numbers, from the December 2026 dots; numbers that would overlap wait until you zoom in
  CLB=[];if(yr==='dec'&&(clus||selSpot>=0))layer('clus',()=>{const L=D.spots.map((p,i)=>i).filter(i=>clus&&i!==selSpot);if(selSpot>=0)L.push(selSpot);
   for(const i of L){const p=D.spots[i],hit=i===selSpot;ring(p.r);g.lineWidth=hit?6:4;g.strokeStyle='#000a';g.stroke();g.lineWidth=hit?3:1.8;g.strokeStyle=hit?'#fff':'#ffd9c9';g.stroke()}
-  g.font=CLUSTER_FONT;const used=(lineOn.names?D.tracts:[]).map(p=>[sx(p.x)-26,sy(p.y)-14,sx(p.x)+30,sy(p.y)+5]);
-  for(const i of L.reverse().sort((a,b)=>(b===selSpot)-(a===selSpot)||a-b)){const p=D.spots[i],w=clusterHalfWidth(p.n),x=sx(p.x),y=sy(p.y),b=[x-w,y-10,x+w,y+10,i];
+  g.font=CLUSTER_FONT;const used=(lineOn.names?D.tracts:[]).map(p=>[mapX(p.x,p.y)-26,mapY(p.x,p.y)-14,mapX(p.x,p.y)+30,mapY(p.x,p.y)+5]);
+  for(const i of L.reverse().sort((a,b)=>(b===selSpot)-(a===selSpot)||a-b)){const p=D.spots[i],w=clusterHalfWidth(p.n),x=mapX(p.x,p.y),y=mapY(p.x,p.y),b=[x-w,y-10,x+w,y+10,i];
    if(b[2]<0||b[0]>W||b[3]<0||b[1]>Hh||i!==selSpot&&used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))continue;used.push(b);CLB.push(b);label(String(p.n),x-w+4,y+5,CLUSTER_FONT)}});
  concealedTractBadges=0;
  if(lineOn.names)layer('names',tractLabels);
@@ -849,26 +890,32 @@ function paint(keepMarkers=false){
  if(keepMarkers===true||(sel<0&&!gps&&!meas?.length))captureMarkerBackground(q);
  else {markerFrame=null;markerPatch=null}
  paintMarkers();
- const opt=[10,20,50,100,200,500,1000,2000],limit=side()&&W<640?68:W<360?80:150;
+ const opt=[10,20,50,100,200,500,1000,2000],limit=side()&&W<640?W<267?40:68:W<360?80:150;
  let ft=opt[0];for(const o of opt)if(o*.3048*s<limit)ft=o;
  $('scl').textContent=fmt(ft)+' ft';$('scb').style.width=ft*.3048*s+'px';
 }
 const boxW=()=>$('ph').offsetWidth,boxH=()=>$('ph').offsetHeight;
 const side=()=>matchMedia('(max-height:500px)').matches;
 const compactView=matchMedia('(max-width:780px),(max-height:500px)');
+const peekView=matchMedia('(max-width:780px) and (min-height:501px)');
+// the order in which the map controls on an upright phone keep their room, most needed first (clearControls)
+// a card has the whole width, and the key opens over the foot of the map: each answers only to the controls named for it
+const CONTROL_ORDER=['tl','mapTools','zn','msg','peekFigures','card','full','ml','zoomPair','sc'],ANSWERS_TO={card:['tl','mapTools','msg'],ml:['tl','mapTools','msg','card']};
 const phone=()=>compactView.matches;
-function size(){W=map.clientWidth;Hh=map.clientHeight;map.classList.toggle('room',W>=1000);map.classList.toggle('slim',W<720);if(photo){positionPhotoAlert();boxFit()}const q=window.devicePixelRatio||1;cv.width=Math.round(W*q);cv.height=Math.round(Hh*q);draw()}
+function size(){W=map.clientWidth;Hh=map.clientHeight;map.classList.toggle('room',W>=1000);map.classList.toggle('slim',W<720);if(photo){positionPhotoAlert();boxFit()}const q=window.devicePixelRatio||1;cv.width=Math.round(W*q);cv.height=Math.round(Hh*q);draw();clearControls()}
 // the edges of the map that are covered: l and u by the date box, r and b by the open panel on a phone.  home is the margin while the whole farm is in view, and null once it is moved
 let home=null;
 function ins(){
  const p=phone(),t=$('tp'),o=p&&t.classList.contains('on')&&t.getBoundingClientRect(),m=map.getBoundingClientRect();
  const compact=side()&&$('zc').offsetHeight>$('zc').offsetWidth;
  if(compact&&!o){
+  // The ruler hides the round button, and then nothing covers the foot of the map.
   const toolbar=$('zc').getBoundingClientRect(),dates=$('ph').getBoundingClientRect();
   const note=$('phn').getBoundingClientRect(),narrow=note.width&&matchMedia('(max-height:359px)').matches;
-  return {l:narrow?note.right-m.left:0,u:narrow?dates.bottom-m.top:$('tl').getBoundingClientRect().bottom-m.top,r:m.right-toolbar.left,b:m.bottom-$('full').getBoundingClientRect().top}
+  return {l:narrow?note.right-m.left:0,u:narrow?dates.bottom-m.top:$('tl').getBoundingClientRect().bottom-m.top,r:m.right-toolbar.left,b:$('full').offsetHeight?m.bottom-$('full').getBoundingClientRect().top:0}
  }
- return {l:p?(side()?boxW()+16:0):90,u:p?(side()?0:$('tl').offsetHeight+14):90,r:o&&side()?Math.max(0,m.right-o.left):0,b:o&&!side()?Math.max(0,m.bottom-o.top):0}
+ // an upright phone keeps the tract names above the strip of headline numbers
+ return {l:p?(side()?boxW()+16:0):90,u:p?(side()?0:$('tl').offsetHeight+14):90,r:o&&side()&&o.width<W*.8?Math.max(0,m.right-o.left):0,b:o&&!side()?Math.max(0,m.bottom-o.top):peekView.matches&&!$('peekFigures').classList.contains('cut')?$('peekFigures').offsetHeight:0}
 }
 // Try the centered position first.  Shift before shrinking the farm and check
 // the whole label, including its halo, against the visible map controls.
@@ -878,7 +925,7 @@ const placements=slots.flatMap(x=>slots.map(y=>[x,y])).sort(([x,y],[u,v])=>
 function coversLabel(r,x,y){return x>=r.left-31&&x<=r.right+28&&y>=r.top-10&&y<=r.bottom+16}
 function clearLabels(b,m,L,U,Q,B){
  const mapBox=map.getBoundingClientRect();
- const controls=['full','ml','sc','zc','ph','phn','photoState','gpsFull'].map($)
+ const controls=['full','ml','sc','zc',...(turn?['zn']:[]),'ph','phn','photoState','gpsFull','peekFigures'].map($)
   .filter(e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility==='visible')
   .map(e=>e.getBoundingClientRect());
  const edge=Math.min(m,8);
@@ -888,20 +935,82 @@ function clearLabels(b,m,L,U,Q,B){
   for(const [fx,fy] of placements){
    const x=L+edge+w*fx-b[0]*z,y=U+m+h*fy-b[1]*z;
    const clear=D.tracts.every(t=>{
-    const X=mapBox.left+t.x*z+x,Y=mapBox.top+t.y*z+y;
+    const X=mapBox.left+turnX(t.x,t.y)*z+x,Y=mapBox.top+turnY(t.x,t.y)*z+y;
     return X>=mapBox.left+28&&X<=mapBox.right-31&&Y>=mapBox.top+16&&Y<=mapBox.bottom-10&&controls.every(r=>!coversLabel(r,X,Y));
    });
    if(clear){s=z;ox=x;oy=y;return true}
   }
  }
 }
-function fit(b,m){m=m==null?40:m;home=b===ALLB?m:null;const{l:L,u:U,r:Q,b:B}=ins();s=Math.max(.05,Math.min(30,(W-L-Q-m*2)/(b[2]-b[0]),(Hh-U-B-m*2)/(b[3]-b[1])));ox=L+(W-L-Q)/2-(b[0]+b[2])/2*s;oy=U+(Hh-U-B)/2-(b[1]+b[3])/2*s;if(b===ALLB&&!clearLabels(b,m,L,U,Q,B)&&(L||U)){
+// Shows a box of the ground.  On a turned map the points inside it give a closer fit than its corners.
+function fit(ground,m,points){endTurn();m=m==null?40:m;const all=ground===ALLB,b=turnedBox(ground,all?ALLP:points);home=all?m:null;const{l:L,u:U,r:Q,b:B}=ins();s=Math.max(.05,Math.min(30,(W-L-Q-m*2)/(b[2]-b[0]),(Hh-U-B-m*2)/(b[3]-b[1])));ox=L+(W-L-Q)/2-(b[0]+b[2])/2*s;oy=U+(Hh-U-B)/2-(b[1]+b[3])/2*s;if(all&&!clearLabels(b,m,L,U,Q,B)&&(L||U)){
  // Allow imagery under the date bar only if the labels still clear every control.
  clearLabels(b,m,0,0,Q,B)
 }tip.style.display='none';draw()}
-function zoom(f,x,y){home=null;x=x==null?W/2:x;y=y==null?Hh/2:y;const z=Math.max(.05,Math.min(24,s*f));ox=x-(x-ox)*z/s;oy=y-(y-oy)*z/s;s=z;tip.style.display='none';draw()}
+function zoom(f,x,y){endTurn();home=null;x=x==null?W/2:x;y=y==null?Hh/2:y;const z=Math.max(.05,Math.min(24,s*f));ox=x-(x-ox)*z/s;oy=y-(y-oy)*z/s;s=z;tip.style.display='none';draw()}
 const bb=r=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const v of r){if(v[0]<a)a=v[0];if(v[1]<b)b=v[1];if(v[0]>c)c=v[0];if(v[1]>d)d=v[1]}return[a,b,c,d]};
-const ALLB=bb(D.tracts.flatMap(p=>p.r.flat()));
+const ALLP=D.tracts.flatMap(p=>p.r.flat()),ALLB=bb(ALLP);
+
+// ---- turning the map
+const DEG=Math.PI/180,TWIST=10*DEG,NEAR=6*DEG,calm=matchMedia('(prefers-reduced-motion:reduce)');
+let turning=null;
+function setTurn(a){turn=a;turnC=Math.cos(a);turnS=Math.sin(a);badgeScale=badgeLimit()}
+// Turns the map to an angle, and the spot under x, y stays where it is.
+function turnTo(a,x=W/2,y=Hh/2){
+ a=wrap(a);if(a===turn)return;
+ const c=Math.cos(a-turn),n=Math.sin(a-turn),dx=ox-x,dy=oy-y;
+ ox=x+dx*c-dy*n;oy=y+dx*n+dy*c;setTurn(a);turned()
+}
+// What follows every change of the angle.
+function turned(){
+ const button=$('zn'),needle=turn?'rotate('+turn+'rad)':'';
+ if(!turn&&document.activeElement===button)cv.focus({preventScroll:true});
+ button.firstElementChild.style.transform=$('sn').style.transform=needle;
+ if(button.hidden===!!turn){button.hidden=!turn;if(!$('detailCue').hidden)placeCue();clearControls()}
+ tip.style.display='none';draw()
+}
+// The spot the compass and the keys turn around:  the one an open card is about, so it stays clear of the card, or the middle of the map that shows.
+function turnCenter(){
+ if(cardPoint&&card.offsetWidth){
+  const x=mapX(...cardPoint),y=mapY(...cardPoint);
+  if(x>=0&&x<=W&&y>=0&&y<=Hh)return[x,y]
+ }
+ const{l,u,r,b}=phone()&&$('tp').classList.contains('on')?ins():{l:0,u:0,r:0,b:0};
+ return[(l+W-r)/2,(u+Hh-b)/2]
+}
+// Turns north back up the short way around.  The whole farm, if that is the view, is fitted again on the way.
+function northUp(x,y,ms){
+ endTurn();if(!turn)return;
+ const from=turn,anchored=cardCamera&&sameCamera(cardCamera);
+ let end=null;
+ if(home!=null){
+  const now=[s,ox,oy],[cx,cy]=[landX(W/2,Hh/2),landY(W/2,Hh/2)];
+  setTurn(0);fit(ALLB,home);
+  end={now:[now[0],cx,cy],to:[s,landX(W/2,Hh/2),landY(W/2,Hh/2)],camera:[s,ox,oy]};
+  [s,ox,oy]=now;setTurn(from)
+ }
+ // t runs from 0 to 1.  At 1 the angle is exactly 0.
+ function step(t){
+  const k=t<1?1-(1-t)**3:1,a=from*(1-k);
+  if(!end){turnTo(k<1?a:0,x,y)}
+  else if(k<1){
+   const[z,cx,cy]=end.now.map((v,i)=>v+(end.to[i]-v)*k);
+   setTurn(a);s=z;ox=W/2-turnX(cx,cy)*z;oy=Hh/2-turnY(cx,cy)*z;turned()
+  }else{setTurn(0);[s,ox,oy]=end.camera;turned()}
+  if(k===1&&anchored)revealCardPoint()
+ }
+ if(calm.matches){step(1);return}
+ let first=0;
+ const frame=now=>{
+  first=first||now;const t=Math.min(1,(now-first)/ms);
+  if(t<1)turning.frame=requestAnimationFrame(frame);else turning=null;
+  step(t)
+ };
+ turning={frame:requestAnimationFrame(frame),step}
+}
+// Anything else that moves the map first lets a turn that is under way arrive.
+function endTurn(){if(turning){const{frame,step}=turning;turning=null;cancelAnimationFrame(frame);step(1)}}
+const sameCamera=c=>c[0]===ox&&c[1]===oy&&c[2]===s&&c[3]===turn;
 
 // ---- position on the ground
 const A=D.aff,det=A[1]*A[5]-A[2]*A[4];
@@ -919,25 +1028,26 @@ function posLine(la,lo){const t=la.toFixed(6)+', '+lo.toFixed(6);return'<p class
 // Move only enough to uncover the marker. Honor a deliberate pan or zoom.
 function revealCardPoint(){
  if(!cardPoint||!card.offsetWidth||(!phone()&&selSpot<0))return;
+ endTurn();
  let padX=14;
  if(selSpot>=0){
   g.save();g.font=CLUSTER_FONT;
   padX=Math.max(padX,Math.ceil(clusterHalfWidth(D.spots[selSpot].n)));
   g.restore()
  }
- uncoverPoint(sx(cardPoint[0]),sy(cardPoint[1]),false,padX);
- cardCamera=[ox,oy,s];
+ uncoverPoint(mapX(...cardPoint),mapY(...cardPoint),false,padX);
+ cardCamera=[ox,oy,s,turn];
 }
 // A late Retry, location notice or line of text can obscure an already open selection.
 // Never adjust the camera under an active finger or after a manual move.
 function holdCardPoint(){
- if(cardCamera&&!PT.size&&cardCamera[0]===ox&&cardCamera[1]===oy&&cardCamera[2]===s)revealCardPoint();
+ if(cardCamera&&!PT.size&&sameCamera(cardCamera))revealCardPoint();
 }
 function uncoverPoint(px,py,centerOutside=false,padX=14){
  const {left,top}=map.getBoundingClientRect(),padY=14;
  const center=centerOutside&&(px<0||px>W||py<0||py>Hh);
  const x=center?W/2:px,y=center?Hh/2:py;
- const boxes=['card','ph','phn','photoState','gpsFull','zc','msg','ml','full','sc','tp'].map($)
+ const boxes=['card','ph','phn','photoState','gpsFull','zc','zn','msg','ml','full','sc','tp','peekFigures'].map($)
   .filter(e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility==='visible')
   .map(e=>{
    const r=e.getBoundingClientRect();
@@ -958,6 +1068,7 @@ function uncoverPoint(px,py,centerOutside=false,padX=14){
 // Keep the same Retry control when switching between details and the map.
 const photoAlert=$('photoState');
 function positionPhotoAlert(){
+ clearControls();
  const pinned=phone()&&!document.body.classList.contains('sheet')&&card.style.display==='block'&&cardPoint;
  // A late Retry belongs in the reserved portrait row, clear of the map.
  const drawer=$('tp'),sheet=drawer.classList.contains('on');
@@ -1005,16 +1116,26 @@ function showDetails(html){
  detailSheet.showModal();detailSheet.scrollTop=0
 }
 // On a phone the details can be longer than their card.  Decide what stays in view, and say when the text goes on.
+// With Safari's 200% text a phone on its side is too low for a row of buttons at both ends of a card.
+const lowView=matchMedia('(max-height:299px) and (min-width:400px)'),thinView=matchMedia('(max-height:500px) and (max-width:239px)');
 const cardSize=new ResizeObserver(()=>requestAnimationFrame(()=>{fitCard();holdCardPoint()}));
 function fitCard(){
  const top=card.querySelector('.cardTop'),name=$('card-h'),go=card.querySelector('.go');
  if(!top||!card.offsetWidth)return;
- const at=card.scrollTop,two=2*parseFloat(getComputedStyle(card).lineHeight),bar=go?go.offsetHeight:0;
- if(name&&name.parentNode!==top)top.append(name);
+ const low=lowView.matches,at=card.scrollTop,two=2*parseFloat(getComputedStyle(card).lineHeight);
+ // All four buttons share the top row there, and the name scrolls with the text.
+ if(go&&(go.parentNode===top)!==low){
+  const held=go.contains(document.activeElement)?document.activeElement:null;
+  if(low)top.prepend(go);else card.append(go);
+  if(held)held.focus({preventScroll:true})
+ }
+ const bar=go&&!low?go.offsetHeight:0;
+ if(name&&low){if(top.nextElementSibling!==name)top.after(name)}
+ else if(name&&name.parentNode!==top)top.append(name);
  // A long name in large text would leave nothing to read, so it scrolls with the text instead.
  const long=phone()&&card.scrollHeight>card.clientHeight+1;
- if(name&&long&&card.clientHeight-top.offsetHeight-bar<two)top.after(name);
- const pinned=!!go&&phone()&&(!long||card.clientHeight-top.offsetHeight-bar>=two);
+ if(name&&!low&&long&&(card.clientHeight-top.offsetHeight-bar<two||thinView.matches&&top.offsetHeight>50))top.after(name);
+ const pinned=!!go&&!low&&phone()&&(!long||card.clientHeight-top.offsetHeight-bar>=two);
  card.classList.toggle('pinned',pinned);
  card.style.setProperty('--go',(pinned?bar:0)+'px');
  card.style.scrollPadding=phone()?top.offsetHeight+'px 0 '+(pinned?bar:0)+'px':'';
@@ -1037,7 +1158,7 @@ function openCard(html,point=null){
  card.innerHTML='<div class="cardTop"><button class="x" aria-label="close">&times;</button><button class="more" aria-label="More Details" aria-haspopup="dialog">More</button></div>'+html;
  const h3=card.querySelector('h3');
  if(h3){h3.id='card-h';card.setAttribute('aria-labelledby','card-h')}else card.removeAttribute('aria-labelledby');
- card.style.display='block';positionPhotoAlert();
+ card.style.display='block';card.scrollTop=0;positionPhotoAlert();
  if(!$('detailCue').hidden)placeCue();
  card.querySelector('.x').onclick=()=>closeCard(true);
  card.querySelector('.more').onclick=()=>showDetails(html);
@@ -1047,7 +1168,7 @@ function openCard(html,point=null){
  card.focus({preventScroll:true});ann((h3?h3.textContent:'Details')+' details opened.')
 }
 function clusterAt(px,py,edge){if(!clus||yr!=='dec'||AL('clus')<=0)return-1;const pd=edge||0;if(edge)for(const b of CLB){if(px>b[0]-pd&&px<b[2]+pd&&py>b[1]-pd&&py<b[3]+pd)return b[4]}
- let inn=-1,best=pd,hit=-1;D.spots.forEach((p,i)=>{let c=false;const r=p.r;for(let a=0,b=r.length-1;a<r.length;b=a++){const x1=sx(r[a][0]),y1=sy(r[a][1]),x2=sx(r[b][0]),y2=sy(r[b][1]);if(y1>py!==y2>py&&px<(x2-x1)*(py-y1)/(y2-y1)+x1)c=!c;
+ let inn=-1,best=pd,hit=-1;D.spots.forEach((p,i)=>{let c=false;const r=p.r;for(let a=0,b=r.length-1;a<r.length;b=a++){const x1=mapX(r[a][0],r[a][1]),y1=mapY(r[a][0],r[a][1]),x2=mapX(r[b][0],r[b][1]),y2=mapY(r[b][0],r[b][1]);if(y1>py!==y2>py&&px<(x2-x1)*(py-y1)/(y2-y1)+x1)c=!c;
   const dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(px-x1-t*dx,py-y1-t*dy);if(d<best){best=d;hit=i}}if(c)inn=i});return edge?hit:inn}
 const nearbyNote='Nearby live dots are inside or within ~50 ft (15 m) of the outline.';
 const spotHtml=p=>'<h3>Cluster '+p.n+' &middot; Tract '+p.t+(yr==='dec'?'':' <span class="mut">From December 2026</span>')+'</h3><p style="margin:0">'+FG(['likely dead pines: '+p.k,'possible dead pines inside: '+(p.d-p.k),'live pine dots nearby: '+p.l,p.j&&'read in January 2022: '+p.j,p.j&&'not green then: '+p.w,'size: ~'+p.a.toFixed(1)+' acres'])+(p.q?'It may hold hardwoods.':'')+'</p><p class="mut">'+nearbyNote+'</p>'+posLine(p.la,p.lo);
@@ -1070,12 +1191,12 @@ function closeCard(returnFocus=false){
  draw()
 }
 
-function pick(px,py,touch){const x=(px-ox)/s,y=(py-oy)/s,pad=(touch?16:9)/s;let b=-1,bd=1e9;
+function pick(px,py,touch){const x=landX(px,py),y=landY(px,py),pad=(touch?16:9)/s;let b=-1,bd=1e9;
  const cx0=Math.max(0,Math.floor((x-15)/GS)),cx1=Math.min(GW-1,Math.floor((x+15)/GS)),cy0=Math.max(0,Math.floor((y-15)/GS)),cy1=Math.min(GH-1,Math.floor((y+15)/GS));
  for(let k=0;k<11;k++){if(!vis(k)||AL(RD[yr]?'read':'d'+k)<=0)continue;const pen=BYK[k].dead?0:.2;for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){const a=grid[k][cy*GW+cx];if(!a)continue;for(let j=0;j<a.length;j++){const i=a[j];if(RD[yr]&&!RD[yr].on[RD[yr].g[i]])continue;const d=Math.hypot(X[i]/10-x,Y[i]/10-y),l=Math.max(R[i]/10,pad);if(d<l&&d/l+pen<bd){bd=d/l+pen;b=i}}}}
  return b}
 // inside a hardwood area a dot is picked only when circles are drawn to size and the tap is on one
-function pickIn(px,py,t){const i=pick(px,py,t);if(i<0||hwCell(px,py)<0)return i;return s>4&&Math.hypot(X[i]/10*s+ox-px,Y[i]/10*s+oy-py)<=Math.max(R[i]/10*s,t?12:6)?i:-1}
+function pickIn(px,py,t){const i=pick(px,py,t);if(i<0||hwCell(px,py)<0)return i;return s>4&&Math.hypot(mapX(X[i]/10,Y[i]/10)-px,mapY(X[i]/10,Y[i]/10)-py)<=Math.max(R[i]/10*s,t?12:6)?i:-1}
 // judged by color on the smeared February map, kept apart from the readings made on the sharp photos
 const blurLine=i=>FB.has(i)?'<p style="margin:0">Probably green in February 2026, judged by color on the blurred map.</p>':'';
 const feb26=k=>'It read as green in February 2026'+(k===0?', so if it is a dead pine, it died or browned between then and December 2026.':'.');
@@ -1105,7 +1226,7 @@ function treeCard(i){const rd=RD[yr],x=X[i]/10,y=Y[i]/10,ll=toLL(x,y);if(rd){con
  const d=K[i]===0||K[i]===5||K[i]===8;
  if(k===6)h+='<p style="margin:0">A pine crown seems to have stood at this spot in January 2022.  This has not been checked tree by tree.</p>';
  else if(MV.has(i))h+='<p style="margin:0">It was bare in two or more Winters and still held leaves in December, so it was moved from possible dead pine to hardwood.  This is from photos, not a ground check.</p>';
- else if(d)h+=(k===8?'':'<p style="margin:0">'+(T[i]<1||T[i]>3?'Too few dots were checked in this tract to say how often they are right.':k===0?'In Tracts 2 to 4, 82% (74–89) of the likely ones are right.':'Possible ones are right about a third of the time.')+'  This is from photos, not a ground check.</p>')+(NEW.has(i)?'':'<p style="margin:0">'+(LE.has(i)?'We read this tree by eye on photos from five dates.  It was green in two or more Winters and is '+(BARE.has(i)?'bare':'red')+' now.'+(LF.has(i)?'  '+feb26(k):''):LG.has(i)?feb26(k):(PE.has(i)?'We read this tree by eye on photos from five dates and could not settle it.  ':'')+['It may be a hardwood in Fall color.',(D.txt.young[T[i]+1]||'This spot was not green in January 2022.  The owner says pines here were old enough to show then.  It may be a hardwood, a pine already dead by then, or a poor match between photos.'),'This spot was green in January 2022, as a pine would be.  That alone does not prove it is a dead pine.','The January 2022 photo is unclear at this spot, so it may be a hardwood or a pine.'][RD.jan.g[i]])+(RD.feb.g[i]===1&&!LE.has(i)&&!LG.has(i)?'  '+feb26(k):'')+'</p>'+blurLine(i));
+ else if(d)h+=(k===8?'':'<p style="margin:0">'+(T[i]<1||T[i]>3?'Too few dots were checked in this tract to say how often they are right.':k===0?'In Tracts 2 to 4, 82% (74–89) of the likely ones are right.':'Possible ones are right about a third of the time.')+'  This is from photos, not a ground check.</p>')+(NEW.has(i)?'':'<p style="margin:0">'+(LE.has(i)?'An AI reader looked at this tree on photos from five dates.  It was green in two or more Winters and is '+(BARE.has(i)?'bare':'red')+' now.'+(LF.has(i)?'  '+feb26(k):''):LG.has(i)?feb26(k):(PE.has(i)?'An AI reader looked at this tree on photos from five dates and could not settle it.  ':'')+['It may be a hardwood in Fall color.',(D.txt.young[T[i]+1]||'This spot was not green in January 2022.  The owner says pines here were old enough to show then.  It may be a hardwood, a pine already dead by then, or a poor match between photos.'),'This spot was green in January 2022, as a pine would be.  That alone does not prove it is a dead pine.','The January 2022 photo is unclear at this spot, so it may be a hardwood or a pine.'][RD.jan.g[i]])+(RD.feb.g[i]===1&&!LE.has(i)&&!LG.has(i)?'  '+feb26(k):'')+'</p>'+blurLine(i));
  openCard(h+posLine(ll[0],ll[1]),[x,y])}
 function hover(i,px,py){const d=i<0?dotPick(px,py):null;if(i<0&&!d){tip.style.display='none';return}tip.innerHTML=(d?'<b>'+(d[3]==='v'?title(SVC[d[4]].name):d[3]==='c'?carHead():d[3]==='p'?(DOTS[yr].day?'Live Pine':'Pine'):'Hardwood')+'</b><br>'+(d[3]==='v'?'followed from '+svFrom(d[2],d[5]):YEARS[yr].name)+'<br>':'<b>'+title(BYK[K[i]].one+crown(i))+'</b><br>'+(RD[yr]?RD[yr].when+': '+RD[yr].w[RD[yr].g[i]].name+'<br>':''))+'<span class="mut">click for details</span>';tip.style.display='block';tip.style.left=Math.min(px+14,W-tip.offsetWidth-12)+'px';tip.style.top=Math.min(py+14,Hh-tip.offsetHeight-12)+'px'}
 
@@ -1123,16 +1244,46 @@ function measText(){if(!meas)return;let d=0,ar='';for(let i=1;i<meas.length;i++)
 function setMeas(v){if(v){dismissKey();tpSet(false)}map.classList.toggle('measuring',!!v);meas=v?[]:null;say.n='';clearTimeout(say.t);$('zm').setAttribute('aria-pressed',v?'true':'false');cv.classList.toggle('meas',!!v);if(v){closeCard();measText()}else{hush();positionPhotoAlert()}draw()}
 
 // ---- pointer, wheel and keys
-const PT=new Map();let mv=0,pd=0;
+const PT=new Map();let mv=0,pinch=null,swing=null;
+// Where two fingers are:  the spot between them, how far apart they are and which way one lies from the other.
+function fingers(){const[a,b]=[...PT.values()];return{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,far:Math.hypot(b[0]-a[0],b[1]-a[1]),way:Math.atan2(b[1]-a[1],b[0]-a[0])}}
+// The ground between the fingers stays between them while they move, spread and twist.
+// A twist takes hold after 10 degrees, and those are then left out, so a plain pinch never turns the map and nothing jumps.
+function twoFingers(){
+ const was=pinch,now=pinch={...was,...fingers()};
+ const z=Math.max(.05,Math.min(24,was.far?s*now.far/was.far:s));
+ ox=now.x+(ox-was.x)*z/s;oy=now.y+(oy-was.y)*z/s;s=z;home=null;
+ // Fingers that almost touch give no steady direction.
+ if(was.far>=30&&now.far>=30){
+  now.twist+=wrap(now.way-was.way);
+  if(!now.held&&Math.abs(now.twist)>TWIST){now.held=true;now.twist-=Math.sign(now.twist)*TWIST}
+  if(now.held){turnTo(turn+now.twist,now.x,now.y);now.twist=0}
+ }
+ tip.style.display='none';draw()
+}
+// The mouse with Shift held turns the map around its middle.
+function swingTo(px,py){
+ const{x,y,way}=swing,far=Math.hypot(px-x,py-y);
+ swing.way=far<30?null:Math.atan2(py-y,px-x);
+ if(swing.way!=null&&way!=null){home=null;turnTo(turn+wrap(swing.way-way),x,y)}
+}
+// Let go close to north, and north goes all the way up.
+const settle=(x,y)=>{if(turn&&Math.abs(turn)<NEAR)northUp(x,y,120)};
+function keyTurn(way){endTurn();const a=wrap(turn+way*15*DEG);home=null;turnTo(Math.abs(a)<NEAR?0:a,...turnCenter());ann(turn?'Map turned.':'North is up.')}
+$('zn').onclick=()=>{northUp(...turnCenter(),250);ann('North is up.')};
+// Shift with a click would otherwise select the text of the page.
+cv.addEventListener('mousedown',e=>{if(e.shiftKey){e.preventDefault();cv.focus({preventScroll:true})}});
 // A map tap is handled on pointerup.  A follow-up touch click can land
 // on Close, Copy or a link that appeared under that very same finger.
 cv.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);PT.set(e.pointerId,[e.offsetX,e.offsetY]);mv=0;pd=0};
+cv.onpointerdown=e=>{endTurn();cv.setPointerCapture(e.pointerId);PT.set(e.pointerId,[e.offsetX,e.offsetY]);mv=0;
+ pinch=PT.size===2?{...fingers(),twist:0,held:false}:null;swing=null;
+ if(e.shiftKey&&e.pointerType==='mouse'&&PT.size===1){const[x,y]=turnCenter();swing={x,y,way:null};swingTo(e.offsetX,e.offsetY)}};
 cv.onpointermove=e=>{const o=PT.get(e.pointerId);
  if(!o){if(!meas&&e.pointerType==='mouse'&&s>=1.5&&canLive()){const cc=canCell(e.offsetX,e.offsetY);if(cc>=0){tip.innerHTML='<b>'+hLab(CANF[yr].v[cc%HN],1)+'</b><br>'+HDT[yr].w+'<br><span class="mut">click for details</span>';tip.style.display='block';tip.style.left=Math.min(e.offsetX+14,W-tip.offsetWidth-12)+'px';tip.style.top=Math.min(e.offsetY+14,Hh-tip.offsetHeight-12)+'px';return}}if(!meas&&s>1.5&&e.pointerType==='mouse')hover(pickIn(e.offsetX,e.offsetY),e.offsetX,e.offsetY);return}
- if(PT.size===1){home=null;ox+=e.offsetX-o[0];oy+=e.offsetY-o[1];mv+=Math.abs(e.offsetX-o[0])+Math.abs(e.offsetY-o[1]);if(mv>4)tip.style.display='none';draw()}
+ if(PT.size===1){if(swing)swingTo(e.offsetX,e.offsetY);else{home=null;ox+=e.offsetX-o[0];oy+=e.offsetY-o[1]}mv+=Math.abs(e.offsetX-o[0])+Math.abs(e.offsetY-o[1]);if(mv>4)tip.style.display='none';draw()}
  PT.set(e.pointerId,[e.offsetX,e.offsetY]);
- if(PT.size===2){const v=[...PT.values()],d=Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1]);if(pd)zoom(d/pd,(v[0][0]+v[1][0])/2,(v[0][1]+v[1][1])/2);pd=d;mv=99}};
+ if(PT.size===2){if(pinch)twoFingers();mv=99}};
 function inspectAt(px,py,tch){const ce=clusterAt(px,py,tch?9:5),i=ce>=0?-1:pickIn(px,py,tch),dt=ce<0&&i<0?dotPick(px,py,tch):null,hc=hwCell(px,py),cc=ce<0&&i<0&&!dt&&hc<0?canCell(px,py):-1,ci=ce>=0?ce:i<0?clusterAt(px,py):-1,wt=ce>=0?null:watPick(px,py,tch,i>=0||!!dt),ch=ce<0&&(!wt||wt[0]==='low')?chgPick(px,py,tch,i,dt):null;tip.style.display='none';
  if(!ch&&!wt&&ci>=0){spotCard(ci);return true}
  // A different feature replaces the cluster in the drawing, table and shared link.
@@ -1141,14 +1292,18 @@ function inspectAt(px,py,tch){const ce=clusterAt(px,py,tch?9:5),i=ce>=0?-1:pickI
  if(ch){chgCard(ch);return true}
  if(wt){watCard(wt,px,py);return true}
  if(i>=0){const sceneChanged=leftSpot||hwSel||selDot||canSel||wSel;sel=i;hwSel=null;treeCard(i);if(sceneChanged)draw();else drawMarkers();return true}if(dt){dotCard(dt);return true}if(hc>=0){hwCard(hc,px,py);return true}if(cc>=0){if(canSel&&canSel.at===cc)closeCard();else canCard(cc,px,py);return true}if(sel>=0||card.style.display==='block')closeCard();return false}
-cv.onpointerup=cv.onpointercancel=e=>{const was=PT.size;PT.delete(e.pointerId);if(PT.size<2)pd=0;if(mv<6&&was===1&&e.type==='pointerup'){
- if(meas){meas.push([(e.offsetX-ox)/s,(e.offsetY-oy)/s]);measText();drawMarkers();return}
+cv.onpointerup=cv.onpointercancel=e=>{const was=PT.size;PT.delete(e.pointerId);
+ if(pinch?.held)settle(pinch.x,pinch.y);else if(swing)settle(swing.x,swing.y);
+ pinch=PT.size===2?{...fingers(),twist:0,held:false}:null;swing=null;
+ if(mv<6&&was===1&&e.type==='pointerup'){
+ if(meas){meas.push([landX(e.offsetX,e.offsetY),landY(e.offsetX,e.offsetY)]);measText();drawMarkers();return}
  if(inspectAt(e.offsetX,e.offsetY,e.pointerType!=='mouse')&&card.style.display==='block')cardBack=cv
 }};
 cv.onpointerleave=e=>{if(e.pointerType==='mouse'&&!PT.size)tip.style.display='none'};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
 function panZoomKey(e,point){
  if(e.altKey||e.ctrlKey||e.metaKey)return false;
+ endTurn();
  const k=e.key,step=70;
  if(k==='ArrowLeft')ox+=step;
  else if(k==='ArrowRight')ox-=step;
@@ -1158,7 +1313,7 @@ function panZoomKey(e,point){
   const factor=k==='+'||k==='='?1.5:1/1.5;
   let x,y;
   if(point){
-   const r=cv.getBoundingClientRect(),px=sx(point[0]),py=sy(point[1]);
+   const r=cv.getBoundingClientRect(),px=mapX(...point),py=mapY(...point);
    if(document.elementFromPoint(r.left+px,r.top+py)===cv){x=px;y=py}
   }
   e.preventDefault();zoom(factor,x,y);return true
@@ -1166,7 +1321,7 @@ function panZoomKey(e,point){
  home=null;e.preventDefault();draw();return true
 }
 card.addEventListener('keydown',e=>{if(e.target===card)panZoomKey(e,cardPoint)});
-cv.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const k=e.key;if(panZoomKey(e))return;if(k==='0')return wholeFarm();if(k==='Enter'||k===' '){e.preventDefault();if(meas){meas.push([(W/2-ox)/s,(Hh/2-oy)/s]);measText();drawMarkers();return}if(!inspectAt(W/2,Hh/2,false))ann('No feature at map center.  Zoom in or pan to a tree, cluster, or layer.');return}if(k==='Escape'){if(meas){e.stopPropagation();setMeas(false)}closeCard()}});
+cv.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const k=e.key;if(e.shiftKey&&(k==='ArrowLeft'||k==='ArrowRight')){e.preventDefault();keyTurn(k==='ArrowLeft'?1:-1);return}if(panZoomKey(e))return;if(k==='0')return wholeFarm();if(k==='Enter'||k===' '){e.preventDefault();if(meas){meas.push([landX(W/2,Hh/2),landY(W/2,Hh/2)]);measText();drawMarkers();return}if(!inspectAt(W/2,Hh/2,false))ann('No feature at map center.  Zoom in or pan to a tree, cluster, or layer.');return}if(k==='Escape'){if(meas){e.stopPropagation();setMeas(false)}closeCard()}});
 $('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(1/1.6);$('zf').onclick=wholeFarm;$('zm').onclick=()=>setMeas(!meas);
 // A watch belongs to one foreground session. A callback already queued by the
 // browser can arrive after clearWatch, including after a new session starts.
@@ -1194,7 +1349,7 @@ function gpsStatus(short,text){
   if(text&&home!=null&&!meas&&!compactTractBadges()&&document.body.classList.contains('full')){
    const r=$('gpsFull').getBoundingClientRect(),box=map.getBoundingClientRect();
    if(D.tracts.some(t=>{
-    const x=box.left+sx(t.x),y=box.top+sy(t.y);
+    const x=box.left+mapX(t.x,t.y),y=box.top+mapY(t.x,t.y);
     return coversLabel(r,x,y);
    }))fit(ALLB,home);
   }
@@ -1297,9 +1452,9 @@ function receiveGps(session,p){
  // Check the requested camera before laying out the new location status.
  // Wait for a fresh in-bounds fix and a clear spot.  User navigation cancels the request.
  const c=session.center;
- const reveal=c&&now-time<=5000&&!meas&&inside&&c[0]===s&&c[1]===ox&&c[2]===oy;
+ const reveal=c&&now-time<=5000&&!meas&&inside&&sameCamera(c);
  ageGps(session);
- if(reveal&&uncoverPoint(sx(x),sy(y),true))session.center=null;
+ if(reveal&&uncoverPoint(mapX(x,y),mapY(x,y),true))session.center=null;
 }
 function startGps(center){
  if(!gpsWanted||gpsSession||document.hidden)return;
@@ -1309,7 +1464,8 @@ function startGps(center){
   return;
  }
  const now=Date.now();
- const session={watch:null,timer:null,permission:null,latest:-Infinity,earliest:now-(center?5000:0),clockOffset:now-performance.now(),center:center?[s,ox,oy]:null};
+ if(center)endTurn();
+ const session={watch:null,timer:null,permission:null,latest:-Infinity,earliest:now-(center?5000:0),clockOffset:now-performance.now(),center:center?[ox,oy,s,turn]:null};
  gpsSession=session;
  gpsStatus('Finding',GPS_LOOKING);
  gpsWait(session,20000);
@@ -1404,7 +1560,6 @@ function syncControlHeights(){
  const stable=Math.max(dates.offsetTop+dates.offsetHeight,note.offsetTop+note.offsetHeight);
  map.style.setProperty('--date-height',stable+'px');
  map.style.setProperty('--tl',stack.offsetHeight+'px');
- map.style.setProperty('--zb',$('zc').offsetTop+$('zc').offsetHeight+'px');
  refreshTractBadges();
  holdCardPoint();
 }
@@ -1446,15 +1601,24 @@ function readingOrder(){
   if(compactView.matches)app.append(panel);else app.prepend(panel);
   if(panel.contains(active))(active.getClientRects().length?active:activeTab())?.focus({preventScroll:true})
  }
- $('zl').setAttribute('aria-label',compactView.matches?'Map Layers and Zoom':'Map Layers')
+ $('zl').setAttribute('aria-label',compactView.matches?'Map Layers and Zoom':'Map Layers');
+ clearControls()
 }
 matchMedia('(max-height:500px)').addEventListener('change',positionPhotoAlert);
 compactView.addEventListener('change',readingOrder);readingOrder();
 new ResizeObserver(()=>$('side').style.setProperty('--panel-nav-height',$('panelNav').offsetHeight+'px')).observe($('panelNav'));
+// The foot controls and a card sit above the strip of headline numbers, so they follow when it changes size.
+new ResizeObserver(clearControls).observe($('peekFigures'));
 function focusMap(){
  if(phone())scrollTo(0,0);
  cv.focus({preventScroll:true})
 }
+// The handle lifts the sheet over the map and folds it back to its peek.
+$('sheetHandle').onclick=()=>{
+ if(phone()&&scrollY>0)return focusMap();
+ scrollTo(0,map.offsetHeight);
+ activeTab()?.focus({preventScroll:true})
+};
 // On small screens the reading panel can cover controls that still have
 // viewport coordinates inside the sticky map.
 map.addEventListener('focusin',e=>{
@@ -1465,12 +1629,39 @@ map.addEventListener('focusin',e=>{
 });
 $('skipMap').onclick=e=>{e.preventDefault();dismissKey();tpSet(false);focusMap()};
 $('skipDetails').onclick=e=>{e.preventDefault();dismissKey();tpSet(false);activeTab()?.focus()};
-const wideSet=w=>{const b=$('wide'),t=w?'make this panel narrower':'make this panel wider for reading';document.body.classList.toggle('wide',w);b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',w)};wideSet(false);$('wide').onclick=()=>wideSet(!document.body.classList.contains('wide'));
+// ---- on a wide screen a divider on the panel's right edge sets its width.  The width is kept on this device and
+// pulled inside its limits when the window changes.  "Wider for reading" is one more width inside the same limits.
+const SIDE_MIN=280,SIDE_HOME=330,SIDE_STEP=16,SIDE_KEY='farm-side-width',sideGrip=$('sideGrip');
+let sideW=(()=>{try{const v=parseFloat(localStorage.getItem(SIDE_KEY));return v>=SIDE_MIN?v:SIDE_HOME}catch(e){return SIDE_HOME}})();
+const sideMax=()=>Math.max(SIDE_MIN,Math.floor(innerWidth/2)),sideClamp=w=>Math.round(Math.max(SIDE_MIN,Math.min(sideMax(),w)));
+function sideApply(){
+ const wide=document.body.classList.contains('wide'),w=sideClamp(wide?Math.min(760,innerWidth*.66):sideW);
+ $('side').style.setProperty('--side-w',w+'px');
+ sideGrip.setAttribute('aria-valuemin',SIDE_MIN);sideGrip.setAttribute('aria-valuemax',sideMax());sideGrip.setAttribute('aria-valuenow',w);sideGrip.setAttribute('aria-valuetext',w+' pixels');
+ return w}
+const sideSave=()=>{try{localStorage.setItem(SIDE_KEY,String(sideW))}catch(e){}};
+const sideSet=w=>{sideW=sideClamp(w);sideSave();return sideApply()};
+// a move starts from the width on screen, which stays on screen, and leaves "wider for reading"
+function sideManual(){const now=sideClamp(parseFloat(getComputedStyle($('side')).width));sideW=now;if(document.body.classList.contains('wide'))wideSet(false);return sideApply()}
+sideGrip.addEventListener('keydown',e=>{
+ const k=e.key;let w=null;
+ if(k==='ArrowRight')w=sideManual()+SIDE_STEP;else if(k==='ArrowLeft')w=sideManual()-SIDE_STEP;
+ else if(k==='Home')w=SIDE_MIN;else if(k==='End')w=sideMax();else if(k==='Enter')w=SIDE_HOME;
+ if(w===null)return;
+ e.preventDefault();sideSet(w)});
+sideGrip.addEventListener('dblclick',()=>{sideManual();sideSet(SIDE_HOME)});
+let sideGrab=0;
+sideGrip.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;sideManual();sideGrab=e.clientX-$('side').getBoundingClientRect().right;sideGrip.setPointerCapture(e.pointerId);sideGrip.focus();e.preventDefault()});
+sideGrip.addEventListener('pointermove',e=>{if(!sideGrip.hasPointerCapture(e.pointerId))return;sideW=sideClamp(e.clientX-sideGrab-$('side').getBoundingClientRect().left);sideApply()});
+sideGrip.addEventListener('lostpointercapture',sideSave);
+addEventListener('resize',sideApply);
+const wideSet=w=>{const b=$('wide'),t=w?'make this panel narrower':'make this panel wider for reading';document.body.classList.toggle('wide',w);b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',w);sideApply()};wideSet(false);$('wide').onclick=()=>wideSet(!document.body.classList.contains('wide'));
 // ---- the text slides over the map on phones; full screen is done with CSS because iPhone Safari limits the browser's own
 const EXPAND='<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>Full Screen',SHRINK='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Exit Full Screen';
 // One turn of the phone can arrive as several changes of size.  Judge them all by the view the person left:
 // turning back returns it, and a farm that was all in view is fitted again if the turn would cut it off.
-const farmShows=()=>sx(ALLB[0])>=0&&sy(ALLB[1])>=0&&sx(ALLB[2])<=W&&sy(ALLB[3])<=Hh;
+// The map keeps its angle through all of this.
+const farmShows=()=>{const b=turnedBox(ALLB,ALLP);return b[0]*s+ox>=0&&b[1]*s+oy>=0&&b[2]*s+ox<=W&&b[3]*s+oy<=Hh};
 const screenSize=()=>[document.documentElement.clientWidth,document.documentElement.clientHeight];
 let leftView=null,screenWas=screenSize();
 function keepView(w,h){
@@ -1488,19 +1679,20 @@ function resized(){
  legend();covers();
  const w=W,h=Hh;
  if(map.clientWidth===w&&map.clientHeight===h)return;
+ endTurn();
  // Keep an automatically placed tree or cluster visible across successive rotations.
  // A user who deliberately panned or zoomed keeps their own center instead.
- const anchored=cardCamera&&cardCamera[0]===ox&&cardCamera[1]===oy&&cardCamera[2]===s;
+ const anchored=cardCamera&&sameCamera(cardCamera);
  // size() synchronizes the controls before the new center is known.
  // Suspend the old anchor until the canvas and camera agree.
  if(anchored)cardCamera=null;
- if(!leftView||leftView.at.some((v,i)=>v!==[ox,oy,s][i]))leftView={x:ox,y:oy,s,w,h,whole:farmShows(),screen:screenWas};
+ if(!leftView||!sameCamera(leftView.at))leftView={x:ox,y:oy,s,w,h,whole:farmShows(),screen:screenWas};
  screenWas=screenSize();
  size();
  if(home!=null||!moved){leftView=null;fit(ALLB,phone()?10:20)}
  else{
   if(keepView(w,h)||anchored)revealCardPoint();
-  leftView.at=[ox,oy,s];
+  leftView.at=[ox,oy,s,turn];
   draw()
  }
 }
@@ -1511,7 +1703,7 @@ $('layerSection').onchange=e=>goLayer(e.target.value);
 $('tp').querySelectorAll('[data-zoom]').forEach(button=>button.onclick=()=>{
  const {l,u,r,b}=ins();
  const spot=D.spots[selSpot];
- zoom(button.dataset.zoom==='in'?1.6:1/1.6,spot?sx(spot.x):(l+W-r)/2,spot?sy(spot.y):(u+Hh-b)/2)
+ zoom(button.dataset.zoom==='in'?1.6:1/1.6,spot?mapX(spot.x,spot.y):(l+W-r)/2,spot?mapY(spot.x,spot.y):(u+Hh-b)/2)
 });
 $('p-lay').innerHTML='<h1>Map Layers</h1><div class="dates">'+dates()+'</div><button class="btn onmap" data-open>Change These on the Map</button><button type="button" class="btn" id="comparePhotos" aria-haspopup="dialog">Compare Photos</button><div class="ovs" data-h="h2"></div><div id="ln"></div>';bindDates($('p-lay'));
 // Compare two photographs without changing the map's selection, overlays, or GPS state.
@@ -1729,7 +1921,8 @@ function installComparison(){
   compareEntry=false
  };
  $('comparePhotos').onclick=()=>{
-  fit=home!=null;x=(W/2-ox)/s;y=(Hh/2-oy)/s;z=s;
+  endTurn();
+  fit=home!=null;x=landX(W/2,Hh/2);y=landY(W/2,Hh/2);z=s;
   w=h=0;
   slide.value='50';
   const other=photo==='dec'?'jan':'dec';
@@ -1746,6 +1939,7 @@ function tpSet(v){
  if(v)dismissKey();
  const t=$('tp'),L=t.querySelector('.ovs');
  if(t.classList.contains('on')===v){boxFit();return}
+ endTurn();
  if(v){
   tip.style.display='none';
   if(phone()){
@@ -1774,8 +1968,8 @@ function tpSet(v){
   // Keep the selected number in the space between the date box and sheet.
   const spot=D.spots[selSpot],pad=16;
   const shift=(point,low,high)=>low<=high?Math.max(low,Math.min(point,high))-point:0;
-  const dx=shift(sx(spot.x),after.l+pad,W-after.r-pad);
-  const dy=shift(sy(spot.y),after.u+pad,Hh-after.b-pad);
+  const dx=shift(mapX(spot.x,spot.y),after.l+pad,W-after.r-pad);
+  const dy=shift(mapY(spot.x,spot.y),after.u+pad,Hh-after.b-pad);
   sheetClusterShift=[dx,dy,W,Hh];
   ox+=dx;oy+=dy;
  }else if(!v&&sheetClusterShift){
@@ -1793,7 +1987,34 @@ $('tp').addEventListener('wheel',e=>e.stopPropagation(),{passive:true});$('tp').
 // an open window takes Escape for itself, so a measurement or a panel behind it stays.  Share without a modal window has to be closed here
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!modalOpen()){if(shareDialog.hasAttribute('open'))closeShare();else if(card.style.display==='block'&&card.contains(document.activeElement)){e.stopPropagation();closeCard()}else if($('tp').classList.contains('on')){tpSet(false);$('zl').focus({preventScroll:true})}else if(meas){setMeas(false);$('zm').focus({preventScroll:true})}else if(document.body.classList.contains('full'))setFull(false)}});
 const toMap=()=>{if(phone())scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})};$('tomap').onclick=focusMap;
-addEventListener('scroll',()=>document.body.classList.toggle('read',phone()&&scrollY>map.offsetHeight*.45),{passive:true});
+addEventListener('scroll',()=>{
+ const lifted=phone()&&scrollY>0;
+ document.body.classList.toggle('read',lifted&&scrollY>map.offsetHeight*.45);
+ $('sheetHandle').setAttribute('aria-expanded',lifted);
+ clearControls()
+},{passive:true});
+// On an upright phone the sheet slides over the sticky map, and larger text makes every control bigger.  A map control keeps clear of the sheet's edge and of the controls before it in CONTROL_ORDER: the foot controls ride above the edge (the stylesheet reads --lift), and one that would cross the edge or meet another hides until there is room again.  The card and the strip of headline numbers stay put and slide under the sheet.  The strip goes first when the room above it would not hold a foot control or a card.  Full Screen has no strip and an older date has no headline numbers, so neither keeps room for one; the layer sheet only hides it, and the card behind the sheet keeps its height.
+function clearControls(){
+ const on=peekView.matches&&!document.body.classList.contains('full'),lift=on?Math.min(scrollY,map.offsetHeight):0;
+ map.style.setProperty('--lift',lift+'px');
+ const top=map.getBoundingClientRect().top,edge=map.offsetHeight-lift,kept=[];
+ // a cover is an overlap; the loading message may sit right under the date box
+ const meets=(r,q)=>r.left<q.right-0.5&&r.right>q.left+0.5&&r.top<q.bottom-0.5&&r.bottom>q.top+0.5;
+ let ceiling=0;
+ for(const id of CONTROL_ORDER){
+  const e=$(id);
+  if(!on||!e.offsetWidth||(getComputedStyle(e).visibility!=='visible'&&!e.classList.contains('cut'))){e.classList.remove('cut');if(id==='peekFigures'&&!(on&&e.firstChild))map.style.setProperty('--strip','0px');continue}
+  const r=e.getBoundingClientRect(),answer=ANSWERS_TO[id],strip=id==='peekFigures';
+  let blocked;
+  if(strip){
+   // a foot control is 48 px high and keeps the map's inset above the strip; a card is 110 px at least and sits 228 px from the top of the map
+   blocked=r.top-top-($('card').offsetWidth?366:ceiling+66)<0;
+   map.style.setProperty('--strip',blocked?'0px':e.offsetHeight+'px')
+  }else blocked=id!=='card'&&(r.bottom-top>edge+0.5&&r.top-top<edge-0.5||r.top-top<-0.5&&r.bottom-top>0.5)||kept.some(([k,q])=>(!answer||answer.includes(k))&&meets(r,q));
+  e.classList.toggle('cut',blocked);
+  if(!blocked){kept.push([id,r]);if(id!=='peekFigures')ceiling=Math.max(ceiling,r.bottom-top)}
+ }
+}
 
 const F=D.facts,al=F.all,ps=(a,c)=>a.map(t=>'<p'+(c?' class="mut"':'')+'>'+rich(t)+'</p>').join('');
 const kpi=(v,lab,col)=>'<div class="kpi"><div class="big" style="color:'+col+'">'+v+'</div><div class="lab">'+lab+'</div></div>';
@@ -1818,6 +2039,8 @@ const areaTable=(A,z)=>'<table class="ar"><thead><tr><th>acres</th>'+[1,2,3,4,5,
 // from 2015 on, a photo's hardwood acres could be mistaken for today's
 const hwNote=id=>+YEARS[id].name.slice(-4)>=2015&&AREAS[id].c.includes(2)?'<p><b>The hardwood acres are for this photo alone.</b>  They do not replace the December 2026 map:'+FG(['likely hardwood: '+HWD.a[6][0].toFixed(1)+' acres','possible hardwood: '+HWD.a[6][1].toFixed(1)+' acres'])+'</p>':'';
 // Keep the scope of each estimate next to its range, even on a narrow phone.
+// Said wherever Tract 3's standing dead estimate stands as a figure of its own, not on its dots.
+const DEAD3='Tract 3’s figure may be too low.\u00a0 A new count is under way.';
 const expandedSummary=new Set();
 function pineOverview(){
  const total=(label,scope,e,kind,seen)=>'<div class="estimate '+kind+'"><strong>'+label+'</strong><span>'+scope+'</span><b>~'+fmt(e[0])+'</b>'+(seen?'<span>pines seen from above</span><span class="rg">(roughly <span class="rg">'+fmt(e[1])+'–'+fmt(e[2])+')</span></span>':rng(e))+'</div>';
@@ -1832,7 +2055,7 @@ function pineOverview(){
   +'<details class="countNotes" id="summary-counts"'+(expandedSummary.has('summary-counts')?' open':'')+'>'
   +'<summary>Why the Counts Differ</summary><p>'+FEWER+'</p>'
   +'<p>AI readers counted 338 random squares without seeing the live dots.</p>'
-  +'<p>In Tracts 2 to 4, photo checks confirmed 82% (74–89) of likely dead dots and about a third of possible ones.\u00a0 There were too few checks to give rates for Tracts 1, 5 or 6.</p></details>'
+  +'<p>In Tracts 2 to 4, two AI readers looking at the photos agreed with 82% (74–89) of likely dead dots and about a third of possible ones.\u00a0 There were too few checks to give rates for Tracts 1, 5 or 6.</p></details>'
 }
 function summaryTopic(id,title,content){
  const open=expandedSummary.has(id)?' open':'';
@@ -1882,10 +2105,12 @@ function sumPane(){let h='';const rd=RD[yr];
  }
  if(yr==='dec'){const gr=febGreen(0);
   h+=pineOverview()
-  +'<p><b>More dead pine dots than before means better marking, not more deaths.</b>\u00a0 They were marked again on the new December 2026 photo.\u00a0 The estimated number of standing dead pines stayed the same.</p><p>'+fmt(gr)+' of the likely dead pines read as green in February 2026.\u00a0 One AI reader judged that by eye on the original photos.\u00a0 Those that are dead pines died or browned between then and December 2026.  The photos do not show when the others did.</p><button class="btn" id="b-spots">See the Largest Clusters</button>'
+  // The two sentences a reader must see stay in view.  The long explanation after them folds, as the reader left it across dates.
+  +'<p><b>More dead pine dots than before means better marking, not more deaths.</b></p>'
+  +'<details class="dotNotes" id="summary-dots"'+(expandedSummary.has('summary-dots')?' open':'')+'><summary>Dead Pine Dots Since February 2026</summary><p>They were marked again on the new December 2026 photo.\u00a0 The estimated number of standing dead pines stayed the same.</p><p>'+fmt(gr)+' of the likely dead pines read as green in February 2026.\u00a0 One AI reader judged that by eye on the original photos.\u00a0 Those that are dead pines died or browned between then and December 2026.\u00a0 The photos do not show when the others did.</p></details><button class="btn" id="b-spots">See the Largest Clusters</button>'
   +'<section class="summaryTopics" id="summary-topics" aria-labelledby="summary-statistics"><div class="summaryHead"><h2 id="summary-statistics" tabindex="-1">Detailed Statistics</h2><button type="button" class="summaryJump up" id="b-summary-top" aria-label="Back to Summary Overview">Overview</button></div>'
-  +summaryTopic('summary-dead','Dead Pines in Tracts 2 to 4','<p>These add the dead pines the map missed and take out dots that were not one:'+FG(['all three: '+est(al.est_dead)].concat(F.tracts.filter(t=>t.est_dead).map(t=>t.n+': '+est(t.est_dead))))+'Missed ones were not counted in Tracts 1, 5 and 6.</p><p class="mut">These ranges cover only which squares were picked.\u00a0 Differences between readers would make them wider.\u00a0 A tract’s figure is rougher than the total.</p>')
-  +summaryTopic('summary-acre','Live Pines per Acre','<div class="row"><b>~'+al.est_acre[0]+'</b><span>'+rng(al.est_acre)+' per acre of pine stand<br><span class="mut">Pine stands are ground that is mostly pine, with likely hardwood left out.'+FG(['pine stands: '+al.pine_ac.toFixed(0)+' acres','live pines in them: '+est(al.est_stand),'per acre over all the land: '+est(al.est_land)])+'This takes the gap between dots and trees to be the same inside the stands as in the whole tract.'+'</span></span></div>')
+  +summaryTopic('summary-dead','Dead Pines in Tracts 2 to 4','<p>These estimates add dead pines the map missed and leave out dots that weren’t dead pines:'+FG(['all three: '+est(al.est_dead)].concat(F.tracts.filter(t=>t.est_dead).map(t=>t.n+': '+est(t.est_dead))))+'Missed ones were not counted in Tracts 1, 5 and 6.</p><p class="mut">These ranges allow only for which squares happened to be picked.\u00a0 Differences between readers would make them wider.\u00a0 A tract’s figure is rougher than the total.\u00a0 Figures are rounded, so they may not add up exactly.\u00a0 '+DEAD3+'</p>')
+  +summaryTopic('summary-acre','Live Pines per Acre','<div class="row"><b>~'+al.est_acre[0]+'</b><span>'+rng(al.est_acre)+' per acre of pine stand<br><span class="mut">Pine stands are ground that is mostly pine, with likely hardwood left out.'+FG(['pine stands: '+al.pine_ac.toFixed(0)+' acres','live pines in them: '+est(al.est_stand),'per acre over all the land: '+est(al.est_land)])+'This assumes the dots count the same share of trees inside pine stands as outside them.'+'</span></span></div>')
   +summaryTopic('summary-survival','Planting and Survival','<p>Satellite pictures show open grass on the pine ground of Tracts 2, 3 and 4 until early 2002, and pines green in Winter by late 2004.  Tract 3 was cut in July 2016 and planted again in 2017.  '+THIN+'  Fewer pines there on a later date doesn’t mean trees died.</p><p>Spacing was measured in Tract 3 on the January 2022 photo:'+FG(['rows apart: 10.1 ft','trees apart in the row: ~6.5 ft'])+'</p>'+svTable()+svWords()+svTable2()+'<p class="mut" style="margin-top:10px">Nothing was checked on the ground.  Before the dead pines were marked again, two AI readers looked at 240 of these spots without knowing the result:'+FG(['live crown, agreed: 82 and 80 of 90','dead pine, agreed: 40 of 47'])+'The ~9700 Tract 3 pines added later and the pines followed from December 2019 were not part of that check.</p><button class="btn" id="b-sv">Show This on the Map</button>')
   +summaryTopic('summary-sorting','How the Dead Pines Were Sorted',ps(D.txt.sorted))
   +summaryTopic('summary-trust','How Reliable Are the Counts?',ps(D.txt.trust))
@@ -1898,6 +2123,9 @@ function sumPane(){let h='';const rd=RD[yr];
  else if(onlyTot(yr)){const A=onlyTot(yr);h+='<p class="mut">Tracts 2, 3 and 4, '+YEARS[yr].name+'</p>'+dateContext()+'<h2>Live Pines in All</h2>'+FG(A.tot.map(p=>'Tract '+p[0]+': '+est(p.slice(1))))+'<p>'+A.without+'</p>'+carText()+'<h2>How Far to Trust It</h2><p>'+A.note+'</p>'+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.</p>':'')}
  else h+='<p class="mut">'+SHORT(yr)+'</p><p>There is no tree data for this date, so the map shows only the photo and the tract lines.</p><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.'+cc0(YEARS[yr].old)+'</p>';
  $('p-sum').innerHTML=h+photoDetail()+(yr==='dec'?'':'<button class="btn" id="b-2026">Show the December 2026 Dots</button>');
+ // An upright phone shows the two headline numbers in a strip over the foot of the map too: one compact copy, for the eye only.
+ const headline=$('p-sum').querySelector('.estimates');
+ $('peekFigures').innerHTML=headline?headline.outerHTML.replace('<span>pines seen from above</span>','').replace('class="estimates"','class="peekRow"').replace(/class="estimate /g,'class="peekFigure '):'';
  const match=$('matchPhoto');
  if(match)match.onclick=()=>{
   setOverlayDate('');
@@ -1952,7 +2180,7 @@ function layPane(){let h='';
  else if(onlyTot(yr))h='';
  else if(DOTS[yr])h='<h2>'+(yr==='jan'?'Trees Seen in January 2022':'Single Trees')+'</h2><p class="mut">'+(yr==='jan'?'These are trees standing in January 2022.  They are apart from the December 2026 dead pines above.  ':'')+(DOTS[yr].pine.length?'Pines are '+INSIDE.toLowerCase()+MORE(yr)+'  '+LOWER:'')+'</p><p class="mut">'+CLEAR+(DOTS[yr].seen?'':'  '+RINGS)+'</p>'+(CAR[yr]?'<p class="mut">'+carNote()+'</p>':'');
  if(!isDec()&&SV2.n[yr])h+=svTable2()+'<p class="mut" style="margin-top:10px">'+SVMOST+'</p>';
- if(!h&&CAR[yr])h='<h2>'+carH2()+'</h2><p class="mut">'+carNote()+'</p>';$('ln').innerHTML=h+'<h2>About the Topography</h2><p class="mut">'+TOPO_WHEN+'  The flight date comes from GPS times on laser returns over these tracts.\u00a0 The ground may have changed since.</p><p class="mut">Regional elevation tests put the 95% margin of error on open ground at ~4 inches.\u00a0 In vegetation, 95% of the test points were within ~6 inches.\u00a0 Local errors can be larger.</p><p class="mut">Contour lines are 2 ft apart, with a heavier labeled line every 10 ft.  Zoomed out, only the 10 ft lines show.  Heights are feet above sea level.</p><p class="mut">The two old maps are scans of paper maps.  The 1983 map was drawn from aerial photos taken in 1975 and checked on the ground in 1977.  The 1958 map was drawn from aerial photos taken in 1954.  The 1983 map is the last one from before the pines in Tracts 2 to 4 were planted.  Its roads and ponds sit within ~25 ft of the 2017 survey.  Roads on the 1958 map sit within ~50 ft, and its creeks are less exact.  '+COARSE+'</p><p class="mut">'+TOPO_CR+'  Old maps: U.S. Geological Survey, Historical Topographic Map Collection.</p><h2>Water Over the Years</h2><p class="mut">~1100 acres (1090–1110) drain onto or across the six tracts, and about two thirds of that lies outside them.\u00a0 95% of the creek length on the federal stream map in the tracts sits within ~65 ft of these lines.</p><p class="mut">Ponds are the change that shows.\u00a0 Land in the tracts that drains to one of their ponds first: ~15 acres (14–16) by 1960, ~18 (17–19) by 1968, ~37 (35–39) by 1984 and ~93 (92–96) by 1995, of ~364.\u00a0 The ponds come from the photos and the ground from 2017.\u00a0 The ranges cover laser error only.</p><p class="mut">The Tract 2 dam, built between 1984 and 1995, moved one draw.\u00a0 The well pads and the road joining them moved no flow line that can be told apart from error in the model.</p><p class="mut">Satellite pictures show when the ground was cleared.\u00a0 The Tract 4 pad and the road up to it: between April 24 and May 26, 2006.\u00a0 The road on through Tract 3 and the Tract 2 pad: between January 21 and February 6, 2007.\u00a0 Five culverts under that road show on photos: one in Tract 4, three in Tract 3 and one by the Tract 2 pad.\u00a0 With those open, no low spot in the model is held back by the road.</p><p class="mut">No laser data was found from before 2017, so older flow was not measured.\u00a0 Nothing was checked on the ground.</p>';
+ if(!h&&CAR[yr])h='<h2>'+carH2()+'</h2><p class="mut">'+carNote()+'</p>';$('ln').innerHTML=h+'<h2>About the Topography</h2><p class="mut">'+TOPO_WHEN+'  The flight date comes from GPS times on laser returns over these tracts.\u00a0 The ground may have changed since.</p><p class="mut">Regional elevation tests put the 95% margin of error on open ground at ~4 inches.\u00a0 In vegetation, 95% of the test points were within ~6 inches.\u00a0 Local errors can be larger.</p><p class="mut">Contour lines are 2 ft apart, with a heavier labeled line every 10 ft.  Zoomed out, only the 10 ft lines show.  Heights are feet above sea level.</p><p class="mut">The two old maps are scans of paper maps.  The 1983 map was drawn from aerial photos taken in 1975 and checked on the ground in 1977.  The 1958 map was drawn from aerial photos taken in 1954.  The 1983 map is the last one from before the pines in Tracts 2 to 4 were planted.  Its roads and ponds sit within ~25 ft of the 2017 survey.  Roads on the 1958 map sit within ~50 ft, and its creeks are less exact.  '+COARSE+'</p><p class="mut">'+TOPO_CR+'  Old maps: U.S. Geological Survey, Historical Topographic Map Collection.</p><h2>Water Over the Years</h2><p class="mut">~1100 acres (1090–1110) drain onto or across the six tracts, and about two thirds of that lies outside them.\u00a0 95% of the creek length on the federal stream map in the tracts sits within ~65 ft of these lines.</p><p class="mut">Ponds are the change that shows.\u00a0 Land in the tracts that drains to one of their ponds first: ~15 acres (14–16) by 1960, ~18 (17–19) by 1968, ~37 (35–39) by 1984 and ~93 (92–96) by 1995, of ~364.\u00a0 The ponds come from the photos and the ground from 2017.\u00a0 The ranges cover laser error only.</p><p class="mut">In the model, the Tract 2 dam, built between 1984 and 1995, moved one draw.\u00a0 The well pads and the road joining them moved no flow line that can be told apart from error in the model.</p><p class="mut">Satellite pictures show when the ground was cleared.\u00a0 The Tract 4 pad and the road up to it: between April 24 and May 26, 2006.\u00a0 The road on through Tract 3 and the Tract 2 pad: between January 21 and February 6, 2007.\u00a0 Five culverts under that road show on photos: one in Tract 4, three in Tract 3 and one by the Tract 2 pad.\u00a0 If those are open, no low spot in the model is held back by the road.</p><p class="mut">No laser data was found from before 2017, so older flow was not measured.\u00a0 Nothing was checked on the ground.</p>';
  fitTables($('ln'),'Layers');ovSync()}
 
 $('p-spots').innerHTML='<h1>Clusters of Likely Dead Pines</h1>'
@@ -2042,28 +2270,31 @@ fillSpots();
 function fitCluster(p){
  const m=map.getBoundingClientRect(),c=card.getBoundingClientRect();
  const dates=$('tl').getBoundingClientRect(),buttons=$('zc').getBoundingClientRect();
+ // The compass stands beside the buttons while a card is open on a phone, and below them on a short screen.
+ const near=$('zn').offsetWidth?$('zn').getBoundingClientRect().left:buttons.left;
  const landscape=side(),pad=14;
  const left=landscape?Math.max(c.right,dates.right)-m.left+pad:pad;
  const top=landscape?buttons.bottom-m.top+pad:dates.bottom-m.top+pad;
- const right=landscape?W-pad:Math.min(W-pad,buttons.left-m.left-pad);
+ const right=landscape?($('zn').offsetWidth?near-m.left:W)-pad:Math.min(W-pad,Math.min(near,buttons.left)-m.left-pad);
  const bottom=landscape?Hh-pad:c.top-m.top-pad;
- const [x0,y0,x1,y1]=bb(p.r);
+ const [x0,y0,x1,y1]=turnedBox(bb(p.r),p.r);
  const width=Math.max(40,right-left),height=Math.max(40,bottom-top);
- home=null;
+ endTurn();home=null;
  s=Math.min(24,width/(x1-x0),height/(y1-y0));
  ox=left+width/2-(x0+x1)/2*s;
  oy=top+height/2-(y0+y1)/2*s;
  tip.style.display='none';draw();revealCardPoint()
 }
-function goSpot(nm){showOn();if(yr!=='dec'){ov=photo==='dec'?'':'dec';refresh()}const i=D.spots.findIndex(p=>p.n===nm);if(i<0)return;const p=D.spots[i];selSpot=i;sel=-1;if(!clus)on[0]=true;layPane();legend();if(!phone())fit(bb(p.r),Math.min(W,Hh)*.28);
+function goSpot(nm){showOn();if(yr!=='dec'){ov=photo==='dec'?'':'dec';refresh()}const i=D.spots.findIndex(p=>p.n===nm);if(i<0)return;const p=D.spots[i];selSpot=i;sel=-1;if(!clus)on[0]=true;layPane();legend();if(!phone())fit(bb(p.r),Math.min(W,Hh)*.28,p.r);
  document.querySelectorAll('#sp tr').forEach(e=>e.classList.toggle('sel',+e.dataset.n===nm));
  openCard(spotHtml(p),[p.x,p.y]);
  if(phone()){
   if(!side()){
    const room=Math.max(110,Math.min(Hh-boxH()-124,Hh-$('zc').offsetTop-$('zc').offsetHeight-14));
    // A notice can move into the date row before its observer reports the new
-   // height. Pin this limit now so the card cannot grow over the outline.
-   card.style.maxHeight=room+'px';card.style.overflow='auto';
+   // height. Pin this limit now so the card cannot grow over the outline.  On an
+   // upright phone the stylesheet keeps the card below the map buttons instead.
+   if(!peekView.matches)card.style.maxHeight=room+'px';card.style.overflow='auto';
   }
   fitCluster(p);
  }
@@ -2076,7 +2307,7 @@ const most=p=>{const A=AREAS[yr],r=A.a[p===al?6:F.tracts.indexOf(p)],j=r.indexOf
 function tractPane(){const T=F.tracts,row=(cells,i)=>'<tr'+(i==null?' style="font-weight:600"':' class="s'+(i===selTract?' sel':'')+'" tabindex="0" data-i="'+i+'"')+'>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
  const col=yr==='dec'?['live pines','likely dead pines','possible dead pines']:RD[yr]?RD[yr].cat.map(w=>RD[yr].w[w].short||RD[yr].w[w].name):AREAS[yr]?['mostly']:HDT[yr]?['canopy height']:onlyT(yr)||onlyTot(yr)?['live pines']:['tree data'];
  const val=(p,i)=>HDT[yr]?['most acres in: '+(i<0?(()=>{const j=[1,2,3,4,5,6,7,8].reduce((b,n)=>hAcre(n,[yr])>hAcre(b,[yr])?n:b,1);return hLab(j)+' ('+hAcre(j,[yr]).toFixed(1)+' acres)'})():HDT[yr].t[i+1]?hTop(HDT[yr].t[i+1]):(HDT[yr].u||[]).includes(String(i+1))?'in the picture, no acres by range':'none tested')]:yr==='dec'?['~'+fmt(p.est[0])+'<br>'+rng(p.est)+'<br><span class="rg">'+fmt(p.live)+' dots</span>',fmt(p.likely),fmt(p.dead-p.likely)]:RD[yr]?RD[yr].cat.map(w=>fmt(rc(yr,F.tracts.indexOf(p))[w])):AREAS[yr]?[most(p)]:onlyT(yr)?[F.tracts.indexOf(p)+1===onlyT(yr).pine[0][0]?est(onlyT(yr).est)+'<br><span class="rg">'+fmt(dotSum(yr))+' dots</span>':p===al?'Tract 3 only':'not on this date']:onlyTot(yr)?[totOf(yr,i+1)?est(totOf(yr,i+1).slice(1)):i<0?'Tracts 2 to 4 only':'not counted']:['no data'];
- $('p-tracts').innerHTML='<div id="td" tabindex="-1" role="region" aria-label="Selected Tract"></div><h1>Tract by Tract</h1><p class="mut">'+(RD[yr]?'These are the likely and possible dead pines of December 2026 that were read on the '+RD[yr].when+' photo.'+(RD[yr].no?'  Those under “no photo” had no usable photo and were not read.':''):AREAS[yr]?'This is the kind of ground that covers the most acres in each tract in '+YEARS[yr].name+'.  Pick a tract to go there.':HDT[yr]?'This is the canopy height range with the most acres in each tract in '+HDT[yr].w+'.  Pick a tract to go there.':onlyT(yr)?YEARS[yr].name+' covers Tract 3 only.  Nothing was counted outside the planted outline.  '+GAPS+'  Pick a tract to go there.':onlyTot(yr)?'Live pines are likely totals for '+YEARS[yr].name+', with their range.  '+onlyTot(yr).without+'  Pick a tract to go there.':yr!=='dec'?'There is no tree data for '+YEARS[yr].name+'.':'Live pines are likely trees, with the dots on the map below them.  Dead pines are dots.  Pick a tract to go there.')+'</p><table><thead><tr><th>tract</th><th>acres</th>'+col.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'
+ $('p-tracts').innerHTML='<div id="td" tabindex="-1" role="region" aria-label="Selected Tract"></div><h1>Tract by Tract</h1><p class="mut">'+(RD[yr]?'These are the likely and possible dead pines of December 2026 that were read on the '+RD[yr].when+' photo.'+(RD[yr].no?'  Those under “no photo” had no usable photo and were not read.':''):AREAS[yr]?'This is the kind of ground that covers the most acres in each tract in '+YEARS[yr].name+'.  Pick a tract to go there.':HDT[yr]?'This is the canopy height range with the most acres in each tract in '+HDT[yr].w+'.  Pick a tract to go there.':onlyT(yr)?YEARS[yr].name+' covers Tract 3 only.  Nothing was counted outside the planted outline.  '+GAPS+'  Pick a tract to go there.':onlyTot(yr)?'Live pines are likely totals for '+YEARS[yr].name+', with their range.  '+onlyTot(yr).without+'  Pick a tract to go there.':yr!=='dec'?'There is no tree data for '+YEARS[yr].name+'.':'Live pines are estimated trees, with the dots on the map below them.  Dead pines are dots, not an estimate.  Pick a tract to go there.')+'</p><table><thead><tr><th>tract</th><th>acres</th>'+col.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'
   +T.map((p,i)=>row([i+1,p.ac.toFixed(1),...val(p,i)],i)).join('')+row(['all',al.ac.toFixed(1),...val(al,-1)])+'</tbody></table>'+(yr==='dec'?'<p class="mut" style="margin-top:10px">'+FEWER+'</p><h2>Live Pines per Acre of Pine Stand</h2><table><thead><tr><th>tract</th><th>acres of pine stand</th><th>live pines per acre</th></tr></thead><tbody>'+T.concat(al).map((p,i)=>'<tr'+(i>5?' style="font-weight:600"':'')+'><td>'+(i>5?'all':i+1)+'</td><td>'+p.pine_ac.toFixed(1)+'</td><td>'+(p.est_acre?est(p.est_acre):'too few pines')+'</td></tr>').join('')+'</tbody></table>':'')+dlBox();
  fitTables($('p-tracts'),'Tracts');
  $('p-tracts').querySelectorAll('tr.s').forEach(e=>{const f=()=>goTract(+e.dataset.i);e.onclick=f;e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}}});tractCard()}
@@ -2100,23 +2331,54 @@ function tractSummary(i){
  +(T?'\u00a0 The last canopy reading with figures for this tract is from '+h.w+', over '+Math.round(T[1]*100)+'% of the tract.':'\u00a0 No canopy reading gives figures for this tract.')
  +'</p><p>Nothing was checked on the ground, and heights are in ranges, not single feet.\u00a0 <button type="button" class="btn" id="ts-summary">How Reliable Are the Counts?</button></p></details>';
 }
+// ---- a tract across the dates that count it: a second closed line under its card, on every date.  Newest first, with the counts of dots and the best estimates in two labeled groups, and no word on what a difference between two dates means.  A date that only carries rings from another photo has no row.
+const DATES_NOTE='A lower count on a later date does not mean trees died.\u00a0 Growing crowns hide smaller trees, and rows were thinned out of Tract 4 and likely Tract 2.';
+// the line stays open or closed as the reader left it when another tract or date is chosen
+const datesOpen=()=>{globalThis.TDOpen=globalThis.TDOpen||false;return globalThis.TDOpen};
+// a photo's pixel size, when the page says it in two words
+const fine=id=>{const o=YEARS[id].old;return o&&/^[\d.]+ (inches|ft)$/.test(o.px)?' <span class="mut">'+o.px+'</span>':''};
+// the page's words for a count's two tests are the column heads of its table in Summary
+const dateRows=rows=>'<div class="dateBody">'+rows.map(r=>'<div class="dateRow" data-date="'+r[0]+'"><div class="dateTop"><span'+(photo===r[0]?' class="now" aria-current="true"':'')+'>'+YEARS[r[0]].name+fine(r[0])+'</span><button type="button" class="btn" data-date="'+r[0]+'" aria-label="Show '+YEARS[r[0]].name+'">Show</button></div><p>'+r[1]+'</p>'+(r[2]?'<p class="mut">'+r[2]+'</p>':'')+'</div>').join('')+'</div>';
+function tractDates(i){
+ const k=i+1,t=F.tracts[i],dots=[],estimates=[];
+ for(const id of D.order){
+  const A=DOTS[id],q=A&&A.pine.find(p=>p[0]===k),tot=totOf(id,k),one=onlyT(id);
+  if(q)dots.push([id,fmt(q[1])+' pine dots on '+q[2].toFixed(1)+' acres','Clear trees found: '+q[3]+' \u00b7 Dots on a real tree: '+q[4]]);
+  const e=id==='dec'?t.est:tot?tot.slice(1):one&&one.pine[0][0]===k?one.est:null;
+  if(e)estimates.push([id,est(e)+' live pines'])
+ }
+ if(!dots.length&&!estimates.length)return'';
+ return '<details id="tdates" class="dlBox tractDates"'+(datesOpen()?' open':'')+'><summary>Counts by Date</summary><p>'+DATES_NOTE+'</p>'
+  +(dots.length?'<strong class="tractMarks">Pine Dots on the Photo</strong>'+dateRows(dots):'')
+  +(estimates.length?'<strong class="tractMarks">Estimated Live Pines</strong>'+dateRows(estimates):'')+'</details>'
+}
+// Show opens a date over the tract, with the overlay back on its own photo, as the photo menu does.  The card is drawn again, so the map takes the focus, as it does for Back to Map.
+function showTractDate(id,i){
+ const land=D.tracts[i].r.flat();
+ showOn();restoreOverlays();ov='';
+ selTract=i;selSpot=-1;closeCard();setPhoto(id);
+ fit(bb(land),30,land);focusMap()
+}
 function tractCard(){if(selTract<0){$('td').innerHTML='';return}const p=F.tracts[selTract];let h='<div class="kpi"><div class="tractTitle"><h2>'+p.n+'</h2><button class="btn" id="tractList">All Tracts ↓</button></div><div class="mut">'+YEARS[yr].name+'</div><p style="margin:6px 0 0">';const size='size: '+p.ac.toFixed(1)+' acres';
  if(yr==='dec')h+=FG([size,'estimated live pines: '+est(p.est),p.est_dead&&'estimated standing dead pines: '+est(p.est_dead),p.est_acre&&'pine stands: '+p.pine_ac.toFixed(1)+' acres',p.est_acre&&'live pines per acre of pine stand: '+est(p.est_acre)])
   +(p.est_acre?'<span class="mut">Stand density counts only pines inside stands.\u00a0 '+fmt(p.live_stand)+' of the '+fmt(p.live)+' live dots are inside, so it uses that share of the live pine estimate.</span>':'')
   +'<strong class="tractMarks">Mapped Dots</strong>'
   +FG(['live pines: '+fmt(p.live),'likely dead pines: '+fmt(p.likely),'possible dead pines: '+fmt(p.dead-p.likely),p.spots&&'clusters: '+p.spots])
-  +(p.est_dead?'<span class="mut">The standing dead estimate accounts for missed trees and mistaken dots.</span>':D.txt.tract[selTract+1]?'':'<span class="mut">Too few dots were checked here to estimate standing dead pines.</span>')
+  +(p.est_dead?'<span class="mut">The standing dead estimate accounts for missed trees and mistaken dots.'+(selTract===2?'\u00a0 '+DEAD3:'')+'</span>':D.txt.tract[selTract+1]?'':'<span class="mut">Too few dots were checked here to estimate standing dead pines.</span>')
   +(p.w?'<strong class="tractMarks">January 2022 Photo</strong>'+fmt(rcN('jan',selTract))+' likely and possible dead pine marks could be checked on that photo:'+FG(['green: '+fmt(p.w[1]),'not green: '+fmt(p.w[0]),'unclear: '+fmt(p.w[2])]):'')+(D.txt.tract[selTract+1]?rich(D.txt.tract[selTract+1]):'');
  else h+=RD[yr]?'Likely and possible dead pines here, as read on the '+RD[yr].when+' photo:'+FG(['read: '+fmt(rcN(yr,selTract))].concat(RD[yr].cat.filter(w=>w!==RD[yr].no).map(w=>RD[yr].w[w].name+': '+fmt(rc(yr,selTract)[w]))))+(RD[yr].no?'Not read:'+FG(RD[yr].cat.filter(w=>w===RD[yr].no).map(w=>RD[yr].w[w].name+': '+fmt(rc(yr,selTract)[w]))):''):HDT[yr]?(HDT[yr].t[selTract+1]?FG(['canopy height: '+HDT[yr].w,'median where trees stand over 15 ft: '+canMid(HDT[yr],String(selTract+1)),'tallest 5% reach: '+hFt(HDT[yr].t[selTract+1][3]),'measured: '+Math.round(HDT[yr].t[selTract+1][1]*100)+'%','most acres in: '+hTop(HDT[yr].t[selTract+1])])+(HDT[yr].t[selTract+1][6]?'<br>'+HDT[yr].t[selTract+1][6]:''):(HDT[yr].n||'No tested height for this tract on this date.')):AREAS[yr]?FG([size].concat(DOTS[yr]?DOTS[yr].pine.filter(q=>q[0]===selTract+1).map(q=>'pine dots: '+fmt(q[1])).concat(totOf(yr,selTract+1)?['live pines: '+est(totOf(yr,selTract+1).slice(1))]:[],CAR[yr]?CAR[yr].n.filter(q=>q[0]===selTract+1).map(q=>carName()+': '+fmt(q[1])):[],'hardwood '+(DOTS[yr].seen?'dots':'rings')+': '+DOTS[yr].hardwood[selTract]):[],AREAS[yr].c.map((c,j)=>[aName(yr,c),AREAS[yr].a[selTract][j]]).filter(v=>v[1]>=.05).sort((a,b)=>b[1]-a[1]).map(v=>v[0]+': '+v[1].toFixed(1)+' acres'))):onlyT(yr)?(A=>selTract+1===A.pine[0][0]?FG([size,'live pines: '+est(A.est),'live pine dots on the map: '+fmt(dotSum(yr)),'pine stand: '+A.pine[0][2].toFixed(1)+' acres','live pines per acre of pine stand: ~'+A.acre]):FG([size])+' This tract is not on this date.')(onlyT(yr)):onlyTot(yr)?FG([size].concat(totOf(yr,selTract+1)?['live pines: '+est(totOf(yr,selTract+1).slice(1))]:[],CAR[yr]?CAR[yr].n.filter(q=>q[0]===selTract+1).map(q=>carName()+': '+fmt(q[1])):[]))+(totOf(yr,selTract+1)?'':' It was not counted on this date.'):'There is no tree data for this date.';
- $('td').innerHTML=h+'</p></div>'+(yr==='dec'?tractSummary(selTract):'');
+ $('td').innerHTML=h+'</p></div>'+(yr==='dec'?tractSummary(selTract):'')+tractDates(selTract);
  const link=$('ts-summary');if(link)link.onclick=toSummary;
+ // only the button opens a date, so a drag that copies a figure does not
+ $('tdates')?.querySelectorAll('button[data-date]').forEach(b=>b.onclick=()=>showTractDate(b.dataset.date,selTract));
  $('tractList').onclick=()=>{
   const row=$('p-tracts').querySelector('tr.sel');
   row.focus({preventScroll:true});row.scrollIntoView({block:'center',behavior:'instant'})
  }
 }
 function goTract(i){
- selTract=i;selSpot=-1;closeCard();fit(bb(D.tracts[i].r.flat()),30);tractPane();
+ const land=D.tracts[i].r.flat();
+ selTract=i;selSpot=-1;closeCard();fit(bb(land),30,land);tractPane();
  const panel=$('p-tracts');
  if(panel.classList.contains('on')){
   panel.scrollTop=0;$('td').focus({preventScroll:true});
@@ -2139,21 +2401,22 @@ $('p-help').innerHTML='<h1>How to Use This Map</h1>'
  +(Object.keys(AREAS).length?'<p>Older dates show areas: pine, hardwood, open ground and so on, judged from that date alone.</p>':'')
  +'<p><b>Older photos</b> go back to '+D.old[D.old.length-1].name.slice(-4)+'.  Most were taken from planes, and single trees show clearly in only a few of them.  The two dates from 1973 to 1983 are very coarse satellite pictures.  December 2019 is the sharpest one and covers Tract 3 only.  Slanted lines mark ground with no photo.</p>'
  +'<p><b>Land around the farm</b> comes from public photos.  Where a date has none of its own, the nearest one is shown darker, and the key names it.</p>'
- +'<p><b>Canopy here</b> on a tree’s card is the canopy height around its dot in December 2026, to the nearest 5 ft.  It comes from photos.  In 65 checks against shadows it was typically within 3 ft, and 90% were within 14 ft.</p>'
+ +'<p><b>Canopy here</b> on a tree’s card is the canopy height around its dot in December 2026, to the nearest 5 ft.  It comes from photos.  In 65 checks against tree shadows, not measured trees, it was typically within 3 ft, and 90% were within 14 ft.</p>'
  +(Object.keys(DOTS).length?'<p><b>Yellow dots</b> are single pines, on the dates and tracts where a test showed they can be counted.  A dashed outline marks the ground that was counted.  <b>Violet dots and rings</b> are the clearest hardwoods.  <b>Light blue rings</b>, on a few dates, are pines known from another photo.  They show once you zoom in, and they are not in the pine count.  Turn dots or area colors on and off under Layers.</p>':'')
  +(HDS.length?'<p><b>Canopy height</b>, under Layers, draws tree heights in ranges over any photo.  Its dates are in the overlay list, with no photo of their own: '+HDS.map(h=>h.w).join(' and ')+'.  Tap the map for the range at a spot.  The heights come from laser or from photos, and nothing was checked on the ground.</p>':'')
  +'<p><b>Pine survival</b>, under Layers, follows pines in Tracts 2, 3 and 4 from an older photo to December 2026.  Tract 3 can start in January 2022 or December 2019.  With the overlay on January 2022 or Early 2024, it shows the December 2019 pines on that date.</p>'
  +'<p><b>The layers button</b>, below the ruler, lists every overlay: trees, areas, topo, water, and lines and labels.  Each one that is on has a fade slider, from solid at the left to see-through at the right.  Tap the value beside a slider, or double-tap the slider, to put it back.  Contour lines also have a row of colors.  Your slider and color settings are kept on this device only.</p>'
- +'<p><b>Drag the map</b> to move.  Scroll, pinch, or use + and &minus; to zoom.  On a phone, open Map Layers and Zoom for Zoom In and Zoom Out.  When tract names would overlap, green circles show the tract numbers.\u00A0 Zoom in to see the names and individual crowns.</p>'
+ +'<p><b>Drag the map</b> to move.  Scroll, pinch, or use + and &minus; to zoom.  To turn it, twist two fingers, or hold Shift and drag or press the left or right arrow.  The compass puts north back up.  On a phone, open Map Layers and Zoom for Zoom In and Zoom Out.  When tract names would overlap, green circles show the tract numbers.\u00A0 Zoom in to see the names and individual crowns.</p>'
  +'<p><b>Tap a tree</b> for its type and position.  The position can be copied or opened in Google Maps to walk to it.</p>'
  +'<p><b>Share Map View</b> beside the title copies a link to the current photo, visible layers and map area.\u00a0 Use Back and Forward to revisit a date, layer, tract or cluster.\u00a0 Measurements, device location, fade sliders and contour colors stay on this device.</p>'
  +'<p><b>My Location</b> uses your device’s location while the map is open.\u00a0 The blue dot marks the reported position.\u00a0 The circle shows the estimated accuracy, which can vary under trees.\u00a0 A gray dot is the last position, over 15 seconds old.\u00a0 It disappears at 30 seconds.\u00a0 Tap the target again to stop.\u00a0 The page does not save or share your location.  <b>The ruler</b> measures a distance in feet, or an area in acres once you tap three or more points.</p>'
  +'<h2>Keep in Mind</h2>'
  +'<p class="mut">Nothing here was checked on the ground.  Some big crowns carry two circles, and some pines have none.  Totals are more reliable than any single circle.</p>'
- +'<p class="mut">Positions are good to ~10 ft.  Tract lines are approximate, not a survey.</p>'
+ +'<p class="mut">Positions are good to ~10 ft, judging by the state’s photos and the 2017 laser survey.  No marker was measured on the ground.  Tract lines are approximate, not a survey.</p>'
  +'<p class="mut">Contour heights come from laser data flown '+DAY+'.  Its makers state heights within ~4 inches on open ground and ~6 inches under trees, for 95% of their check points.  Do not use the contour or water lines for grading or drainage work without a ground survey.</p>'
  +'<p class="mut">A leafless hardwood or one in Fall color can look like a dead pine from above.  Photos also cannot show the cause of death.  A Texas A&amp;M Forest Service forester can check it on site.</p>'
- +'<p class="mut">This page was updated '+D.updated+'.</p>';
+ +'<p class="mut">This page was updated '+D.updated+'.</p>'
+ +(/(^|\.)treetracts\.com$/.test(location.hostname)?'':'<p class="mut">This map is also at <a href="https://treetracts.com/familyfarm/">treetracts.com/familyfarm</a>.</p>');
 
 function userMoved(){moved=1;if(gpsSession)gpsSession.center=null}
 for(const e of['pointerdown','wheel','keydown'])map.addEventListener(e,userMoved,true);
@@ -2162,11 +2425,11 @@ new ResizeObserver(()=>requestAnimationFrame(resized)).observe(map);
 const knownPhoto=id=>D.order.includes(id);
 const knownOverlay=id=>knownPhoto(id)&&HAS(id)||HDS.some(h=>h.id===id);
 const listOf=v=>(v||'').split(',').filter(Boolean);
-// Validate the complete link before starting even the first photo request.
+// Validate the complete link before starting even the first photo request.  A link lists every layer that is on, also those its date has nothing for.  The ground and old map layers are the same on every date, so one of those that has nothing to show is missing from this edition, like a layer the page does not know.
 function validView(q){
  const overlay=q.get('overlay');
  return q.get('map')==='1'&&knownPhoto(q.get('photo'))&&(!overlay||knownOverlay(overlay))&&
-  q.has('layers')&&listOf(q.get('layers')).every(k=>OV.some(o=>o.k===k));
+  q.has('layers')&&listOf(q.get('layers')).every(k=>OV.some(o=>o.k===k&&(o.g!=='topo'||o.has())));
 }
 const firstParams=new URLSearchParams(location.hash.slice(1,2049));
 const firstPhoto=firstParams.has('map')&&!validView(firstParams)?'dec':firstParams.get('photo');
@@ -2174,12 +2437,13 @@ tab('sum');setPhoto(knownPhoto(firstPhoto)?firstPhoto:'dec');size();fit(ALLB,20)
 // Freeze the current view before the print layout resizes it.  The scale
 // and image share a single bitmap so they always scale together on paper.
 function printMap(){
- const dest=$('paper'),q=window.devicePixelRatio||1;
+ endTurn();
+ const dest=$('paper'),q=window.devicePixelRatio||1,farm=turnedBox(ALLB,ALLP);
  // Trim space reserved for the phone controls only in the whole-farm view.
- const left=home==null?0:Math.max(0,Math.floor((sx(ALLB[0])-24)*q));
- const top=home==null?0:Math.max(0,Math.floor((sy(ALLB[1])-24)*q));
- const right=home==null?cv.width:Math.min(cv.width,Math.ceil((sx(ALLB[2])+24)*q));
- const bottom=home==null?cv.height:Math.min(cv.height,Math.ceil((sy(ALLB[3])+24)*q));
+ const left=home==null?0:Math.max(0,Math.floor((sx(farm[0])-24)*q));
+ const top=home==null?0:Math.max(0,Math.floor((sy(farm[1])-24)*q));
+ const right=home==null?cv.width:Math.min(cv.width,Math.ceil((sx(farm[2])+24)*q));
+ const bottom=home==null?cv.height:Math.min(cv.height,Math.ceil((sy(farm[3])+24)*q));
  const w=right-left,h=bottom-top;
  if(w<=0||h<=0)return;
  dest.width=w;dest.height=h+Math.round(42*q);
@@ -2193,7 +2457,12 @@ function printMap(){
   pen.fillStyle='#1b1f1a';pen.font='600 15px system-ui';
   pen.fillText($('scl').textContent,4,20);
   pen.fillRect(4,26,parseFloat($('scb').style.width),4);
-  pen.textAlign='right';pen.fillText('N ↑',w/q-4,26);
+  pen.textAlign='right';
+  if(turn){
+   // The letter stays upright and the arrow turns with the map.
+   pen.fillText('N',w/q-22,26);pen.save();pen.translate(w/q-11,21);pen.rotate(turn);
+   pen.textAlign='center';pen.fillText('↑',0,5);pen.restore()
+  }else pen.fillText('N ↑',w/q-4,26);
   $('printDates').textContent='Photo · '+SHORT(photo);
   const december=yr==='dec'&&!hid;
   $('printScope').textContent=december?'Map Key · All Six Tracts':'';
@@ -2214,6 +2483,7 @@ const shareDialog=$('shareDialog'),shareInput=$('shareLink');
 
 const groupChoices=()=>OV.filter(o=>o.subs&&o.has()).flatMap(o=>o.subs().map(q=>[o.k+'.'+q.c,q]));
 function mapLink(){
+ endTurn();
  const q=new URLSearchParams({map:'1',photo});
  if(ov)q.set('overlay',ov);
  const layers=OV.filter(o=>hid?hid.has(o.k):o.on()).map(o=>o.k);
@@ -2228,14 +2498,17 @@ function mapLink(){
  else if(selTract>=0)q.set('tract',String(selTract+1));
  if(home==null&&!gpsWanted&&!privateView){
   const round=v=>Math.round(v/5)*5;
-  const x=round((W/2-ox)/s),y=round((Hh/2-oy)/s);
+  const x=round(landX(W/2,Hh/2)),y=round(landY(W/2,Hh/2));
   if(x>=-2016&&x<=4032&&y>=-1880&&y<=3760)q.set('view',[x,y,Number(s.toFixed(4))].join(','));
  }
  return '#'+q.toString();
 }
-function restoreView(q){
+// A link always opens with north up.  Back and Forward keep the angle, unless the view they return to has its own map area.
+function restoreView(q,keepTurn=false){
  const id=q.get('photo'),overlay=q.get('overlay')||'';
  if(!validView(q))return false;
+ // A turn that is still under way arrives first.  fit() sees to that too, but nothing here should lean on it.
+ endTurn();
  const enabled=new Set(listOf(q.get('layers')));
  const cells=listOf(q.get('view')).map(Number);
  const [x,y,z]=cells;
@@ -2243,6 +2516,7 @@ function restoreView(q){
  const spot=Number(q.get('spot')),tract=Number(q.get('tract'))-1;
  const only=q.get('only')==='1';
  dismissKey();tpSet(false);closeCard();selTract=-1;
+ if(camera||!keepTurn)turnTo(0);
  hid=only?enabled:null;
  hwHid=q.has('under')?listOf(q.get('under')).map(Number).filter(n=>LAYERS.some(l=>l.k===n)):null;
  svAside=q.has('aside')?listOf(q.get('aside')).filter(k=>['read','pine','hard','back'].includes(k)):null;
@@ -2289,21 +2563,21 @@ function restoreLegacy(q){
 const startParams=new URLSearchParams(mapLink().slice(1));
 startParams.set('photo','dec');
 const startLink='#'+startParams.toString();
-function readMapLink(){
+function readMapLink(keepTurn=false){
  const q=new URLSearchParams(location.hash.slice(1,2049));
  if(q.has('map')){
-  if(!restoreView(q)){
-   restoreView(new URLSearchParams(startLink.slice(1)));
+  if(!restoreView(q,keepTurn)){
+   restoreView(new URLSearchParams(startLink.slice(1)),keepTurn);
    say('This view is unavailable.\u00a0 Showing the whole farm.',4500);
   }
- }else restoreLegacy(q);
+ }else{endTurn();turnTo(0);restoreLegacy(q)}
 }
 readMapLink();
 let priorView=null,choiceEvent=null,viewHash=location.hash;   // the address the map last answered to
 function remember(method,hash){
  try{history[method]({farmView:hash},'',hash);viewHash=location.hash}catch(e){/* Sharing still works if browser history is unavailable. */}
 }
-const historyActions='select[data-s],[data-ov],[data-sub],[data-po],[data-sv],[data-spot],#sp tr[data-n],#p-tracts tr[data-i],#b-2026,#b-sv,#b-sv2,#matchPhoto,#zf';
+const historyActions='select[data-s],[data-ov],[data-sub],[data-po],[data-sv],[data-spot],#sp tr[data-n],#p-tracts tr[data-i],#tdates button[data-date],#b-2026,#b-sv,#b-sv2,#matchPhoto,#zf';
 function mapChoice(e){
  if(!e.target.closest)return false;
  const button=e.target.closest(historyActions);
@@ -2320,7 +2594,7 @@ for(const type of ['change','click','keydown']){
   if(before!==after){remember('replaceState',before);remember('pushState',after)}
  });
 }
-window.addEventListener('popstate',()=>{
+window.addEventListener('popstate',e=>{
  const same=location.hash===viewHash,comparing=$('compare').open,dropped=droppingEntry;
  viewHash=location.hash;droppingEntry=false;
  if(same&&dropped){if(comparing)enterCompare();return}
@@ -2329,8 +2603,10 @@ window.addEventListener('popstate',()=>{
  if(same&&(comparing||history.state?.compare))return;
  if(shareDialog.open)closeShare();
  priorView=null;
- if(!location.hash)restoreView(new URLSearchParams(startLink.slice(1)));
- else readMapLink();
+ // The page's own entries say so, the comparison's too.  A link opened in this tab does not.
+ const ours=!!(e.state?.farmView||e.state?.compare);
+ if(!location.hash)restoreView(new URLSearchParams(startLink.slice(1)),ours);
+ else readMapLink(ours);
 });
 function closeShare(){
  if(shareDialog.close)shareDialog.close();else shareDialog.removeAttribute('open');
@@ -2439,4 +2715,5 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // opening the line asks for the list again, so a page left open across a new edition shows what that edition still has
 document.addEventListener('toggle',e=>{if(e.target.id==='dl'){dlState().open=e.target.open;if(e.target.open)dlLoad()}},true);
 document.addEventListener('toggle',e=>{if(e.target.id==='ts')globalThis.TSOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='tdates')globalThis.TDOpen=e.target.open},true);
 dlLoad();

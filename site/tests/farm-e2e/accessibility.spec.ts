@@ -81,8 +81,11 @@ test("zoom and all layer sections are reachable with one finger in both map mode
     await page.goto("/");
     for (const full of [false, true]) {
       if (full) await page.locator("#full").tap();
-      await expect(page.locator("#zi")).toBeHidden();
-      await expect(page.locator("#zo")).toBeHidden();
+      // an upright phone has one joined zoom control on the map; a short window leaves zoom to the layer sheet
+      for (const id of ["#zi", "#zo"]) {
+        if (height > 500) await expect(page.locator(id)).toBeVisible();
+        else await expect(page.locator(id)).toBeHidden();
+      }
       await page.getByRole("button", { name: "Map Layers and Zoom" }).tap();
       const picker = page.getByRole("combobox", { name: "Layer Section" });
       if (height <= 610) {

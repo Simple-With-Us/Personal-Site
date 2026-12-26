@@ -850,7 +850,12 @@ function paint(keepMarkers=false){
   const x0=turn?x:Math.round(x*q)/q,y0=turn?y:Math.round(y*q)/q;
   const w=turn?t.w*s+.5:Math.round((x+t.w*s)*q)/q-x0,h=turn?t.h*s+.5:Math.round((y+t.h*s)*q)/q-y0;
   g.drawImage(t.i,x0,y0,w,h);
-  if(t.m)g.drawImage(near?wideMask(t,near):t.m,x0,y0,w,h);
+  if(!t.m)continue;
+  // A turned piece has soft edges, and the white of its empty part would show there as a thin line.  So its cover is first drawn one pixel past them.
+  // That stretches it a little, and white would show where the photo ends.  The second one, exactly in place, hides that.
+  const cover=near?wideMask(t,near):t.m;
+  if(turn)g.drawImage(cover,x0-1,y0-1,w+2,h+2);
+  g.drawImage(cover,x0,y0,w,h);
  }
  for(const k in OLDMAP){const i=OLDMAP[k].i;if(topo[k]&&i&&i.complete&&i.naturalWidth&&AL(k)>0){g.save();g.globalAlpha=AL(k);g.drawImage(i,ox,oy,2016*s,1880*s);g.restore()}}
  if(topo.hill&&HILL&&HILL.c&&AL('hill')>0){g.save();g.globalCompositeOperation='hard-light';g.globalAlpha=AL('hill');g.drawImage(HILL.c,ox,oy,2016*s,1880*s);g.restore()}

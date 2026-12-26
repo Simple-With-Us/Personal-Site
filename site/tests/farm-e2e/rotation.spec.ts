@@ -518,6 +518,46 @@ test("the land around the farm turns with the map", async ({ page }) => {
   }
 });
 
+test("no white line shows where a photo's empty part ends on the turned map", async ({ page }) => {
+  // The farm's photo is green in the middle and white, so empty, all around.  A cover hides the white, and the land of another date shows in it.
+  await withLand(page, async () => {
+    const framed = Buffer.from((await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 2016;
+      canvas.height = 1880;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, 2016, 1880);
+      ctx.fillStyle = "#297645";
+      ctx.fillRect(100, 100, 1816, 1680);
+      return canvas.toDataURL("image/png").split(",")[1];
+    })), "base64");
+    await page.route("**/photos/dec.webp", route => route.fulfill({ contentType: "image/png", body: framed }));
+  });
+  const mid = await middle(page);
+  // The four edges of the photo lie at 0 and 2016 meters across, and at 0 and 1880 down.
+  for (const deg of [20, 45, 200]) for (const [edge, along] of [[[0, 900], [0, 1]], [[2016, 900], [0, 1]], [[1000, 0], [1, 0]], [[1000, 1880], [1, 0]]] as Spot[][]) {
+    await look(page, edge, mid, .5, deg);
+    await frames(page, 2);
+    const c = await camera(page), across: Spot = [along[1], along[0]], spots: Spot[] = [];
+    for (let a = -20; a <= 20; a += 5) for (let b = -6; b <= 6; b += 1) spots.push(place(c, [edge[0] + along[0] * a + across[0] * b, edge[1] + along[1] * a + across[1] * b]));
+    // The land here is a dark red.  White that shines through raises its green and blue.
+    await expect.poll(async () => Math.max(...(await pixels(page, spots)).map(p => Math.max(p[1], p[2]))), `the edge at ${edge} turned by ${deg}`).toBeLessThan(45);
+  }
+  // Where the green ends, 100 meters inside each edge, a turned map shows no more white than one with north up.  Seen from far away a pixel is many meters wide.
+  const whitest = async (deg: number, edge: Spot, along: Spot) => {
+    await look(page, edge, mid, .2, deg);
+    await frames(page, 2);
+    const c = await camera(page), spots: Spot[] = [];
+    for (let a = -200; a <= 200; a += 5) for (let b = -15; b <= 15; b += 5) spots.push(place(c, [edge[0] + along[0] * a + along[1] * b, edge[1] + along[1] * a + along[0] * b]));
+    return Math.max(...(await pixels(page, spots)).map(p => Math.min(p[0], p[1], p[2])))
+  };
+  for (const [edge, along] of [[[100, 900], [0, 1]], [[1916, 900], [0, 1]], [[1000, 100], [1, 0]], [[1000, 1780], [1, 0]]] as Spot[][]) {
+    const plain = await whitest(0, edge, along);
+    for (const deg of [20, 45, 200]) expect(await whitest(deg, edge, along), `where the photo ends at ${edge} turned by ${deg}`).toBeLessThan(plain + 25);
+  }
+});
+
 test("the key names darker land only while some is on the turned screen", async ({ page }) => {
   await withLand(page);
   await page.locator("#ph select[data-s=photo]").selectOption("p2019");

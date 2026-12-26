@@ -29,6 +29,10 @@ Anything that remembers a view has to remember the angle with it.  `sameCamera`
 - Safari's 200% text lays a phone out at half its width.  At 220 by 395 and 195 by 330 the compass stands beside the buttons and can be tapped with and without a card.  A note under the dates moves it back below the buttons.  At 195 by 330 the key then covers its lower part, and a failed photo together with an open card covers all of it, or part of it at 220 by 395.  Close the card to reach it.
 - Tested in Chromium with real touch input from the browser.  Safari, physical phones, turning on a trackpad and screen readers have not been checked.  On a real iPhone, still to try:  the twist itself against Safari's own page zoom, turning the phone with the map turned while Safari's bars move, My Location's real question, and the compass with Safari's 200% text.
 
+## No Lines Around the Farm
+
+On a turned map a piece of a photo has soft edges.  Where that piece is empty, its white showed through as a thin line across the darker land around the farm.  While the map is turned, the cover over the empty part is now drawn twice: one pixel larger, to reach past those edges, and then exactly in place, so no white shows where the photo ends.  A test looks along all four edges and all four sides of the photo at three angles.
+
 ## Checks
 
 `site/tests/farm-e2e/rotation.spec.ts` runs on the desktop and two phone sizes.  It covers the gestures, the compass, taps on trees, clusters, areas, water, single pines and ground changes, measuring, centering, photo pieces and their loading cue, the land around the farm, printing, Compare, links and Back and Forward.  Cards with a late canopy height, turning the phone, the notice of My Location and the compass beside a card run at their own phone sizes, 195 to 932 pixels wide.  The spec also passes with DejaVu Sans as the only font, the one GitHub's machines use.  A test keeps the compass in its place on an upright phone.  Doubled text there was checked with a separate script, not by a test.

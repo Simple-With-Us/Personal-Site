@@ -71,11 +71,11 @@ async function drag(page: Page, cdp: CDPSession) {
   });
   const send = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x, y }] });
   await send("touchStart", from);
-  for (let i = 1; i <= 10; i++) {
-    await send("touchMove", from + (to - from) * i / 10);
-    await page.waitForTimeout(16);
+  // Each step waits until the page has drawn the one before.  The last steps stay in one place, so the finger has stopped and nothing glides on after it lifts.
+  for (const part of [.1, .2, .3, .4, .5, .6, .7, .8, .9, 1, 1, 1, 1]) {
+    await send("touchMove", from + (to - from) * part);
+    await frames(page);
   }
-  await page.waitForTimeout(80);
   await send("touchEnd");
   await frames(page);
 }

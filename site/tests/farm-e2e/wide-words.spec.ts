@@ -221,3 +221,24 @@ test("the figures and headings of a tract table's columns stand clear of each ot
     }
   }
 });
+
+test("no layer's name is split inside a word in a narrow Layers drawer in a wider font", async ({ page }) => {
+  for (const [width, height] of [[239, 467], [268, 460], [440, 467], [481, 350], [500, 350], [540, 350], [580, 350]]) {
+    await open(page, width, height);
+    await page.locator("#zl").tap();
+    const more = page.locator("#tp button[data-mo]");
+    if (await more.getAttribute("aria-expanded") === "false") await more.tap();
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    const split = await page.locator("#tp .or .nm").evaluateAll(names => names.flatMap(name => {
+      const walker = document.createTreeWalker(name, NodeFilter.SHOW_TEXT), hurt: string[] = [];
+      // The values in small are not part of a name:  a range of years there may turn after its dash.
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) if (!node.parentElement!.closest("small")) for (const word of (node.textContent || "").matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, word.index); range.setEnd(node, word.index + word[0].length);
+        if (new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1) hurt.push(word[0]);
+      }
+      return hurt;
+    }));
+    expect(split, `at ${width} × ${height}`).toEqual([]);
+  }
+});

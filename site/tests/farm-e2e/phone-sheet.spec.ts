@@ -721,6 +721,7 @@ for (const [width, height] of [[360, 740], [320, 568], [1375, 900]]) {
     const phone = width <= 780;
     await openPhone(page, width, height);
     const at = () => page.evaluate(() => (0, eval)("photo") as string);
+    const restoration = () => page.evaluate(() => history.scrollRestoration);
     const focusInSight = () => page.evaluate(() => {
       const r = document.activeElement!.getBoundingClientRect();
       return r.top < innerHeight && r.bottom > 0;
@@ -741,10 +742,14 @@ for (const [width, height] of [[360, 740], [320, 568], [1375, 900]]) {
     await expect(show).toBeFocused();
     await expectUncovered(show, "the Show button that was used");
     if (phone) await expectLifted(page);
+    // Safari puts back its own saved scroll after the page has moved to the button, unless the entry keeps it out.  Chromium does not show that fault, so this guards the setting.
+    expect(await restoration()).toBe("manual");
 
     await page.goForward();
     await expect.poll(at).toBe(opened);
+    expect(await restoration()).toBe("auto");
     if (phone) {
+      // folded is a scroll of 0
       await expectFolded(page);
       await expect.poll(focusInSight, "the focus is on something on the screen").toBe(true);
     }

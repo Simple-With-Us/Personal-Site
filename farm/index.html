@@ -414,11 +414,11 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
 #clusterTable .fl td:first-child{box-shadow:inset 4px 0 #b88a00}
 /* On a phone about 360 px wide a wide font needs the room beside the columns. */
 @media(min-width:360px) and (max-width:389px){.pane :is(td,th){padding-inline:2px}#clusterTable td:first-child{padding-left:4px}}
-@media(min-width:240px) and (max-width:389px),(min-width:781px) and (min-height:501px){.byTract:not(:has(th:nth-child(7))) :is(td,th):nth-child(3){padding-left:7px}}
+@media(min-width:300px) and (max-width:389px),(min-width:781px) and (min-height:501px){.byTract:not(:has(th:nth-child(7))) :is(td,th):nth-child(3){padding-left:7px}}
 /* February 2026 has seven columns.  The two with headings of several words take the least room, so the others share what is left. */
-@media(min-width:240px){.byTract:has(th:nth-child(7)) th:is(:nth-child(2),:nth-child(7)){width:1px}}
+@media(min-width:300px){.byTract:has(th:nth-child(7)) th:is(:nth-child(2),:nth-child(7)){width:1px}}
 @media(min-width:360px) and (max-width:449px){.byTract:has(th:nth-child(7)){font-size:15px}.byTract:has(th:nth-child(7)) th{font-size:12px}}
-@media(min-width:240px) and (max-width:359px){.byTract th{font-size:11.5px}.byTract:has(th:nth-child(7)) th{font-size:11px}.byTract :is(td,th):is(:nth-child(2),:last-child),.byTract:not(:has(th:nth-child(7))) :is(td,th):nth-child(4){padding-left:3px}}
+@media(min-width:300px) and (max-width:359px){.byTract th{font-size:11.5px}.byTract:has(th:nth-child(7)) th{font-size:11px}.byTract :is(td,th):is(:nth-child(2),:last-child),.byTract:not(:has(th:nth-child(7))) :is(td,th):nth-child(4){padding-left:3px}}
 tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 @media(min-width:520px){body.wide .clusterTools{gap:12px}}
 @media(min-width:520px) and (max-width:759px){.clusterTools{grid-template-columns:1fr 1fr 1.65fr}.clusterSort{grid-column:auto}}
@@ -501,6 +501,8 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 @media(max-height:299px) and (max-width:472px){#zc #zn{top:102px;right:51px}}
 /* Safari's 200% text lays a phone out at half its width.  A card or the key would lie over the compass there, unless a note under the dates has made the map taller. */
 @media(max-height:500px) and (max-width:239px){#map:is(:not(:has(#phn:not(:empty))),:has(#card[style*="block"])) #zc #zn{top:102px;right:51px}}
+/* Up to about 311 px wide, Full Screen would lie over the compass's lower edge in the same way. */
+@media(max-height:500px) and (min-width:240px) and (max-width:319px){#map:not(:has(#phn:not(:empty))) #zc #zn{top:102px;right:51px}}
 @media(max-height:500px){
  /* Keep the error inside the Retry button.  The neighboring notices
     share the space left by its actual width, including with larger text. */
@@ -579,15 +581,32 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  /* a taller map gives a card room for its buttons and some lines of text */
  body:not(.full) #map{height:calc(100svh - 24px)}
  .pane :is(td,th){overflow-wrap:anywhere;white-space:normal}
- /* five columns have no room here, so a tract takes two lines, and the headings the same two.  Words and numbers stay whole, and a range may turn after its dash. */
  #p-tracts :is(td,th){overflow-wrap:break-word}#p-tracts .byTract .rg{white-space:normal}
  #td .fg>span{flex-wrap:wrap;gap:0 8px;overflow-wrap:break-word}#td .fg b{margin-left:auto}
+ #card .go{gap:6px}#card .go .btn{font-size:14px;padding:3px 2px}
+ #tp .ovs{padding-inline:10px}#tp .or label{gap:5px}
+}
+@media(max-width:299px){
+ /* five columns have no room here, so a tract takes two lines, and the headings the same two.  Words and numbers stay whole, and a range may turn after its dash. */
  .byTract,.byTract :is(thead,tbody){display:block}
  .byTract tr{display:grid;grid-template-columns:36px 48px minmax(0,1fr);align-items:end;padding:5px 0;border-bottom:1px solid var(--line)}.byTract:has(th:nth-child(7)) tr{grid-template-columns:36px 54px minmax(0,1fr)}
  .byTract tbody tr{align-items:start;align-content:center;min-height:44px}
  #p-tracts .byTract tr :is(td,th){grid-column:2;height:auto;border:0;padding-block:3px}#p-tracts .byTract tr :is(td,th):nth-child(odd){grid-column:3}#p-tracts .byTract tr :is(td,th):first-child{grid-column:1}
- #card .go{gap:6px}#card .go .btn{font-size:14px;padding:3px 2px}
- #tp,body.full #tp{width:100vw;border-radius:0}#tp .ovs{padding-inline:10px}#tp .or label{gap:5px}
+}
+/* Large text on a small screen leaves no room for a ruler's figures beside Undo and Done, so they take the lines above. */
+@media(max-height:500px) and (max-width:299px),(max-height:299px) and (min-width:400px) and (max-width:472px){
+ #map.measuring .rulerReadout{flex-wrap:wrap}
+ #map.measuring .rulerReadout>span{flex:1 1 100%}
+ #map.measuring #msg .fg>span{overflow-wrap:normal}
+}
+#map.measuring #msg .fg b{white-space:nowrap}
+/* The key's lines wrap where the screen is narrower than they are. */
+@media(max-width:359px){#ml .lg span{white-space:normal}}
+/* Where the layer list has less room than its longest words need beside a switch, each name takes the line under it. */
+#tp .ovs{container-type:inline-size}
+@container(max-width:220px){
+ #tp .or label{flex-wrap:wrap;row-gap:0;padding-top:6px}
+ #tp .or .nm{flex-basis:100%;overflow-wrap:break-word}
 }
 /* the note under the dates gives its room to an open card, which names its date itself */
 @media(max-height:500px) and (max-width:239px),(max-height:299px) and (min-width:400px){
@@ -671,7 +690,20 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  body.full #map.measuring:is(:has(#tp.on),:has(#msg>#photoState:not([hidden]))) #msg .fg{max-height:calc(100svh - var(--it) - var(--ib) - var(--rest,62px))}
  #msg:has(>#photoState:not([hidden])){--rest:100px}
 }
-@media(max-height:500px) and (max-width:359px){
+/* Up to 435 px wide, 46 percent of the screen is about 200 px or less, too little for a layer's row.  The layers take the whole width there, and the ruler's readout moves in with them (positionPhotoAlert in farm.js). */
+@media(max-height:500px) and (max-width:435px){
+ #tp,body.full #tp{width:100vw;border-radius:0;padding-left:env(safe-area-inset-left)}
+ #map.measuring #tp.on>#msg{position:static;flex:none;width:auto;max-width:none;margin:4px 8px 0}
+ #map.measuring #tp.drag>#msg{visibility:hidden}
+ /* A message, such as a layer that could not be loaded, stands over the end of the list, clear of Close. */
+ #map:has(#tp.on):not(.measuring) #msg:not(.loadingPhoto){position:fixed;left:var(--il);right:var(--ir);top:auto;bottom:var(--ib);max-width:none}
+ /* The photo that is loading cannot be seen under the layers, so its message waits until they close. */
+ #map:has(#tp.on) #msg.loadingPhoto{clip-path:inset(50%)}
+}
+/* The readout stands under the heading of the layers, also where it comes first in the Tab order. */
+#tp>.th{order:-2}#tp>#msg{order:-1}
+@media(max-height:299px){#tp:has(>#msg) .sheetZoom{display:none}#map.measuring #tp .rulerReadout{flex-wrap:nowrap}}
+@media(max-height:500px) and (max-width:359px),(max-height:299px) and (max-width:435px){
  #tp:has(>#photoState:not([hidden])) .sheetZoom{display:none}
 }
 /* Put progress under the dates so it cannot cover Home or the selected point's Close button. */

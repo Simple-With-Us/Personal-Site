@@ -2235,6 +2235,17 @@ function fitTables(root,label,widthGuide){
  tableWatches.set(root,observer);
  for(const {table,box} of rows){observer.observe(table);observer.observe(widthGuide||box)}
 }
+// What likely killed the pines that died since February 2026.  The first map had it, and the owner says it was right.  Photos alone can’t prove it, so it stays “likely”.
+const CAUSE='Drought stress, then engraver (Ips) beetles',BARK='https://tfsweb.tamu.edu/forest-land/forest-health/southern-pine-beetle-pine-engraver-ips-bark-beetle/';
+function causeOf(green){
+ return '<h2 id="cause-title">Likely Cause Since February 2026</h2>'
+  +'<p id="cause"><b>'+CAUSE+'.</b>\u00a0 These beetles mostly kill pines that are already weak, often from drought.</p>'
+  +'<details class="dotNotes" id="summary-cause"'+(expandedSummary.has('summary-cause')?' open':'')+'><summary>Why, and What to Look For</summary>'
+  +'<p>'+fmt(green)+' of the '+fmt(al.likely)+' likely dead pines still looked green in February 2026.\u00a0 The likely dead pines stand alone or in many small groups, the biggest with '+Math.max(...D.spots.map(s=>s.k))+', not in one big patch.\u00a0 Engraver beetles in a drought often leave that pattern.</p>'
+  +'<p>Signs of these beetles on a trunk:</p><ul><li>reddish-brown dust in the bark cracks or at the base</li><li>holes no wider than a pencil lead</li><li>tunnels under the bark, shaped like a Y, H or\u00a0I</li><li>small reddish-brown lumps of pitch, often missing in a drought</li></ul>'
+  +'<p>S-shaped tunnels point to southern pine beetle instead, which can spread to healthy pines.\u00a0 <a href="'+BARK+'" target="_blank" rel="noopener">Texas A&amp;M Forest Service has more on both</a>.</p>'
+  +'<p class="mut">Photos alone can’t prove a cause.\u00a0 A Texas A&amp;M Forest Service forester can confirm it on site.</p></details>'
+}
 function sumPane(){let h='';const rd=RD[yr];
  // Keep the reader’s choices across dates, including topics absent on older photos.
  for(const item of $('p-sum').querySelectorAll('details[id^="summary-"]')){
@@ -2245,6 +2256,7 @@ function sumPane(){let h='';const rd=RD[yr];
   // The two sentences a reader must see stay in view.  The long explanation after them folds, as the reader left it across dates.
   +'<p><b>More dead pine dots than before means better marking, not more deaths.</b></p>'
   +'<details class="dotNotes" id="summary-dots"'+(expandedSummary.has('summary-dots')?' open':'')+'><summary>Dead Pine Dots Since February 2026</summary><p>They were marked again on the new December 2026 photo.\u00a0 The estimated number of standing dead pines stayed the same.</p><p>'+fmt(gr)+' of the likely dead pines read as green in February 2026.\u00a0 One AI reader judged that by eye on the original photos.\u00a0 Those that are dead pines died or browned between then and December 2026.\u00a0 The photos do not show when the others did.</p></details><button class="btn" id="b-spots">See the Largest Clusters</button>'
+  +causeOf(gr)
   +'<section class="summaryTopics" id="summary-topics" aria-labelledby="summary-statistics"><div class="summaryHead"><h2 id="summary-statistics" tabindex="-1">Detailed Statistics</h2><button type="button" class="summaryJump up" id="b-summary-top" aria-label="Back to Summary Overview">Overview</button></div>'
   +summaryTopic('summary-dead','Dead Pines in Tracts 2 to 4','<p>These estimates add dead pines the map missed and leave out dots that weren’t dead pines:'+FG(['all three: '+est(al.est_dead)].concat(F.tracts.filter(t=>t.est_dead).map(t=>t.n+': '+est(t.est_dead))))+'Missed ones were not counted in Tracts 1, 5 and 6.</p><p class="mut">These ranges allow only for which squares happened to be picked.\u00a0 Differences between readers would make them wider.\u00a0 A tract’s figure is rougher than the total.\u00a0 Figures are rounded, so they may not add up exactly.\u00a0 '+DEAD3+'</p>')
   +summaryTopic('summary-acre','Live Pines per Acre','<div class="row"><b>~'+al.est_acre[0]+'</b><span>'+rng(al.est_acre)+' per pine acre<br><span class="mut">'+PINEAC+FG(['pine acres: '+al.pine_ac.toFixed(0),'live pines on them: '+est(al.est_stand),'per acre over all the land: '+est(al.est_land)])+'This assumes the dots count the same share of trees on pine acres as on the rest of the land.'+'</span></span></div>')
@@ -2327,7 +2339,8 @@ $('p-spots').innerHTML='<h1>Clusters of Likely Dead Pines</h1>'
  +'<p>A cluster is 5 or more likely dead pines, each within ~30 ft of others in it.\u00a0 Outlines were drawn again from better dots, so a new or bigger one doesn’t mean new deaths.</p>'
  +'<p>Possible dead pines are counted inside the outline.\u00a0 '+nearbyNote+'\u00a0 A dot can be near more than one cluster.\u00a0 Acres include a 13 ft margin around the outermost trees.</p>'
  +'<p>A yellow bar flags the '+F.flag+' clusters that may hold hardwoods.\u00a0 At least a quarter of the likely dead pines in each were not green in January 2022.</p>'
- +'<p>A cluster keeps its old number where the new outline covers most of the old one.\u00a0 Some numbers are missing.</p></details>'
+ +'<p>A cluster keeps its old number where the new outline covers most of the old one.\u00a0 Some numbers are missing.</p>'
+ +'<p id="clusterCause">Likely cause since February 2026: '+CAUSE.toLowerCase().replace('ips','Ips')+'.\u00a0 The Summary says why.</p></details>'
  +'<div class="clusterTools"><label>Tract<select id="sf" aria-label="Show Clusters In"><option value="">All Tracts</option>'+D.tracts.map((p,i)=>'<option value="'+(i+1)+'">'+p.n+'</option>').join('')+'</select></label>'
  +'<label>Cluster Number<input type="search" inputmode="numeric" id="clusterFind" enterkeyhint="go" autocomplete="off" placeholder="e.g. 12"></label>'
  +'<label class="clusterSort">Sort By<select id="clusterOrder" aria-label="Sort Clusters"><option value="count">Most Likely Dead Pines</option><option value="number">Cluster Number</option><option value="acres">Largest Area</option></select></label></div>'
@@ -2556,7 +2569,7 @@ $('p-help').innerHTML='<h1>How to Use This Map</h1>'
  +'<p class="mut">Nothing here was checked on the ground.  Some big crowns carry two circles, and some pines have none.  Totals are more reliable than any single circle.</p>'
  +'<p class="mut">Positions are good to ~10 ft, judging by the state’s photos and the 2017 laser survey.  No marker was measured on the ground.  Tract lines are approximate, not a survey.</p>'
  +'<p class="mut">Contour heights come from laser data flown '+DAY+'.  Its makers state heights within ~4 inches on open ground and ~6 inches under trees, for 95% of their check points.  Do not use the contour or water lines for grading or drainage work without a ground survey.</p>'
- +'<p class="mut">A leafless hardwood or one in Fall color can look like a dead pine from above.  Photos also cannot show the cause of death.  A Texas A&amp;M Forest Service forester can check it on site.</p>'
+ +'<p class="mut">A leafless hardwood or one in Fall color can look like a dead pine from above.  Photos alone cannot prove the cause of death.  The likely one is on the December 2026 Summary, and a Texas A&amp;M Forest Service forester can check it on site.</p>'
  +'<p class="mut">This page was updated '+D.updated+'.</p>'
  +(/(^|\.)treetracts\.com$/.test(location.hostname)?'':'<p class="mut">This map is also at <a href="https://treetracts.com/familyfarm/">treetracts.com/familyfarm</a>.</p>');
 

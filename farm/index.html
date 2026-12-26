@@ -112,7 +112,8 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 .countNotes,.dotNotes{margin:0 0 14px;border-bottom:1px solid var(--line)}
 .countNotes summary,.dotNotes summary{cursor:pointer;color:var(--acc);font-weight:600;line-height:1.4;padding:12px 0;min-height:44px}
 .countNotes summary:focus-visible,.dotNotes summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.countNotes p,.dotNotes p{font-size:.94em}
+.countNotes p,.dotNotes p,.dotNotes ul{font-size:.94em}
+.dotNotes ul{margin:0 0 9px;padding-left:20px}.dotNotes li{margin:3px 0}
 /* Keep the route into the full statistics beside the first overview. */
 .summaryIntro,.summaryHead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
 .summaryIntro strong,.summaryIntro span{display:block}
@@ -755,7 +756,7 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #tl:has(>#photoState:not([hidden])){grid-template-columns:minmax(44px,1fr) fit-content(calc(100% - 50px))}
 }
 #paper,#printHeading,#printScope{display:none}
-#p-help a{color:var(--acc)}
+#p-help a,#p-sum a{color:var(--acc)}
 @page{size:landscape;margin:0.3in}
 /* An upright phone: the map keeps the screen and the sheet peeks over its foot
    with its handle, the title row and the tabs.  Both headline numbers lie in a

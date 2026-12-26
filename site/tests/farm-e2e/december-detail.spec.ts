@@ -35,7 +35,7 @@ test("December's sharpest pieces are asked for only at the closest view, and onl
 
   expect(await show(at - 1)).toBeCloseTo(at - 1, 5);
   await expect.poll(() => from(1).length, "the middle set is asked for").toBeGreaterThan(0);
-  await page.waitForTimeout(300);
+  await expect.poll(() => run(page, "imgs.dec.filter(t=>t.i&&!t.i.complete).length"), "all it asked for has come").toBe(0);
   expect(from(2), "nothing of the sharpest set yet").toEqual([]);
 
   expect(await show(at)).toBeCloseTo(at, 5);

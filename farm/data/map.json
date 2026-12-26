@@ -168,10 +168,11 @@
    {
     "n": "Tract 5",
     "ac": 57.6,
-    "pine_ac": 15.9,
+    "pine_ac": 44.2,
+    "pine_from": "p2009",
     "live": 4952,
     "dead": 429,
-    "live_stand": 3407,
+    "live_stand": 4613,
     "spots": 2,
     "w": [
      41,
@@ -185,9 +186,9 @@
      4900
     ],
     "est_acre": [
-     170,
-     135,
-     210
+     80,
+     65,
+     105
     ],
     "est_dead": null
    },
@@ -217,10 +218,10 @@
   "all": {
    "n": "All tracts",
    "ac": 364.4,
-   "pine_ac": 211.6,
+   "pine_ac": 239.9,
    "live": 50994,
    "dead": 5822,
-   "live_stand": 47155,
+   "live_stand": 48361,
    "spots": 165,
    "likely": 4494,
    "est": [
@@ -234,14 +235,14 @@
     4900
    ],
    "est_stand": [
-    41700,
-    37900,
-    46200
+    42800,
+    38900,
+    47400
    ],
    "est_acre": [
-    195,
     180,
-    220
+    160,
+    200
    ],
    "est_land": [
     125,
@@ -258,6 +259,13 @@
   "flag": 4
  },
  "text": {
+  "pine_acres": {
+   "all": "Pine acres leave out hardwood areas and open ground.",
+   "5": "Tract 5 was cut between 2012 and 2014, and pine grew back mixed with hardwoods, so its pine acres include those hardwoods."
+  },
+  "dead_low": {
+   "3": "Tract 3’s figure may be too low.  A new count is under way."
+  },
   "dead": "Possible ones are right about a third of the time, and some are likely hardwoods in Fall color.  They are off on the map at first.",
   "sorted": [
    "Software marked these on the new December 2026 photo.  It learned from 80 squares that two AI readers marked without seeing the dots, and from the older dots.  A likely one has a better than even chance of being a dead pine by the software’s own estimate, and a possible one less than that.",
@@ -2598,8 +2606,8 @@
    ],
    "m": "Areas drawn from the middle value of 5 clear winter satellite pictures (NASA/USGS Landsat, 60 m pixels): December 10, 1973, February 20 and December 4, 1974, February 14, 1975 and December 3, 1976.  Pine is the ground that stayed evergreen in winter.  A computer learned the kinds from the 1984 photo.",
    "k": "Held-out 30 m blocks against the 1984 photo (8 to 11 years later): 151 of 201 pine blocks read pine and 5 read open; 913 of 1011 open blocks read open.  Nothing was checked on the ground.",
-   "l": "Very coarse: only stands of several acres show, and edges can be off by 100 to 200 feet.  Mixed trees here means hardwood, mixed woods, or the edge of a pine stand; the satellite can’t separate them.  No paths, ponds or single trees.",
-   "h": "Very coarse: each pixel is 200 ft wide.  “Mixed trees” here means hardwood, mixed woods or the edge of a pine stand.  The satellite can’t tell them apart."
+   "l": "Very coarse: only stands of several acres show, and edges can be off by 100 to 200 feet.  Mixed trees here means hardwood, mixed woods, or the edge of the pines; the satellite can’t separate them.  No paths, ponds or single trees.",
+   "h": "Very coarse: each pixel is 200 ft wide.  “Mixed trees” here means hardwood, mixed woods or the edge of the pines.  The satellite can’t tell them apart."
   },
   "s1978": {
    "c": [
@@ -2646,8 +2654,8 @@
    ],
    "m": "Areas drawn from the middle value of 6 clear winter satellite pictures (NASA/USGS Landsat, 60 m pixels): December 11, 1978, February 25 and December 18, 1980, January 23, 1981, January 11 and February 28, 1983.  Pine is the ground that stayed evergreen in winter.  A computer learned the kinds from the 1984 photo.",
    "k": "Held-out 30 m blocks against the 1984 photo (1 to 5 years later): 152 of 201 pine blocks read pine and 2 read open; 931 of 1011 open blocks read open.  Nothing was checked on the ground.",
-   "l": "Very coarse: only stands of several acres show, and edges can be off by 100 to 200 feet.  Mixed trees here means hardwood, mixed woods, or the edge of a pine stand; the satellite can’t separate them.  No paths, ponds or single trees.",
-   "h": "Very coarse: each pixel is 200 ft wide.  “Mixed trees” here means hardwood, mixed woods or the edge of a pine stand.  The satellite can’t tell them apart."
+   "l": "Very coarse: only stands of several acres show, and edges can be off by 100 to 200 feet.  Mixed trees here means hardwood, mixed woods, or the edge of the pines; the satellite can’t separate them.  No paths, ponds or single trees.",
+   "h": "Very coarse: each pixel is 200 ft wide.  “Mixed trees” here means hardwood, mixed woods or the edge of the pines.  The satellite can’t tell them apart."
   }
  },
  "single_trees": {

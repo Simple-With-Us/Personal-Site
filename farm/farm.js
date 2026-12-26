@@ -227,7 +227,7 @@ const hwCell=(px,py)=>{const A=areaNow();if(!A)return-1;const x=Math.floor(landX
 function hwPatch(at){const A=areaNow(),w=A.w,h=A.h,v=A.v,c=v[at],seen=new Uint8Array(w*h),st=[at],cells=[];seen[at]=1;let x0=w,y0=h,x1=0,y1=0;while(st.length){const k=st.pop(),x=k%w,y=(k-x)/w;cells.push(k);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const X=x+a,Y=y+b;if(X<0||Y<0||X>=w||Y>=h)continue;const j=Y*w+X;if(!seen[j]&&v[j]===c){seen[j]=1;st.push(j)}}}
  const e=document.createElement('canvas');e.width=x1-x0+1;e.height=y1-y0+1;const f=e.getContext('2d'),a=f.createImageData(e.width,e.height);for(const k of cells){const x=k%w,y=(k-x)/w;if(x&&y&&x<w-1&&y<h-1&&seen[k-1]&&seen[k+1]&&seen[k-w]&&seen[k+w])continue;a.data.fill(255,((y-y0)*e.width+x-x0)*4,((y-y0)*e.width+x-x0)*4+4)}f.putImageData(a,0,0);
  return{c:e,x:x0,y:y0,cls:c%A.per,name:A===HW?HWC[c%A.per].name:aName(yr,c%A.per),t:(c-c%A.per)/A.per+1,ac:cells.length/4046.86,m2:cells.length}}
-function hwCard(at,px,py){hwSel=hwPatch(at);sel=-1;const p=hwSel,ll=toLL(landX(px,py),landY(px,py));openCard('<h3>'+title(p.name)+' &middot; Tract '+p.t+(yr==='dec'?'':' <span class="mut">'+YEARS[yr].name+'</span>')+'</h3><p style="margin:0">'+FG(p.ac<.1?['this patch: ~'+fmt(Math.round(p.m2*10.7639/10)*10)+' sq ft','acres: '+(p.ac<.01?'under 0.01':p.ac.toFixed(2))]:['this patch: '+p.ac.toFixed(p.ac<10?2:1)+' acres'])+(yr!=='dec'?OLD[yr].sat?'Judged from coarse satellite pictures, not on the ground.  Edges can be off by 100 to 200 ft.'+(p.cls===3?'  Mixed trees here means hardwood, mixed woods or the edge of a pine stand.':''):'Judged from '+(OLD[yr].areas||'this one photo')+', not on the ground.':p.cls===3?'It may be pine or hardwood.':D.txt.patch[p.t]||'Judged from photos, not on the ground.')+'</p>'+posLine(ll[0],ll[1]),[landX(px,py),landY(px,py)]);draw()}
+function hwCard(at,px,py){hwSel=hwPatch(at);sel=-1;const p=hwSel,ll=toLL(landX(px,py),landY(px,py));openCard('<h3>'+title(p.name)+' &middot; Tract '+p.t+(yr==='dec'?'':' <span class="mut">'+YEARS[yr].name+'</span>')+'</h3><p style="margin:0">'+FG(p.ac<.1?['this patch: ~'+fmt(Math.round(p.m2*10.7639/10)*10)+' sq ft','acres: '+(p.ac<.01?'under 0.01':p.ac.toFixed(2))]:['this patch: '+p.ac.toFixed(p.ac<10?2:1)+' acres'])+(yr!=='dec'?OLD[yr].sat?'Judged from coarse satellite pictures, not on the ground.  Edges can be off by 100 to 200 ft.'+(p.cls===3?'  Mixed trees here means hardwood, mixed woods or the edge of the pines.':''):'Judged from '+(OLD[yr].areas||'this one photo')+', not on the ground.':p.cls===3?'It may be pine or hardwood.':D.txt.patch[p.t]||'Judged from photos, not on the ground.')+'</p>'+posLine(ll[0],ll[1]),[landX(px,py),landY(px,py)]);draw()}
 const hwSw=c=>'<span class="dot hw" style="background-image:url('+areaTile(HWC[c],2).toDataURL()+')"></span>';
 const areaSw=c=>'<span class="dot hw" style="background-image:url('+areaTile(AREAC[c],2).toDataURL()+')"></span>';
 const hwTable=()=>'<table><thead><tr><th>tract</th>'+[1,2,3].map(c=>'<th>'+hwSw(c)+'<br>'+HWC[c].name+', acres</th>').join('')+'</tr></thead><tbody>'+HWD.a.map((r,i)=>'<tr'+(i===6?' style="font-weight:600"':'')+'><td>'+(i===6?'all':i+1)+'</td>'+r.map(v=>'<td>'+v.toFixed(1)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
@@ -378,7 +378,7 @@ const svTable2=()=>{const K=Object.keys(SV2.n);if(!K.length)return'';const N=SV2
 // likely trees are shown as ~number with the range in smaller type; a dot count is always called dots
 const rng=e=>'<span class="rg">('+fmt(e[1])+'–'+fmt(e[2])+')</span>',est=e=>'~'+fmt(e[0])+' '+rng(e),FEWER='In Tracts 2 and 4 some big crowns have more than one dot, so there are fewer trees than dots.  In Tract 3 the dots miss ~1 pine in 6, so there are more trees than dots.';
 
-// ---- 66 ft squares of pine stand, shaded by live pine dots per acre.  Likely hardwood and ground outside the tracts are cut out when drawn.
+// ---- 66 ft squares that are mostly pine, shaded by live pine dots per acre.  Likely hardwood and ground outside the tracts are cut out when drawn.
 const CX=u16(D.cells.x),CY=u16(D.cells.y),CL=u8(D.cells.l),CZ=D.cells.size,CAC=CZ*CZ/4046.856;
 const SHADES={den:{name:'live pine dots per acre',note:'Each square is 66 ft wide and mostly pine.  Likely hardwood is left out.  '+FEWER,cols:['#e7e1fb','#bcaeee','#8f77e0','#5b3fc4','#2c1a70'],labs:['0','100','150','200','250+'],cut:[100,150,200,250]}};
 const cls=(v,cut)=>{let c=0;while(c<cut.length&&v>=cut[c])c++;return c};
@@ -1571,6 +1571,8 @@ function syncControlHeights(){
 // Defer changes to the parent map until the next frame after a font or layout change.
 const controlResize=new ResizeObserver(()=>requestAnimationFrame(syncControlHeights));
 for(const id of ['tl','ph','phn','photoState','msg','gpsFull'])controlResize.observe($(id));
+// On a phone on its side Full Screen stands beside the Key button, however wide its word is.
+new ResizeObserver(()=>{const key=$('ml');if(key.offsetWidth&&key.classList.contains('min'))map.style.setProperty('--key',key.offsetWidth+'px')}).observe($('ml'));
 function setPhoto(id){
  if(photo!==id){
   for(const k in wideIm)if(wideIm[k].again){wideStop(wideIm[k]);delete wideIm[k]}else wideIm[k].tries=0;
@@ -1611,7 +1613,28 @@ function readingOrder(){
 }
 matchMedia('(max-height:500px)').addEventListener('change',positionPhotoAlert);
 compactView.addEventListener('change',readingOrder);readingOrder();
-new ResizeObserver(()=>$('side').style.setProperty('--panel-nav-height',$('panelNav').offsetHeight+'px')).observe($('panelNav'));
+// The five tab names share one row on a phone.  Where a wide font leaves less than about a space between two of them, the row gives way a little.  Larger text that has no room even then keeps its size and wraps.
+function fitTabs(){
+ const tabs=$('tabs'),names=[...tabs.children];
+ const crowded=()=>{
+  const c=getComputedStyle(tabs),room=tabs.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight);
+  return room-names.reduce((w,b)=>w+b.getBoundingClientRect().width,0)<(names.length-1)*.3*parseFloat(getComputedStyle(names[0]).fontSize)
+ };
+ tabs.classList.remove('tight');
+ if(crowded()){tabs.classList.add('tight');if(crowded())tabs.classList.remove('tight')}
+}
+// Large text can make the header taller than three fifths of the screen.  Then only its tabs stay over the text, and the title row scrolls away.
+const navStays=()=>{const all=$('panelNav').offsetHeight;return phone()&&all>document.documentElement.clientHeight*.6?all-$('tabs').offsetTop:all};
+function fitNav(){
+ const stays=navStays();
+ $('side').style.setProperty('--nav-top',stays-$('panelNav').offsetHeight+'px');
+ $('side').style.setProperty('--panel-nav-height',stays+'px')
+}
+fitTabs();
+const tabFit=new ResizeObserver(()=>requestAnimationFrame(fitTabs));
+for(const e of [$('tabs'),...$('tabs').children])tabFit.observe(e);
+new ResizeObserver(fitNav).observe($('panelNav'));
+addEventListener('resize',fitNav);
 // The foot controls and a card sit above the strip of headline numbers, so they follow when it changes size.
 new ResizeObserver(clearControls).observe($('peekFigures'));
 function focusMap(){
@@ -1998,7 +2021,9 @@ addEventListener('scroll',()=>{
  $('sheetHandle').setAttribute('aria-expanded',lifted);
  clearControls()
 },{passive:true});
-// On an upright phone the sheet slides over the sticky map, and larger text makes every control bigger.  A map control keeps clear of the sheet's edge and of the controls before it in CONTROL_ORDER: the foot controls ride above the edge (the stylesheet reads --lift), and one that would cross the edge or meet another hides until there is room again.  The card and the strip of headline numbers stay put and slide under the sheet.  The strip goes first when the room above it would not hold a foot control or a card.  Full Screen has no strip and an older date has no headline numbers, so neither keeps room for one; the layer sheet only hides it, and the card behind the sheet keeps its height.
+// On an upright phone the sheet slides over the sticky map, and larger text makes every control bigger.  A map control keeps clear of the sheet's edge and of the controls before it in CONTROL_ORDER: the foot controls ride above the edge (the stylesheet reads --lift), and one that would cross the edge or meet another hides until there is room again.  An open key was asked for, so it lies over the others and hides none of them.  The card and the strip of headline numbers stay put and slide under the sheet.  The strip goes first when the room above it would not hold a foot control or a card.  Full Screen has no strip and an older date has no headline numbers, so neither keeps room for one; the layer sheet only hides it, and the card behind the sheet keeps its height.
+// The least a card needs there is its top row, two lines of text and its position buttons.
+const cardNeeds=()=>Math.max(110,44+2*parseFloat(getComputedStyle(card).lineHeight)+(card.querySelector('.go')?.offsetHeight||0));
 function clearControls(){
  const on=peekView.matches&&!document.body.classList.contains('full'),lift=on?Math.min(scrollY,map.offsetHeight):0;
  map.style.setProperty('--lift',lift+'px');
@@ -2009,15 +2034,15 @@ function clearControls(){
  for(const id of CONTROL_ORDER){
   const e=$(id);
   if(!on||!e.offsetWidth||(getComputedStyle(e).visibility!=='visible'&&!e.classList.contains('cut'))){e.classList.remove('cut');if(id==='peekFigures'&&!(on&&e.firstChild))map.style.setProperty('--strip','0px');continue}
-  const r=e.getBoundingClientRect(),answer=ANSWERS_TO[id],strip=id==='peekFigures';
+  const r=e.getBoundingClientRect(),strip=id==='peekFigures',openKey=id==='ml'&&!e.classList.contains('min'),answer=openKey?[]:ANSWERS_TO[id];
   let blocked;
   if(strip){
-   // a foot control is 48 px high and keeps the map's inset above the strip; a card is 110 px at least and sits 228 px from the top of the map
-   blocked=r.top-top-($('card').offsetWidth?366:ceiling+66)<0;
+   // a foot control is 48 px high and keeps the map's inset above the strip; a card sits 228 px from the top of the map
+   blocked=r.top-top-($('card').offsetWidth?256+cardNeeds():ceiling+66)<0;
    map.style.setProperty('--strip',blocked?'0px':e.offsetHeight+'px')
   }else blocked=id!=='card'&&(r.bottom-top>edge+0.5&&r.top-top<edge-0.5||r.top-top<-0.5&&r.bottom-top>0.5)||kept.some(([k,q])=>(!answer||answer.includes(k))&&meets(r,q));
   e.classList.toggle('cut',blocked);
-  if(!blocked){kept.push([id,r]);if(id!=='peekFigures')ceiling=Math.max(ceiling,r.bottom-top)}
+  if(!blocked&&!openKey){kept.push([id,r]);if(id!=='peekFigures')ceiling=Math.max(ceiling,r.bottom-top)}
  }
 }
 
@@ -2045,7 +2070,9 @@ const areaTable=(A,z)=>'<table class="ar"><thead><tr><th>acres</th>'+[1,2,3,4,5,
 const hwNote=id=>+YEARS[id].name.slice(-4)>=2015&&AREAS[id].c.includes(2)?'<p><b>The hardwood acres are for this photo alone.</b>  They do not replace the December 2026 map:'+FG(['likely hardwood: '+HWD.a[6][0].toFixed(1)+' acres','possible hardwood: '+HWD.a[6][1].toFixed(1)+' acres'])+'</p>':'';
 // Keep the scope of each estimate next to its range, even on a narrow phone.
 // Said wherever Tract 3's standing dead estimate stands as a figure of its own, not on its dots.
-const DEAD3='Tract 3’s figure may be too low.\u00a0 A new count is under way.';
+const DEAD3=D.txt.dead_low[3];
+// Live pines per pine acre leave the rest of a tract's land out.  Tract 5 was cut and grew back mixed, so its own pine acres hold hardwoods.
+const PINEAC=D.txt.pine_acres.all+'\u00a0 '+D.txt.pine_acres[5];
 const expandedSummary=new Set();
 function pineOverview(){
  const total=(label,scope,e,kind,seen)=>'<div class="estimate '+kind+'"><strong>'+label+'</strong><span>'+scope+'</span><b>~'+fmt(e[0])+'</b>'+(seen?'<span>pines seen from above</span><span class="rg">(roughly <span class="rg">'+fmt(e[1])+'–'+fmt(e[2])+')</span></span>':rng(e))+'</div>';
@@ -2115,7 +2142,7 @@ function sumPane(){let h='';const rd=RD[yr];
   +'<details class="dotNotes" id="summary-dots"'+(expandedSummary.has('summary-dots')?' open':'')+'><summary>Dead Pine Dots Since February 2026</summary><p>They were marked again on the new December 2026 photo.\u00a0 The estimated number of standing dead pines stayed the same.</p><p>'+fmt(gr)+' of the likely dead pines read as green in February 2026.\u00a0 One AI reader judged that by eye on the original photos.\u00a0 Those that are dead pines died or browned between then and December 2026.\u00a0 The photos do not show when the others did.</p></details><button class="btn" id="b-spots">See the Largest Clusters</button>'
   +'<section class="summaryTopics" id="summary-topics" aria-labelledby="summary-statistics"><div class="summaryHead"><h2 id="summary-statistics" tabindex="-1">Detailed Statistics</h2><button type="button" class="summaryJump up" id="b-summary-top" aria-label="Back to Summary Overview">Overview</button></div>'
   +summaryTopic('summary-dead','Dead Pines in Tracts 2 to 4','<p>These estimates add dead pines the map missed and leave out dots that weren’t dead pines:'+FG(['all three: '+est(al.est_dead)].concat(F.tracts.filter(t=>t.est_dead).map(t=>t.n+': '+est(t.est_dead))))+'Missed ones were not counted in Tracts 1, 5 and 6.</p><p class="mut">These ranges allow only for which squares happened to be picked.\u00a0 Differences between readers would make them wider.\u00a0 A tract’s figure is rougher than the total.\u00a0 Figures are rounded, so they may not add up exactly.\u00a0 '+DEAD3+'</p>')
-  +summaryTopic('summary-acre','Live Pines per Acre','<div class="row"><b>~'+al.est_acre[0]+'</b><span>'+rng(al.est_acre)+' per acre of pine stand<br><span class="mut">Pine stands are ground that is mostly pine, with likely hardwood left out.'+FG(['pine stands: '+al.pine_ac.toFixed(0)+' acres','live pines in them: '+est(al.est_stand),'per acre over all the land: '+est(al.est_land)])+'This assumes the dots count the same share of trees inside pine stands as outside them.'+'</span></span></div>')
+  +summaryTopic('summary-acre','Live Pines per Acre','<div class="row"><b>~'+al.est_acre[0]+'</b><span>'+rng(al.est_acre)+' per pine acre<br><span class="mut">'+PINEAC+FG(['pine acres: '+al.pine_ac.toFixed(0),'live pines on them: '+est(al.est_stand),'per acre over all the land: '+est(al.est_land)])+'This assumes the dots count the same share of trees on pine acres as on the rest of the land.'+'</span></span></div>')
   +summaryTopic('summary-survival','Planting and Survival','<p>Satellite pictures show open grass on the pine ground of Tracts 2, 3 and 4 until early 2002, and pines green in Winter by late 2004.  Tract 3 was cut in July 2016 and planted again in 2017.  '+THIN+'  Fewer pines there on a later date doesn’t mean trees died.</p><p>Spacing was measured in Tract 3 on the January 2022 photo:'+FG(['rows apart: 10.1 ft','trees apart in the row: ~6.5 ft'])+'</p>'+svTable()+svWords()+svTable2()+'<p class="mut" style="margin-top:10px">Nothing was checked on the ground.  Before the dead pines were marked again, two AI readers looked at 240 of these spots without knowing the result:'+FG(['live crown, agreed: 82 and 80 of 90','dead pine, agreed: 40 of 47'])+'The ~9700 Tract 3 pines added later and the pines followed from December 2019 were not part of that check.</p><button class="btn" id="b-sv">Show This on the Map</button>')
   +summaryTopic('summary-sorting','How the Dead Pines Were Sorted',ps(D.txt.sorted))
   +summaryTopic('summary-trust','How Reliable Are the Counts?',ps(D.txt.trust))
@@ -2124,7 +2151,7 @@ function sumPane(){let h='';const rd=RD[yr];
   +(yr==='jan'?D.txt.jan:'Of the ones that read as green, '+fmt(febGreen(0))+' are likely dead pines now and '+fmt(febGreen(5))+' are possible ones.  Likely ones that are dead pines died or browned between then and December 2026.  A green reading does not show that a possible one is a dead pine.  A bare tree may be a hardwood, or a pine that was already dead.  Color on the blurred map can show that a tree was probably green, not what kind of tree it is.'+(photo==='feb'?'  '+YEARS.feb.why:''))+'</p><p class="mut">'+(yr==='feb'?'One AI reader':'Software')+' made these readings, and they can be wrong for a single tree.</p>'+dotText()}
  else if(AREAS[yr]){const A=AREAS[yr];h+='<p class="mut">Tracts 1 to 6, '+YEARS[yr].name+'</p>'+dateContext()+'<h2>Acres by Tract</h2>'+areaTable(A)+(OLD[yr].areas?'<p style="margin-top:10px">The areas were read on '+OLD[yr].areas+'.</p>':'')+'<div style="margin-top:12px">'+hwNote(yr)+'</div><p>'+A.l+'</p>'+dotText()+'<h2>How Far to Trust It</h2><p>'+A.m+'</p><p>'+rich(A.k)+'</p>'+(OLD[yr].sat?'':'<p>Readings by eye were made by AI looking at the photo, not by a person.</p>')+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.'+cc0(YEARS[yr].old)+'</p>':'')}
  else if(HDT[yr])h=dateContext()+canSum();
- else if(onlyT(yr)){const A=onlyT(yr),p=A.pine[0];h+='<p class="mut">Tract '+p[0]+' only, '+YEARS[yr].name+'</p>'+dateContext()+'<div class="kpis one">'+kpi('~'+fmt(A.est[0]),rng(A.est)+'<br>live pines in Tract '+p[0],'var(--acc)')+kpi('~'+A.acre,'live pines per acre of pine stand','var(--acc)')+'</div>'+FG(['live pine dots on the map: '+fmt(p[1]),'pine stand: '+p[2].toFixed(1)+' acres'])+'<p>'+GAPS+'  Nothing was counted outside the planted outline.  The other tracts are not on this date.</p>'+svTable2()+'<p class="mut" style="margin-top:10px">'+SVMOST+'</p><p class="mut">'+SVNONE+'</p><button class="btn" id="b-sv2">Follow These Pines on the Map</button><h2>How Far to Trust It</h2><table class="dt"><thead><tr><th>tract</th><th>clear trees found</th><th>dots on a real tree</th></tr></thead><tbody><tr><td>'+p[0]+'</td><td>'+p[3]+'</td><td>'+p[4]+'</td></tr></tbody></table><p style="margin-top:10px">'+A.note+'</p><p>'+LOWER+'</p>'+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.</p>':'')}
+ else if(onlyT(yr)){const A=onlyT(yr),p=A.pine[0];h+='<p class="mut">Tract '+p[0]+' only, '+YEARS[yr].name+'</p>'+dateContext()+'<div class="kpis one">'+kpi('~'+fmt(A.est[0]),rng(A.est)+'<br>live pines in Tract '+p[0],'var(--acc)')+kpi('~'+A.acre,'live pines per pine acre','var(--acc)')+'</div>'+FG(['live pine dots on the map: '+fmt(p[1]),'pine acres: '+p[2].toFixed(1)])+'<p>'+GAPS+'  Nothing was counted outside the planted outline.  The other tracts are not on this date.</p>'+svTable2()+'<p class="mut" style="margin-top:10px">'+SVMOST+'</p><p class="mut">'+SVNONE+'</p><button class="btn" id="b-sv2">Follow These Pines on the Map</button><h2>How Far to Trust It</h2><table class="dt"><thead><tr><th>tract</th><th>clear trees found</th><th>dots on a real tree</th></tr></thead><tbody><tr><td>'+p[0]+'</td><td>'+p[3]+'</td><td>'+p[4]+'</td></tr></tbody></table><p style="margin-top:10px">'+A.note+'</p><p>'+LOWER+'</p>'+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.</p>':'')}
  else if(onlyTot(yr)){const A=onlyTot(yr);h+='<p class="mut">Tracts 2, 3 and 4, '+YEARS[yr].name+'</p>'+dateContext()+'<h2>Live Pines in All</h2>'+FG(A.tot.map(p=>'Tract '+p[0]+': '+est(p.slice(1))))+'<p>'+A.without+'</p>'+carText()+'<h2>How Far to Trust It</h2><p>'+A.note+'</p>'+(photo===yr?'<h2>The Photo</h2><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.</p>':'')}
  else h+='<p class="mut">'+SHORT(yr)+'</p><p>There is no tree data for this date, so the map shows only the photo and the tract lines.</p><p class="mut">'+YEARS[yr].why+'</p><p class="mut">Photo: '+YEARS[yr].old.cr+'.'+cc0(YEARS[yr].old)+'</p>';
  $('p-sum').innerHTML=h+photoDetail()+(yr==='dec'?'':'<button class="btn" id="b-2026">Show the December 2026 Dots</button>');
@@ -2156,7 +2183,7 @@ const FN=(k,v)=>'<span>'+k+': <b>'+v+'</b></span>';
 // Fold the key on narrow maps, including desktop views beside the reading pane.
 let keyMin=true;
 const compactKey=()=>phone()||map.clientWidth<540;
-function dismissKey(){if(!keyMin){keyMin=true;legend()}}
+function dismissKey(){if(!keyMin){keyMin=true;legend();clearControls()}}
 document.addEventListener('pointerdown',e=>{if(!$('ml').contains(e.target))dismissKey()});
 // Escape closes only a window opened as a modal one.  Older browsers show Share without that, and some do not know the word.
 const modalOpen=()=>[...document.querySelectorAll('dialog[open]')].some(d=>{try{return d.matches(':modal')}catch{return false}});
@@ -2178,7 +2205,7 @@ function legend(){const rd=RD[yr],m=$('ml');let h;if(!OV.some(live))h='<b>'+SHOR
  button.textContent=keyMin?'Key':'Close Key';
  $('keyContent').innerHTML=h+topoKey()+watKey();
  ovSync();m.classList.toggle('min',keyMin&&compact);m.classList.toggle('sh',!!shade&&isDec())}
-$('mk').onclick=()=>{keyMin=!keyMin;$('ml').scrollTop=0;legend()};
+$('mk').onclick=()=>{$('ml').scrollTop=0;if(!keyMin)return dismissKey();keyMin=false;legend()};
 function layPane(){let h='';
  if(HDT[yr])h='<h2>Canopy Height by Tract</h2>'+canTable();else if(isDec())h='<h2>Pine Survival by Tract</h2>'+svTable()+svWords(1)+svTable2()+'<h2>Hardwood Acres by Tract</h2>'+hwTable()+'<div style="margin-top:10px">'+ps(D.txt.hw,1)+'</div>';
  else if(onlyT(yr))h='<h2>Single Trees</h2><p class="mut">Pines are '+INSIDE.toLowerCase()+MORE(yr)+'  '+GAPS+'  '+LOWER+'</p>';
@@ -2232,7 +2259,7 @@ const clusterTable=$('clusterTable');
 // Watch the equal-width filters above it so that change cannot retrigger the observer.
 fitTables($('p-spots'),'Clusters',$('p-spots').querySelector('.clusterTools'));
 const clusterLayout=new ResizeObserver(()=>{
- clusterTable.style.setProperty('--nav-height',$('panelNav').offsetHeight+'px');
+ clusterTable.style.setProperty('--nav-height',navStays()+'px');
  clusterTable.style.setProperty('--head-height',clusterTable.tHead.offsetHeight+'px');
 });
 clusterLayout.observe($('panelNav'));
@@ -2312,8 +2339,8 @@ const most=p=>{const A=AREAS[yr],r=A.a[p===al?6:F.tracts.indexOf(p)],j=r.indexOf
 function tractPane(){const T=F.tracts,row=(cells,i)=>'<tr'+(i==null?' style="font-weight:600"':' class="s'+(i===selTract?' sel':'')+'" tabindex="0" data-i="'+i+'"')+'>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
  const col=yr==='dec'?['live pines','likely dead pines','possible dead pines']:RD[yr]?RD[yr].cat.map(w=>RD[yr].w[w].short||RD[yr].w[w].name):AREAS[yr]?['mostly']:HDT[yr]?['canopy height']:onlyT(yr)||onlyTot(yr)?['live pines']:['tree data'];
  const val=(p,i)=>HDT[yr]?['most acres in: '+(i<0?(()=>{const j=[1,2,3,4,5,6,7,8].reduce((b,n)=>hAcre(n,[yr])>hAcre(b,[yr])?n:b,1);return hLab(j)+' ('+hAcre(j,[yr]).toFixed(1)+' acres)'})():HDT[yr].t[i+1]?hTop(HDT[yr].t[i+1]):(HDT[yr].u||[]).includes(String(i+1))?'in the picture, no acres by range':'none tested')]:yr==='dec'?['~'+fmt(p.est[0])+'<br>'+rng(p.est)+'<br><span class="rg">'+fmt(p.live)+' dots</span>',fmt(p.likely),fmt(p.dead-p.likely)]:RD[yr]?RD[yr].cat.map(w=>fmt(rc(yr,F.tracts.indexOf(p))[w])):AREAS[yr]?[most(p)]:onlyT(yr)?[F.tracts.indexOf(p)+1===onlyT(yr).pine[0][0]?est(onlyT(yr).est)+'<br><span class="rg">'+fmt(dotSum(yr))+' dots</span>':p===al?'Tract 3 only':'not on this date']:onlyTot(yr)?[totOf(yr,i+1)?est(totOf(yr,i+1).slice(1)):i<0?'Tracts 2 to 4 only':'not counted']:['no data'];
- $('p-tracts').innerHTML='<div id="td" tabindex="-1" role="region" aria-label="Selected Tract"></div><h1>Tract by Tract</h1><p class="mut">'+(RD[yr]?'These are the likely and possible dead pines of December 2026 that were read on the '+RD[yr].when+' photo.'+(RD[yr].no?'  Those under “no photo” had no usable photo and were not read.':''):AREAS[yr]?'This is the kind of ground that covers the most acres in each tract in '+YEARS[yr].name+'.  Pick a tract to go there.':HDT[yr]?'This is the canopy height range with the most acres in each tract in '+HDT[yr].w+'.  Pick a tract to go there.':onlyT(yr)?YEARS[yr].name+' covers Tract 3 only.  Nothing was counted outside the planted outline.  '+GAPS+'  Pick a tract to go there.':onlyTot(yr)?'Live pines are likely totals for '+YEARS[yr].name+', with their range.  '+onlyTot(yr).without+'  Pick a tract to go there.':yr!=='dec'?'There is no tree data for '+YEARS[yr].name+'.':'Live pines are estimated trees, with the dots on the map below them.  Dead pines are dots, not an estimate.  Pick a tract to go there.')+'</p><table><thead><tr><th>tract</th><th>acres</th>'+col.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'
-  +T.map((p,i)=>row([i+1,p.ac.toFixed(1),...val(p,i)],i)).join('')+row(['all',al.ac.toFixed(1),...val(al,-1)])+'</tbody></table>'+(yr==='dec'?'<p class="mut" style="margin-top:10px">'+FEWER+'</p><h2>Live Pines per Acre of Pine Stand</h2><table><thead><tr><th>tract</th><th>acres of pine stand</th><th>live pines per acre</th></tr></thead><tbody>'+T.concat(al).map((p,i)=>'<tr'+(i>5?' style="font-weight:600"':'')+'><td>'+(i>5?'all':i+1)+'</td><td>'+p.pine_ac.toFixed(1)+'</td><td>'+(p.est_acre?est(p.est_acre):'too few pines')+'</td></tr>').join('')+'</tbody></table>':'')+dlBox();
+ $('p-tracts').innerHTML='<div id="td" tabindex="-1" role="region" aria-label="Selected Tract"></div><h1>Tract by Tract</h1><p class="mut">'+(RD[yr]?'These are the likely and possible dead pines of December 2026 that were read on the '+RD[yr].when+' photo.'+(RD[yr].no?'  Those under “no photo” had no usable photo and were not read.':''):AREAS[yr]?'This is the kind of ground that covers the most acres in each tract in '+YEARS[yr].name+'.  Pick a tract to go there.':HDT[yr]?'This is the canopy height range with the most acres in each tract in '+HDT[yr].w+'.  Pick a tract to go there.':onlyT(yr)?YEARS[yr].name+' covers Tract 3 only.  Nothing was counted outside the planted outline.  '+GAPS+'  Pick a tract to go there.':onlyTot(yr)?'Live pines are likely totals for '+YEARS[yr].name+', with their range.  '+onlyTot(yr).without+'  Pick a tract to go there.':yr!=='dec'?'There is no tree data for '+YEARS[yr].name+'.':'Live pines are estimated trees, with the dots on the map below them.  Dead pines are dots, not an estimate.  Pick a tract to go there.')+'</p><table class="byTract"><thead><tr><th>tract</th><th>whole tract acres</th>'+col.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'
+  +T.map((p,i)=>row([i+1,p.ac.toFixed(1),...val(p,i)],i)).join('')+row(['all',al.ac.toFixed(1),...val(al,-1)])+'</tbody></table>'+(yr==='dec'?'<p class="mut" style="margin-top:10px">'+FEWER+'</p><h2>Live Pines per Pine Acre</h2><p class="mut">'+PINEAC+'</p><table><thead><tr><th>tract</th><th>pine acres</th><th>live pines per pine acre</th></tr></thead><tbody>'+T.concat(al).map((p,i)=>'<tr'+(i>5?' style="font-weight:600"':'')+'><td>'+(i>5?'all':i+1)+'</td><td>'+p.pine_ac.toFixed(1)+'</td><td>'+(p.est_acre?est(p.est_acre):'too few pines')+'</td></tr>').join('')+'</tbody></table>':'')+dlBox();
  fitTables($('p-tracts'),'Tracts');
  $('p-tracts').querySelectorAll('tr.s').forEach(e=>{const f=()=>goTract(+e.dataset.i);e.onclick=f;e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}}});tractCard()}
 // ---- where a chosen tract's figures come from, for the newest photo:  one closed line, like the downloads.  It says only what the card above it and Summary do not say for this tract, then points to Summary.
@@ -2364,14 +2391,14 @@ function showTractDate(id,i){
  selTract=i;selSpot=-1;closeCard();setPhoto(id);
  fit(bb(land),30,land);focusMap()
 }
-function tractCard(){if(selTract<0){$('td').innerHTML='';return}const p=F.tracts[selTract];let h='<div class="kpi"><div class="tractTitle"><h2>'+p.n+'</h2><button class="btn" id="tractList">All Tracts ↓</button></div><div class="mut">'+YEARS[yr].name+'</div><p style="margin:6px 0 0">';const size='size: '+p.ac.toFixed(1)+' acres';
- if(yr==='dec')h+=FG([size,'estimated live pines: '+est(p.est),p.est_dead&&'estimated standing dead pines: '+est(p.est_dead),p.est_acre&&'pine stands: '+p.pine_ac.toFixed(1)+' acres',p.est_acre&&'live pines per acre of pine stand: '+est(p.est_acre)])
-  +(p.est_acre?'<span class="mut">Stand density counts only pines inside stands.\u00a0 '+fmt(p.live_stand)+' of the '+fmt(p.live)+' live dots are inside, so it uses that share of the live pine estimate.</span>':'')
+function tractCard(){if(selTract<0){$('td').innerHTML='';return}const p=F.tracts[selTract];let h='<div class="kpi"><div class="tractTitle"><h2>'+p.n+'</h2><button class="btn" id="tractList">All Tracts ↓</button></div><div class="mut">'+YEARS[yr].name+'</div><p style="margin:6px 0 0">';const size='whole tract: '+p.ac.toFixed(1)+' acres';
+ if(yr==='dec')h+=FG([size,'estimated live pines: '+est(p.est),p.est_dead&&'estimated standing dead pines: '+est(p.est_dead),p.est_acre&&'pine acres: '+p.pine_ac.toFixed(1),p.est_acre&&'live pines per pine acre: '+est(p.est_acre)])
+  +(p.est_acre?'<span class="mut">'+(D.txt.pine_acres[selTract+1]?D.txt.pine_acres[selTract+1]+'\u00a0 ':'')+'The per-acre figure counts only the pines on pine acres.\u00a0 '+fmt(p.live_stand)+' of the '+fmt(p.live)+' live dots are on them, so it uses that share of the live pine estimate.</span>':'')
   +'<strong class="tractMarks">Mapped Dots</strong>'
   +FG(['live pines: '+fmt(p.live),'likely dead pines: '+fmt(p.likely),'possible dead pines: '+fmt(p.dead-p.likely),p.spots&&'clusters: '+p.spots])
   +(p.est_dead?'<span class="mut">The standing dead estimate accounts for missed trees and mistaken dots.'+(selTract===2?'\u00a0 '+DEAD3:'')+'</span>':D.txt.tract[selTract+1]?'':'<span class="mut">Too few dots were checked here to estimate standing dead pines.</span>')
   +(p.w?'<strong class="tractMarks">January 2022 Photo</strong>'+fmt(rcN('jan',selTract))+' likely and possible dead pine marks could be checked on that photo:'+FG(['green: '+fmt(p.w[1]),'not green: '+fmt(p.w[0]),'unclear: '+fmt(p.w[2])]):'')+(D.txt.tract[selTract+1]?rich(D.txt.tract[selTract+1]):'');
- else h+=RD[yr]?'Likely and possible dead pines here, as read on the '+RD[yr].when+' photo:'+FG(['read: '+fmt(rcN(yr,selTract))].concat(RD[yr].cat.filter(w=>w!==RD[yr].no).map(w=>RD[yr].w[w].name+': '+fmt(rc(yr,selTract)[w]))))+(RD[yr].no?'Not read:'+FG(RD[yr].cat.filter(w=>w===RD[yr].no).map(w=>RD[yr].w[w].name+': '+fmt(rc(yr,selTract)[w]))):''):HDT[yr]?(HDT[yr].t[selTract+1]?FG(['canopy height: '+HDT[yr].w,'median where trees stand over 15 ft: '+canMid(HDT[yr],String(selTract+1)),'tallest 5% reach: '+hFt(HDT[yr].t[selTract+1][3]),'measured: '+Math.round(HDT[yr].t[selTract+1][1]*100)+'%','most acres in: '+hTop(HDT[yr].t[selTract+1])])+(HDT[yr].t[selTract+1][6]?'<br>'+HDT[yr].t[selTract+1][6]:''):(HDT[yr].n||'No tested height for this tract on this date.')):AREAS[yr]?FG([size].concat(DOTS[yr]?DOTS[yr].pine.filter(q=>q[0]===selTract+1).map(q=>'pine dots: '+fmt(q[1])).concat(totOf(yr,selTract+1)?['live pines: '+est(totOf(yr,selTract+1).slice(1))]:[],CAR[yr]?CAR[yr].n.filter(q=>q[0]===selTract+1).map(q=>carName()+': '+fmt(q[1])):[],'hardwood '+(DOTS[yr].seen?'dots':'rings')+': '+DOTS[yr].hardwood[selTract]):[],AREAS[yr].c.map((c,j)=>[aName(yr,c),AREAS[yr].a[selTract][j]]).filter(v=>v[1]>=.05).sort((a,b)=>b[1]-a[1]).map(v=>v[0]+': '+v[1].toFixed(1)+' acres'))):onlyT(yr)?(A=>selTract+1===A.pine[0][0]?FG([size,'live pines: '+est(A.est),'live pine dots on the map: '+fmt(dotSum(yr)),'pine stand: '+A.pine[0][2].toFixed(1)+' acres','live pines per acre of pine stand: ~'+A.acre]):FG([size])+' This tract is not on this date.')(onlyT(yr)):onlyTot(yr)?FG([size].concat(totOf(yr,selTract+1)?['live pines: '+est(totOf(yr,selTract+1).slice(1))]:[],CAR[yr]?CAR[yr].n.filter(q=>q[0]===selTract+1).map(q=>carName()+': '+fmt(q[1])):[]))+(totOf(yr,selTract+1)?'':' It was not counted on this date.'):'There is no tree data for this date.';
+ else h+=RD[yr]?'Likely and possible dead pines here, as read on the '+RD[yr].when+' photo:'+FG(['read: '+fmt(rcN(yr,selTract))].concat(RD[yr].cat.filter(w=>w!==RD[yr].no).map(w=>RD[yr].w[w].name+': '+fmt(rc(yr,selTract)[w]))))+(RD[yr].no?'Not read:'+FG(RD[yr].cat.filter(w=>w===RD[yr].no).map(w=>RD[yr].w[w].name+': '+fmt(rc(yr,selTract)[w]))):''):HDT[yr]?(HDT[yr].t[selTract+1]?FG(['canopy height: '+HDT[yr].w,'median where trees stand over 15 ft: '+canMid(HDT[yr],String(selTract+1)),'tallest 5% reach: '+hFt(HDT[yr].t[selTract+1][3]),'measured: '+Math.round(HDT[yr].t[selTract+1][1]*100)+'%','most acres in: '+hTop(HDT[yr].t[selTract+1])])+(HDT[yr].t[selTract+1][6]?'<br>'+HDT[yr].t[selTract+1][6]:''):(HDT[yr].n||'No tested height for this tract on this date.')):AREAS[yr]?FG([size].concat(DOTS[yr]?DOTS[yr].pine.filter(q=>q[0]===selTract+1).map(q=>'pine dots: '+fmt(q[1])).concat(totOf(yr,selTract+1)?['live pines: '+est(totOf(yr,selTract+1).slice(1))]:[],CAR[yr]?CAR[yr].n.filter(q=>q[0]===selTract+1).map(q=>carName()+': '+fmt(q[1])):[],'hardwood '+(DOTS[yr].seen?'dots':'rings')+': '+DOTS[yr].hardwood[selTract]):[],AREAS[yr].c.map((c,j)=>[aName(yr,c),AREAS[yr].a[selTract][j]]).filter(v=>v[1]>=.05).sort((a,b)=>b[1]-a[1]).map(v=>v[0]+': '+v[1].toFixed(1)+' acres'))):onlyT(yr)?(A=>selTract+1===A.pine[0][0]?FG([size,'live pines: '+est(A.est),'live pine dots on the map: '+fmt(dotSum(yr)),'pine acres: '+A.pine[0][2].toFixed(1),'live pines per pine acre: ~'+A.acre]):FG([size])+' This tract is not on this date.')(onlyT(yr)):onlyTot(yr)?FG([size].concat(totOf(yr,selTract+1)?['live pines: '+est(totOf(yr,selTract+1).slice(1))]:[],CAR[yr]?CAR[yr].n.filter(q=>q[0]===selTract+1).map(q=>carName()+': '+fmt(q[1])):[]))+(totOf(yr,selTract+1)?'':' It was not counted on this date.'):'There is no tree data for this date.';
  $('td').innerHTML=h+'</p></div>'+(yr==='dec'?tractSummary(selTract):'')+tractDates(selTract);
  const link=$('ts-summary');if(link)link.onclick=toSummary;
  // only the button opens a date, so a drag that copies a figure does not

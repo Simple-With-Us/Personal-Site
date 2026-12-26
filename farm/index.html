@@ -159,6 +159,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:
 td,th{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
 th .dot{display:inline-block;margin-bottom:3px}th{font-weight:600;font-size:12.5px;color:var(--mut);vertical-align:bottom}
 td:first-child,th:first-child{text-align:left}
+@media(min-width:781px) and (min-height:501px){.byTract :is(td,th){padding-inline:2px}.byTract th{font-size:11.5px}}
 .ar td:first-child{text-align:left}.an{display:flex;gap:6px;align-items:center;line-height:1.2}.ar .dot{width:15px;height:15px}.pane .ar td,.pane .ar th{padding-left:2px;padding-right:2px;font-size:13px}
 .fg{display:flex;flex-wrap:wrap;gap:2px 22px;margin:4px 0 7px}.fg>span{white-space:nowrap}.fg b,.lg b{font-weight:600}#card .fg{gap:2px 18px}#card .fg>span{min-width:0;white-space:normal;overflow-wrap:anywhere}#msg .fg{margin:0 0 6px;justify-content:center}
 tr.s{cursor:pointer}
@@ -292,7 +293,7 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #side{width:auto!important;position:relative;z-index:1;display:block;min-height:100vh;min-height:100lvh;border-radius:16px 16px 0 0;box-shadow:0 -3px 14px #0004;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
  #panelNav:before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#c3cabf;margin:0 auto;position:relative;top:7px}
  #wide{display:none}
- #panelNav{display:block;position:sticky;top:0;background:#fff;border-radius:16px 16px 0 0;z-index:3}
+ #panelNav{display:block;position:sticky;top:var(--nav-top,0px);background:#fff;border-radius:16px 16px 0 0;z-index:3}
  #top{padding:10px var(--in) 0;min-height:54px}#top h1{font-size:clamp(18px,5.7vw,23px)}
  body.read #panelNav{padding-top:env(safe-area-inset-top)}
  .pane :is(button,input,select,a,summary,tr){scroll-margin-top:calc(var(--panel-nav-height,120px) + 10px)}
@@ -377,6 +378,9 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
  #tomap{flex:none;padding:0;justify-content:center;gap:0;font-size:0;width:44px}
 }
 @media(max-width:359px){#ph{padding:4px 8px}#ph label{font-size:12.5px;grid-template-columns:46px minmax(0,1fr)}#tabs button{font-size:14.5px}.pane table,.pane .ar td,.pane .ar th,.pane th{font-size:12px}.pane td,.pane th{padding-left:1px;padding-right:1px}.an{gap:3px}#card{max-height:calc(100% - 28px);overflow:auto}}
+/* A wide font leaves the five tab names no room between them, so that row takes narrower sides and slightly smaller names (fitTabs in farm.js). */
+@media(max-width:449px){#tabs.tight{padding:0 12px}#tabs.tight button{font-size:14.5px;min-height:47px}}
+@media(max-width:359px){#tabs.tight button{font-size:13px;min-height:45px}}
 #clusterNotes{margin-bottom:10px}
 @media(max-width:359px){
  #p-spots h1{font-size:clamp(16px,5.25vw,18px)}
@@ -408,6 +412,13 @@ body.full #full{background:#1b1f1a;border:1px solid #fff9}
 #clusterTable td:first-child{padding-left:8px;color:var(--acc);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 #clusterTable td:nth-child(2){font-weight:600}
 #clusterTable .fl td:first-child{box-shadow:inset 4px 0 #b88a00}
+/* On a phone about 360 px wide a wide font needs the room beside the columns. */
+@media(min-width:360px) and (max-width:389px){.pane :is(td,th){padding-inline:2px}#clusterTable td:first-child{padding-left:4px}}
+@media(min-width:240px) and (max-width:389px),(min-width:781px) and (min-height:501px){.byTract:not(:has(th:nth-child(7))) :is(td,th):nth-child(3){padding-left:7px}}
+/* February 2026 has seven columns.  The two with headings of several words take the least room, so the others share what is left. */
+@media(min-width:240px){.byTract:has(th:nth-child(7)) th:is(:nth-child(2),:nth-child(7)){width:1px}}
+@media(min-width:360px) and (max-width:449px){.byTract:has(th:nth-child(7)){font-size:15px}.byTract:has(th:nth-child(7)) th{font-size:12px}}
+@media(min-width:240px) and (max-width:359px){.byTract th{font-size:11.5px}.byTract:has(th:nth-child(7)) th{font-size:11px}.byTract :is(td,th):is(:nth-child(2),:last-child),.byTract:not(:has(th:nth-child(7))) :is(td,th):nth-child(4){padding-left:3px}}
 tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 @media(min-width:520px){body.wide .clusterTools{gap:12px}}
 @media(min-width:520px) and (max-width:759px){.clusterTools{grid-template-columns:1fr 1fr 1.65fr}.clusterSort{grid-column:auto}}
@@ -437,9 +448,10 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 }
 /* On a short map, keep the lower buttons with the scale and leave the right side for the farm. */
 @media(max-height:500px) and (max-width:639px){
- #sc{gap:7px;padding-inline:7px}
+ #sc{gap:1px 7px;padding-inline:7px;max-width:124px;flex-wrap:wrap}
  #ml.min{left:calc(var(--il) + 128px);right:auto}
- #full{left:calc(var(--il) + 191px);right:auto}
+ /* Full Screen moves over when larger or wider words make Key wider */
+ #full{left:calc(var(--il) + 128px + max(63px,var(--key,0px) + 4px));right:auto}
 }
 /* The key can collapse on a phone or beside a wide reading pane. */
 @media screen{
@@ -552,8 +564,9 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #ph .dateValue{white-space:normal}#ph label.dateChoice{height:auto;min-height:48px}
  #ph :is(.dateCaption,.dateValue){overflow-wrap:anywhere}#ph .dateFace{padding-block:2px}
  #ph .po,#ph .po.hot{height:auto;min-height:48px;line-height:1.15}
- /* there the arrow stands beside the second line, because the first has no room for it */
- @container(max-width:117px){#ph .dateFace::after{top:auto;bottom:5px}#ph .dateCaption{padding:0}}
+ /* there, and with much larger text, the arrow stands beside the second line, because the first has no room for it */
+ @container (max-width:117px) or ((min-width:200px) and (max-width:12em)){#ph .dateFace::after{top:auto;bottom:5px}#ph .dateCaption{padding:0}}
+ @container (min-width:200px) and (max-width:12em){#ph label.dateChoice{padding-inline:4px}}
 }
 @media(max-height:500px) and (max-width:266px){
  /* the key and Full Screen stay inside the right edge, and a small scale with North under it fits beside them */
@@ -566,6 +579,13 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  /* a taller map gives a card room for its buttons and some lines of text */
  body:not(.full) #map{height:calc(100svh - 24px)}
  .pane :is(td,th){overflow-wrap:anywhere;white-space:normal}
+ /* five columns have no room here, so a tract takes two lines, and the headings the same two.  Words and numbers stay whole, and a range may turn after its dash. */
+ #p-tracts :is(td,th){overflow-wrap:break-word}#p-tracts .byTract .rg{white-space:normal}
+ #td .fg>span{flex-wrap:wrap;gap:0 8px;overflow-wrap:break-word}#td .fg b{margin-left:auto}
+ .byTract,.byTract :is(thead,tbody){display:block}
+ .byTract tr{display:grid;grid-template-columns:36px 48px minmax(0,1fr);align-items:end;padding:5px 0;border-bottom:1px solid var(--line)}.byTract:has(th:nth-child(7)) tr{grid-template-columns:36px 54px minmax(0,1fr)}
+ .byTract tbody tr{align-items:start;align-content:center;min-height:44px}
+ #p-tracts .byTract tr :is(td,th){grid-column:2;height:auto;border:0;padding-block:3px}#p-tracts .byTract tr :is(td,th):nth-child(odd){grid-column:3}#p-tracts .byTract tr :is(td,th):first-child{grid-column:1}
  #card .go{gap:6px}#card .go .btn{font-size:14px;padding:3px 2px}
  #tp,body.full #tp{width:100vw;border-radius:0}#tp .ovs{padding-inline:10px}#tp .or label{gap:5px}
 }
@@ -585,13 +605,16 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #card .cardTop .go{flex:1;min-width:0;flex-wrap:nowrap;gap:6px;margin:0;padding:0}
  @container(max-width:175px){#ph .dateFace::after{top:auto;bottom:5px}#ph .dateCaption{padding:0}}
  @container(min-width:140px){
-  #ph{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.86fr)}
+  /* the button keeps its words whole and the dates share the rest */
+  #ph{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(min-content,.86fr)}
   #ph label.dateChoice{padding:0 7px}
   #ph .dateCaption{font-size:10.5px}
   #ph .dateValue{font-size:13px}
   #ph .po,#ph .po.hot{grid-column:auto;display:flex;flex-direction:column;justify-content:center;gap:2px;height:auto;min-height:48px;line-height:1.05;padding:2px 3px;border-top:0;border-left:1px solid var(--line);border-radius:0 10px 10px 0;text-align:center;font-size:11px;white-space:normal}
   #ph .po svg{width:17px;height:17px;flex:none}
  }
+ /* on the smaller phones the words take the room at their sides, so a wide font does not break them */
+ @container(min-width:140px) and (max-width:175px){#ph label.dateChoice{padding:0 4px}#ph .po,#ph .po.hot{padding-inline:2px}}
 }
 /* A short visible hint leaves the full loading message available to assistive technology.
    It follows the map's own busy mark, because other messages reuse the message box. */
@@ -713,6 +736,7 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #map.measuring .rulerReadout{flex-wrap:wrap}
  /* the strip has the foot of the map, so the foot controls and a card sit above it; a card stops above the four tools, and the foot controls ride above the sheet's edge as it rises */
  body:not(.sheet) #map>:is(#full,#ml,#sc){bottom:calc(var(--ib) + max(var(--strip,0px),var(--lift,0px)))}
+ #map>#ml{max-height:calc(100% - var(--it) - var(--ib) - var(--strip,0px))}
  #map>#card{bottom:calc(var(--ib) + var(--strip,0px));max-height:max(110px,min(calc(100% - var(--tl,142px) - 100px - var(--strip,0px)),calc(100% - var(--it) - 228px - var(--ib) - var(--strip,0px))))}
  /* a control that the sheet's edge would cut, or that would meet another, hides until it is whole again (farm.js) */
  #map .cut{visibility:hidden}

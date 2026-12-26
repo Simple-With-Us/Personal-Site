@@ -155,7 +155,7 @@ test("the page says what its figures rest on, and claims no more", async ({ page
   for (const said of [
     "two AI readers looking at the photos agreed with 82% (74–89) of likely dead dots",
     "These estimates add dead pines the map missed and leave out dots that weren’t dead pines:",
-    "This assumes the dots count the same share of trees inside pine stands as outside them.",
+    "This assumes the dots count the same share of trees on pine acres as on the rest of the land.",
     "so some of these pines may have died.",
     "minus pines that seem to have died since",
     "In the model, the Tract 2 dam, built between 1984 and 1995, moved one draw.",

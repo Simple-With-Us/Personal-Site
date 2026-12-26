@@ -66,10 +66,10 @@ venv/bin/python inventory_pointclouds.py "PATH/TO/FLIGHTS" --out inventory
 
 - An outline is the convex hull of the cluster's likely dead pines grown by 4 m, with the corners rounded, at two decimals and closed.  The counts of a row are made inside that whole outline, so the page draws the line the count was made in.
 - A build stops if any vertex differs or the outline contains the wrong number of possible dead pines.  Each cluster must contain the stated number of likely dead pines, all in the named tract.  Acreage must match the unrounded outline’s area rounded to the nearest hundredth of an acre.  Only likely dead dots within the six tracts may carry a cluster number, and every such number must refer to a row.
-- `python3 farm/pack.py --selftest` checks this on made-up dots and reads no data.  It must print `pack.py selftest: 24 checks, 0 failed`.  One test polygon covers 0.83 acres before its vertices are rounded and 0.82 acres afterward.  Only 0.83 is valid.
+- `python3 farm/pack.py --selftest` checks this, and the packer's other checks, on made-up data and reads none of the real files.  It must print `pack.py selftest: 54 checks, 0 failed`.  One test polygon covers 0.83 acres before its vertices are rounded and 0.82 acres afterward.  Only 0.83 is valid.
 - `python3 farm/tools/cluster_outlines.py check` runs the same checks on the real files and writes nothing.
 - `python3 farm/tools/cluster_outlines.py rewrite` changes the outline only.  For a tract or acreage error, check the source dots first.  If they belong to different tracts, resolve the assignments before proceeding.  Correct the row by hand using a quoted tract number and the acreage from `pack.cluster_geometry`, then rerun `check`.
-- `python3 farm/tools/cluster_outlines.py --selftest` runs both selftests.  It must print `pack.py selftest: 24 checks, 0 failed` and `selftest: 9 checks, 0 failed`.  The browser test build runs this check locally and in CI.
+- `python3 farm/tools/cluster_outlines.py --selftest` runs both selftests.  It must print `pack.py selftest: 54 checks, 0 failed` and `selftest: 9 checks, 0 failed`.  The browser test build runs this check locally and in CI.
 
 ## Exports
 
@@ -83,8 +83,8 @@ python3 farm/tools/exports.py --check OUT_FOLDER    # why the files there are no
 
 - Six files: four tables, `README.txt` and `index.json`.  The marks on the map and the readers' estimates are kept apart.
 - `README.txt` is the note a visitor gets, written for a landowner: what each table is, what its numbers are, and what was not checked.  It names no script and no digest.  How the files are made is written here.
-- `live_pines_per_pine_stand_acre`, with its low and high, does not divide the whole estimate by the pine stand acres.  Its numerator is the estimate scaled by the in-stand share, `share_of_live_pine_dots_in_pine_stands`, the share of the tract's live pine dots that lie inside the pine stands.  That is divided by `acres_of_pine_stand` and rounded to the nearest five, as the page does.  `live_pines_per_acre_of_whole_tract` is the whole estimate over the whole tract, to one decimal.
-- The standing dead estimate names the tracts it covers.
+- `live_pines_per_pine_acre`, with its low and high, does not divide the whole estimate by the pine acres.  Its numerator is the estimate scaled by `share_of_live_pine_dots_on_pine_acres`, the share of the tract's live pine dots that lie on its pine acres.  That is divided by `pine_acres` and rounded to the nearest five, as the page does.  See [Pine Acres](../data/README.md#pine-acres) for what those acres are.  `live_pines_per_acre_of_whole_tract` is the whole estimate over the whole tract, to one decimal.
+- The standing dead estimate names the tracts it covers.  `standing_dead_pines_note` carries the page's own sentence where a figure may be too low.
 - In `canopy-heights.csv`, `acres_with_tested_heights` is `acres_in_tract` times `share_of_tract_with_tested_heights`, to one decimal, and the write stops unless the eight height ranges add up to it within half an acre.  The medians are named for the cells they come from, the source of each date is given, and a tract with no tested summary has a row with blank figures.
 - The build is the sha256 of the packed object as the page loads it, without the build itself.  The same data gives the same build, and one changed figure gives another, even on the same date with the same row counts.  `index.json` names the build, the date of the map, and for every file its name, a plain title, a line about it, its rows, its size and its sha256.
 - The page lists the files only while `index.json` names the build of its own data, and saves a file only after its bytes match that sha256.

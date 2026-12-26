@@ -14,7 +14,7 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 | `trees/lost-since-2022.csv` | Possible pines seen in January 2022 and not in December 2026 |
 | `feb-blur-green.json` | Ids of possible dead pines with no February 2026 reading that were probably green then, judged by color on the blurred map.  It is not a reading from a sharp photo, and it does not say what kind of tree it is |
 | `ground-changes.json` | Five places where the ground changed since the 2017 laser survey:  tract, the card's words and a closed outline in meters.  Open ground only, from December 2026 photos, not measured on the ground.  `pack.py` checks it |
-| `pine-squares.csv` | 20 m squares that are mostly pine, with live pine dots in each |
+| `pine-squares.csv` | 20 m squares that are mostly pine, with live pine dots in each.  The map shades them by live dots per acre |
 | `hardwood.png` | Hardwood areas in December 2026 |
 | `older/<date>.png` | Areas marked on each of the 22 older dates.  The two that start with `s` are satellite pictures |
 | `dots/<date>.json` | Single trees marked on 16 dates.  `jan` is January 2022, and `p2019` is December 2019, Tract 3 only |
@@ -24,6 +24,19 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 | `tree-heights.json` | Canopy height around each tree dot in December 2026:  one byte per dot, in `id` order, in base64.  Feet divided by 5, and 0 where there is no reading.  It is the 95th percentile of the 1 m cells within the crown (1.5 to 3 m from its center), where at least half of them have a height.  From photos above the 2017 laser ground, not a measured tree.  Its date must be the newest one in `canopy.json` |
 | `wider-photos.json` | How far each public photo reaches past the map's edge, in meters west, east, north and south, and which one a date borrows where it has none.  The pictures are on the server, in `photos/wide/` |
 | `survival-2019.json` | Tract 3 pines followed from December 2019 to three later dates |
+
+## Pine Acres
+
+Live pines per acre are pines over the acres that hold pines, not over the whole tract.  In `figures` of `map.json`, `ac` is the whole tract, `pine_ac` its pine acres, and `live_stand` the live dots on them.  `est_acre` is `est` times the share of the live dots on pine acres, over `pine_ac`, to the nearest five.
+
+| Tracts | Where the pine acres come from |
+|---|---|
+| 1, 2, 3, 4 and 6 | The squares of `pine-squares.csv` inside the tract, with likely hardwood left out |
+| 5 | The ground marked as pine in January 2009, class 1 in `older/p2009.png`.  `pine_from` in `map.json` names that map |
+
+Tract 5 is the exception because it was cut at some time between the photos of July 2012 and August 2014, and pine grew back mixed with hardwoods.  Squares that are mostly pine hold only 15.9 of its acres, and the regrown ground is 44.2.  4613 of its 4952 live dots are on it.
+
+`pack.py` rebuilds Tract 5's two figures from that map and the tree list at every build, and stops if either differs.  It also stops if the farm's row does not follow from its tracts.  It does not rebuild the other five tracts.  The purple squares on the map are not pine acres.  They show the ground that is mostly pine today, so they cover less of Tract 5.
 
 ## Positions
 
@@ -87,7 +100,7 @@ Carried-back rings cover only trees that lived to be seen later, so they are not
 
 `survival.json` has one entry per tract, each with four lists of x, y, x, y and so on, in tenths of a meter, at the December 2026 position.  The lists are, in order: live crown, edge of a live crown, no live crown, dead pine.  Tract 3 is followed from January 2022, Tracts 2 and 4 from January 2018.
 
-A live crown can be a neighbor's, so the first list is the most that can have survived.  It does not show that the same tree lived.
+A live crown can be a neighbor's, so some of the pines in the first list may have died.  It does not show that the same tree lived.
 
 `survival-2019.json` follows the Tract 3 pines seen on December 21, 2019.  `at` holds their places as x, y, x, y and so on, in tenths of a meter, and `move` the step from there to the December 2026 position.  `jan` (January 2022), `p2024` (early 2024) and `dec` (December 2026) hold one digit for each pine: 0 live crown, 1 edge of a live crown, 2 no live crown, 3 dead pine.  Dead pines were looked for only in December 2026.  The December 2019 count is not to be set against later counts as a loss.
 

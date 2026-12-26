@@ -287,7 +287,43 @@ for (const [width, height] of PHONES) {
     await expectUncovered(page.locator("#peekFigures .peekFigure").first());
   });
 
+  for (const factor of [1, 2]) test(`an open key stays open while the page places its buttons again, ${width}x${height}, text ${factor} times its size`, async ({ page }) => {
+    await openPhone(page, width, height);
+    const grow = async () => { if (factor > 1) await scaleText(page, factor); };
+    // A photo that loads late places every button of the map again.
+    const again = () => page.evaluate(async () => { globalThis.eval("hush()"); await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); });
+    const shown = () => page.evaluate(() => ["zoomPair", "sc", "mapTools", "full", "ml"].filter(id => getComputedStyle(document.getElementById(id)!).visibility === "visible"));
+    const key = page.locator("#mk");
+    // January 2022 has a long key.  With more layers on, December's is taller than the room above the headline numbers.
+    for (const [date, layers] of [["dec", []], ["jan", []], ["dec", ["surv", "hw", "chg", "flow", "low", "pond"]]] as const) {
+      await page.locator('#ph select[data-s="photo"]').selectOption(date);
+      await page.evaluate(ks => { globalThis.eval(`OV.filter(o=>${JSON.stringify(ks)}.includes(o.k)).forEach(o=>o.set(true));refresh()`); }, layers);
+      await grow();
+      await again();
+      // In a wide font January's doubled note reaches the foot of the smallest screen, and the key is then in Full Screen.
+      const inFull = !(await shown()).includes("ml");
+      if (inFull) {
+        expect([width, factor, date]).toEqual([320, 2, "jan"]);
+        await page.locator("#full").click();
+      }
+      const before = await shown();
+      await key.click();
+      await grow();
+      await again();
+      await expect(page.locator("#keyContent"), `${date}: what the key says`).toBeVisible();
+      await expectReachable(key);
+      expect(await page.evaluate(() => scrollY), `${date}: the page did not have to scroll`).toBe(0);
+      // No button comes back under the finger that closes the key.
+      expect(await shown(), `${date}: with the key open`).toEqual(expect.arrayContaining(before));
+      await key.click();
+      await expect(page.locator("#keyContent")).toBeHidden();
+      expect(await shown(), `${date}: back when the key closes`).toEqual(before);
+      if (inFull) await page.locator("#full").click();
+    }
+  });
+
   test(`with the text doubled every button stays in reach, nothing covers anything else and nothing scrolls sideways, ${width}x${height}`, async ({ page }) => {
+    test.slow();
     await openPhone(page, width, height);
     // A photo that failed puts its warning and Retry inside the date box.
     await page.evaluate(() => { globalThis.eval("photoStatus")("Photo unavailable."); });

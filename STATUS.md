@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-26: The farm map's December 2026 photo is sharper at the closest zoom in many places, from a new map of the same drone photos.  On phone screens under 320 px wide the whole farm is drawn larger, and at large text the sheet's handle answers a tap and Enter.  No figure changes.  See [sharper December photo](docs/rollouts/2026-12-26-farm-december-detail.md).
+
 - 2026-12-26: On the farm map, zooming in and back out returns to the whole-farm view, so the tract names fit again when Map Layers closes.  At very large text on a phone, every figure in the table of all tracts has its own words beside it.  No figure changes.  See [zoom and tract list](docs/rollouts/2026-12-26-farm-tract-list.md).
 
 - 2026-12-26: On very narrow phone screens the farm map's tract labels keep clear of the buttons, and the title no longer shows cut off under the map.  Map Layers no longer covers part of its own button on upright phones up to 557 px high, and under 320 px wide it holds the ruler's readout.  No figure changes.  See [very narrow phones](docs/rollouts/2026-12-26-farm-narrow-phones.md).

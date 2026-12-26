@@ -805,3 +805,53 @@ test("a wide screen and a short window keep the buttons and the numbers where th
     }
   }
 });
+
+// Text at 200% makes a phone's page about this small.  The sheet's handle is drawn there too, so it has to answer.
+for (const [width, height] of [[220, 395], [251, 436], [300, 480]]) {
+  test(`with large text the handle lifts the sheet and folds it back, ${width}x${height}`, async ({ page }, info) => {
+    test.skip(info.project.name !== "phone-390", "One touch browser is enough; the sizes are set inside the test.");
+    await openPhone(page, width, height);
+    const handle = page.getByRole("button", { name: "Farm Details", exact: true });
+    await expect(handle).toBeVisible();
+    // at least the 24 px over the title answer.  Where only the handle shows it goes on below the screen, so the tap is on the part in sight
+    const box = (await handle.boundingBox())!, inSight = Math.min(height, box.y + box.height) - box.y;
+    expect(inSight).toBeGreaterThanOrEqual(24);
+    const x = width / 2, y = box.y + inSight / 2;
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)!.closest("button")?.id, [x, y])).toBe("sheetHandle");
+    await page.touchscreen.tap(x, y);
+    await expectLifted(page);
+    await expectUncovered(handle, "the handle");
+    // the handle takes no tap from the buttons in the row under it
+    for (const button of await page.locator("#top button").all()) if (await button.isVisible()) await expectUncovered(button);
+    await handle.tap();
+    await expectFolded(page);
+    await handle.focus();
+    await page.keyboard.press("Enter");
+    await expectLifted(page);
+    await noSidewaysScroll(page, width);
+  });
+
+  test(`with large text the whole farm fills the map and its numbers clear every control, ${width}x${height}`, async ({ page }, info) => {
+    test.skip(info.project.name !== "phone-390", "One touch browser is enough; the sizes are set inside the test.");
+    await openPhone(page, width, height);
+    await page.locator("#zf").tap();
+    await expect.poll(() => page.evaluate(() => {
+      const { W, Hh, s, ox, oy, box, badges, inset, points } = globalThis.eval("({W,Hh,s,ox,oy,box:turnedBox(ALLB,ALLP),badges:s<badgeScale,inset:ins(),points:D.tracts.map(t=>[sx(t.x),sy(t.y)])})");
+      const wide = (box[2] - box[0]) * s / (W - inset.l - inset.r), tall = (box[3] - box[1]) * s / (Hh - inset.u - inset.b);
+      const problems: string[] = [];
+      if (Math.max(wide, tall) < 0.8) problems.push("the farm fills only " + Math.max(wide, tall).toFixed(2) + " of the free map");
+      if (box[0] * s + ox < -0.5 || box[2] * s + ox > W + 0.5 || box[3] * s + oy > Hh + 0.5) problems.push("part of the farm is off the map");
+      if (!badges) problems.push("the tracts show names, not numbers");
+      const map = document.getElementById("c")!.getBoundingClientRect();
+      for (const el of document.querySelectorAll<HTMLElement>("#ph,#phn,#sc,#ml,#full,#zc button")) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height || getComputedStyle(el).visibility !== "visible") continue;
+        points.forEach(([px, py]: [number, number], i: number) => {
+          const x = px + map.left, y = py + map.top;
+          if (Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) < 8.75) problems.push(`Tract ${i + 1} lies under ${el.id}`);
+        });
+      }
+      return problems;
+    })).toEqual([]);
+  });
+}

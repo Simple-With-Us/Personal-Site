@@ -614,10 +614,15 @@ test("the title under the map shows a whole line or waits until the page is scro
     await open(page, width, height);
     expect(await titleLine(page), `at first at ${width} × ${height}`).toEqual({ drawn: true, whole: true });
   }
-  // The note of an older date makes the map taller, and the title still just fits under it.
+  // The note of an older date makes the map taller.  In the usual font the title still just fits under it, in a wide one it waits.
   await open(page, 320, 501);
   await page.locator('#ph select[data-s="photo"]').selectOption("feb");
   await expect(page.locator("#phn")).toBeVisible();
   await frames(page);
-  expect((await titleLine(page)).drawn, "February at 320 × 501").toBe(true);
+  const line = await page.evaluate(() => {
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector("#top h1")!);
+    return { bottom: range.getClientRects()[0].bottom, screen: document.documentElement.clientHeight };
+  });
+  expect((await titleLine(page)).drawn, `February at 320 × 501, a line that ends at ${line.bottom} of ${line.screen}`).toBe(line.bottom <= line.screen + 1);
 });

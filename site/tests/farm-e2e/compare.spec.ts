@@ -131,6 +131,7 @@ test("dragging the line away from the handle moves only the divider", async ({pa
 });
 
 test("the line runs through the middle of its handle and can be dragged back from either end", async ({page}) => {
+  test.slow();
   await prepare(page);
   await page.locator("#comparePhotos").click();
   const divider = page.locator("#cmpSlide");

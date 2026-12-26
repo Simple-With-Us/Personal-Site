@@ -1,5 +1,11 @@
 # Status
 
+- 2026-12-25: GitHub runs the farm map's browser tests in four parts, because one runner could not finish them in 15 minutes, and its layout tests once more in a wide font.  See [tests in parts](docs/rollouts/2026-12-25-farm-tests-in-parts.md).
+
+- 2026-12-25: The farm map gives way to wider fonts, such as many Android phones use or an iPhone with bold text.  The tabs stay in one row, a card keeps its buttons, and dates, tables and map buttons no longer break or overlap.  No figure changes.  See [wider fonts](docs/rollouts/2026-12-25-farm-wide-fonts.md).
+
+- 2026-12-25: The farm map's live pines per acre divide by pine acres, and the page says so beside the whole tract's acres.  Tract 5's pine acres are now the 44.2 that were pine before it was cut between 2012 and 2014, with the hardwoods mixed in since, so it has ~80 live pines per pine acre and the farm ~180.  No count changes.  Some column names in the downloads change.  See [live pines per pine acre](docs/rollouts/2026-12-25-farm-pine-acres.md).
+
 - 2026-12-25: The farm map's print and the end of its Help tab name its second address, treetracts.com/familyfarm.  The page is still called Tree Farm Analysis.  See [farm map version 54](docs/rollouts/2026-12-25-farm-version-54.md).
 
 - 2026-12-25: At Safari's 200% text the farm map's cards keep their buttons in reach and scroll by touch, on an upright phone and on its side.  The date box, the buttons at the foot of the map and the layers panel stay inside the screen.  See [farm map version 54](docs/rollouts/2026-12-25-farm-version-54.md).

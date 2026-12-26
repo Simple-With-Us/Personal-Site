@@ -73,6 +73,7 @@ test("keyboard users can skip to the map and return to the selected tab", async 
 });
 
 test("zoom and all layer sections are reachable with one finger in both map modes", async ({ page }, info) => {
+  test.slow();
   // The compact layer sheet supplies one-finger zoom only on phones.
   test.skip(info.project.name === "desktop", "The desktop has separate zoom controls.");
   const sizes = info.project.name === "phone-320" ? [[320, 568], [480, 256]] : [[390, 844], [667, 375]];

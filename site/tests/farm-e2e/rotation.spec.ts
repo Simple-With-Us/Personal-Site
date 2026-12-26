@@ -673,6 +673,7 @@ async function outlined(page: Page, sides: Spot[], canvas = "#c") {
 }
 
 test("the ground changes turn with the map, and their diamonds stay upright and in place", async ({ page }) => {
+  test.slow();
   await page.goto(CHANGED);
   const at = await clear(page), list = await changes(page), upright: string[] = [];
   for (const deg of [0, 30, 200, -45]) for (const [i, { name, sides, middle, size }] of list.entries()) {

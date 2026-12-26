@@ -82,9 +82,16 @@ jobs:
   # Its spec runs against a folder assembled from the committed data and code,
   # with made-up height pictures where the server keeps the real ones, and no
   # photo at all.  pack.py needs only the Python the runner already has.
+  # The tests take about a quarter of an hour on one runner, so four share
+  # them.  The fifth part runs the layout tests again in a font as wide as a
+  # phone may use, because the page takes whatever font each phone has.
   farm-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, wide-font]
     defaults:
       run:
         working-directory: site
@@ -97,10 +104,17 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --config playwright.farm.config.ts
+      - name: Use a wide font
+        if: matrix.part == 'wide-font'
+        run: |
+          sudo apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core
+          export FONTCONFIG_FILE="$PWD/tests/farm-e2e/wide-font.conf"
+          fc-match system-ui | grep "DejaVu Sans"
+          echo "FONTCONFIG_FILE=$FONTCONFIG_FILE" >> "$GITHUB_ENV"
+      - run: npx playwright test --config playwright.farm.config.ts ${{ matrix.part == 'wide-font' && 'clusters.spec iphone-fixes.spec large-text.spec phone-sheet.spec pine-acres.spec sidebar.spec wide-words.spec' || format('--shard={0}/4', matrix.part) }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: farm-playwright-report
+          name: farm-playwright-report-${{ matrix.part }}
           path: site/test-results/
           retention-days: 7

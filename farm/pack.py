@@ -7,7 +7,7 @@ OUT_FOLDER also gains exports/, the download tables of this same packed data wit
 
 The photos are kept outside this repository.  Without PHOTOS.json the map still works, with no December 2026, February 2026 or January 2022 photo behind it.   The canopy height pictures (heights/) and the land around the map's edge (photos/wide/) stay on the server beside the photos too, so nothing copies them.  --selftest checks the cluster check on made-up dots and reads no data.
 """
-import base64, csv, hashlib, json, math, pathlib, re, shutil, struct, sys
+import base64, csv, hashlib, json, math, pathlib, re, shutil, struct, sys, zlib
 
 HERE = pathlib.Path(__file__).resolve().parent / 'data'
 KIND = ['dead red', 'live', 'bare', 'hardwood', 'red maybe not pine', 'dead bare', 'lost since 2022', 'live outside', 'dead outside', 'dead']
@@ -122,7 +122,7 @@ def cluster_faults(trees, clusters):
 
 
 def range_faults(figures):
-    """Why the estimates of map.json do not hang together, or nothing.  Each is [best, low, high] with low <= best <= high.  The pines inside stands are the estimate times the share of the live dots inside them, to the nearest hundred.  Per acre of pine stand that is divided by the stand's acres, and per acre of all land the estimate is divided by all the acres, each to the nearest five.  The whole farm has all three, because the page shows them."""
+    """Why the estimates of map.json do not hang together, or nothing.  Each is [best, low, high] with low <= best <= high.  The pines on pine acres are the estimate times the share of the live dots on them, to the nearest hundred.  Per pine acre that is divided by the pine acres, and per acre of all land the estimate is divided by all the acres, each to the nearest five.  The whole farm has all three, because the page shows them."""
     faults = []
     for t in figures['tracts'] + [figures['all']]:
         for key in ('est', 'est_stand', 'est_acre', 'est_land', 'est_dead'):
@@ -132,11 +132,62 @@ def range_faults(figures):
             if not t.get(key):
                 if t is figures['all']: faults.append(f"{t['n']}: {key} is missing")
                 continue
-            # no live dot in a stand is a true zero, but nothing can be divided by the others
+            # no live dot on pine acres is a true zero, but nothing can be divided by the others
             gone = [k for k in needs if t.get(k) is None or not t[k] and k != 'live_stand']
             if gone: faults.append(f"{t['n']}: {key} cannot be checked without {' and '.join(gone)}"); continue
             want = [step * round(n * scale() / step) for n in t['est']]
             if t[key] != want: faults.append(f"{t['n']}: {key} is {t[key]}, but its estimate gives {want}")
+    return faults
+
+
+def gray_rows(data):
+    """The rows of an 8-bit gray PNG, as bytes.  The build has no library outside Python's own, so the picture is read here."""
+    at, head, packed = 8, None, b''
+    while at < len(data):
+        n, kind = struct.unpack('>I4s', data[at:at + 8])
+        part, at = data[at + 8:at + 8 + n], at + 12 + n
+        if kind == b'IHDR': head = struct.unpack('>IIBBBBB', part)
+        elif kind == b'IDAT': packed += part
+    if data[:8] != b'\x89PNG\r\n\x1a\n' or not head or head[2:] != (8, 0, 0, 0, 0): raise SystemExit('an area map must be an 8-bit gray PNG')
+    w, h, raw = head[0], head[1], zlib.decompress(packed)
+    out, up = [], bytes(w)
+    for y in range(h):
+        how, line = raw[y * (w + 1)], bytearray(raw[y * (w + 1) + 1:(y + 1) * (w + 1)])
+        # each row is stored as what is left after a guess from the pixel to the left (a), the one above (b) and the one above that (c)
+        if how == 2: line = bytearray((v + b) & 255 for v, b in zip(line, up))
+        elif how:
+            a = c = 0
+            for x, b in enumerate(up):
+                if how == 1: guess = a
+                elif how == 3: guess = (a + b) >> 1
+                else:
+                    da, db, dc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                    guess = a if da <= db and da <= dc else b if db <= dc else c
+                a = line[x] = (line[x] + guess) & 255
+                c = b
+        up = bytes(line)
+        out.append(up)
+    return out
+
+
+def pine_ground(rows, tract, dots):
+    """The acres an older area map marks as pine in one tract, to a tenth, and how many of the dots lie on them.  A pixel is a square meter and holds 5 x (tract x 8 + class), with the tract counted from 0 and 1 for pine."""
+    mark = 5 * (tract * 8 + 1)
+    return round(sum(r.count(mark) for r in rows) / ACRE, 1), sum(y < len(rows) and x < len(rows[0]) and rows[int(y)][int(x)] == mark for x, y in dots)
+
+
+def pine_acre_faults(figures, words, live, read):
+    """Why the pine acres of map.json (pine_ac) and the live dots on them (live_stand) do not hold, or nothing.  A tract with pine_from takes both from the ground that older area map marks as pine:  Tract 5 was cut and pine grew back mixed with hardwoods, so the squares that are mostly pine today leave out most of its pine.  Such a tract needs its own sentence in the words, and no other tract has one.  The farm's dots are those of its tracts together, and its acres are theirs within what rounding allows."""
+    tracts, farm, faults = figures['tracts'], figures['all'], []
+    older, said = [str(i) for i, t in enumerate(tracts, 1) if t.get('pine_from')], sorted(k for k in words if k != 'all')
+    if older != said: faults.append(f"pine_from is on tracts {older}, but the page says where pine acres come from for {said}")
+    for i, t in enumerate(tracts):
+        if not t.get('pine_from'): continue
+        for key, want in zip(('pine_ac', 'live_stand'), pine_ground(read(t['pine_from']), i, live[i])):
+            if t[key] != want: faults.append(f"{t['n']}: {key} is {t[key]}, but the pine ground of {t['pine_from']} gives {want}")
+    dots, acres = sum(t['live_stand'] for t in tracts), sum(t['pine_ac'] for t in tracts)
+    if farm['live_stand'] != dots: faults.append(f"{farm['n']}: live_stand is {farm['live_stand']}, but its tracts add up to {dots}")
+    if abs(farm['pine_ac'] - acres) > .05 * (len(tracts) + 1) + 1e-6: faults.append(f"{farm['n']}: pine_ac is {farm['pine_ac']}, but its tracts add up to {acres:.1f}")
     return faults
 
 
@@ -171,7 +222,7 @@ def selftest():
     def tall(feet=(0, 8, 40), date='december-2026'):
         try: return tree_heights({'date': date, 'feet5': base64.b64encode(bytes(feet)).decode()}, 3, {'december-2026': 1, 'april-2021': 1})
         except SystemExit as e: return e
-    # one tract, and a farm that is that tract with the two figures only the farm has.  80 of the 100 live dots are in stands
+    # one tract, and a farm that is that tract with the two figures only the farm has.  80 of the 100 live dots are on pine acres
     land = {'n': 'Tract 9', 'ac': 20, 'pine_ac': 10, 'live': 100, 'live_stand': 80, 'est': [1000, 800, 1200], 'est_acre': [80, 65, 95]}
     figures = lambda tract={}, **farm: {'tracts': [{**land, **tract}], 'all': {**land, 'n': 'All tracts', 'est_stand': [800, 600, 1000], 'est_land': [50, 40, 60], **farm}}
     fine = [p[:] for p in full]
@@ -215,12 +266,42 @@ def selftest():
         ('ranges that hold their estimates, with per-acre ranges that follow, have no fault', range_faults(figures()) == []),
         ('a range that does not hold its estimate is named', range_faults(figures({'est': [1000, 1100, 1200], 'est_acre': [80, 90, 95]})) == ['Tract 9: est [1000, 1100, 1200] is not best, low, high with low <= best <= high', 'Tract 9: est_acre [80, 90, 95] is not best, low, high with low <= best <= high']),
         ('a per-acre range left behind by its tract range is named', range_faults(figures({'est': [1000, 700, 1200]})) == ['Tract 9: est_acre is [80, 65, 95], but its estimate gives [80, 55, 95]']),
-        ('a stand range left behind by the farm range is named', range_faults(figures(est_stand=[800, 700, 1000])) == ['All tracts: est_stand is [800, 700, 1000], but its estimate gives [800, 600, 1000]']),
+        ('a pine acre range left behind by the farm range is named', range_faults(figures(est_stand=[800, 700, 1000])) == ['All tracts: est_stand is [800, 700, 1000], but its estimate gives [800, 600, 1000]']),
         ('a farm figure that has gone missing is named', range_faults(figures(est_land=None)) == ['All tracts: est_land is missing'] and range_faults(figures(est_stand=None)) == ['All tracts: est_stand is missing']),
         ('a figure with no live dots is named, not divided by', range_faults(figures({'live': 0})) == ['Tract 9: est_acre cannot be checked without live']),
         ('a figure with no acres is named, not divided by', range_faults(figures({'pine_ac': 0}, ac=0)) == ['Tract 9: est_acre cannot be checked without pine_ac', 'All tracts: est_land cannot be checked without ac']),
         ('a figure with no estimate is named', range_faults(figures({'est': None})) == ['Tract 9: est_acre cannot be checked without est']),
-        ('no live dot in a stand is a true zero', range_faults(figures({'live_stand': 0, 'est_acre': [0, 0, 0]})) == []),
+        ('no live dot on pine acres is a true zero', range_faults(figures({'live_stand': 0, 'est_acre': [0, 0, 0]})) == []),
+    ]
+    # the pine acres of a tract that an older area map gives.  A made-up map of 100 m by 100 m:  8100 cells of the second tract's pine, 900 of its mixed trees and 1000 of the first tract's pine
+    old = [bytes([45] * 81 + [55] * 9 + [5] * 10)] * 100
+    spots = [(0, 0), (80.9, 99.9), (40.5, 12.3), (81, 50), (95, 50)]
+    first, second = {'n': 'Tract 1', 'pine_ac': 3.0, 'live_stand': 10}, {'n': 'Tract 2', 'pine_ac': 2.0, 'live_stand': 3, 'pine_from': 'p2009'}
+    ground = lambda two={}, words={'all': 'All.', '2': 'Two.'}, **farm: pine_acre_faults({'tracts': [first, {**second, **two}], 'all': {'n': 'All tracts', 'pine_ac': 5.0, 'live_stand': 13, **farm}}, words, [[], spots], {'p2009': old}.get)
+    def png(rows, head=(8, 0, 0, 0, 0)):
+        """The rows as a PNG that stores them in all five ways in turn."""
+        part, raw, up = lambda kind, v: struct.pack('>I', len(v)) + kind + v + struct.pack('>I', zlib.crc32(kind + v)), b'', bytes(len(rows[0]))
+        for y, r in enumerate(rows):
+            left, corner = b'\0' + r[:-1], b'\0' + up[:-1]
+            near = [min((a, b, c), key=lambda v: abs(a + b - c - v)) for a, b, c in zip(left, up, corner)]
+            guess = [bytes(len(r)), left, up, [(a + b) // 2 for a, b in zip(left, up)], near][y % 5]
+            raw, up = raw + bytes([y % 5]) + bytes((v - g) & 255 for v, g in zip(r, guess)), r
+        return b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', len(rows[0]), len(rows), *head)) + part(b'IDAT', zlib.compress(raw)) + part(b'IEND', b'')
+    noise = [bytes((x * x * 7 + y * 31 + x * y * 13) % 256 for x in range(40)) for y in range(25)]
+    def refused(data):
+        try: return not gray_rows(data)
+        except SystemExit as e: return str(e) == 'an area map must be an 8-bit gray PNG'
+    checks += [
+        ('a gray picture reads back pixel for pixel, whichever of the five ways a row is stored', gray_rows(png(noise)) == noise),
+        ('a color picture, and a file that is no picture, are refused', refused(png(noise, (8, 2, 0, 0, 0))) and refused(b'no picture at all')),
+        ('the pine ground of a tract is its own pine cells and the dots on them, not its mixed trees or another tract', pine_ground(old, 1, spots) == (2.0, 3)),
+        ('pine acres and dots that the older area map gives have no fault', ground() == []),
+        ('pine acres that drift from the older area map are named', ground({'pine_ac': 1.9}) == ['Tract 2: pine_ac is 1.9, but the pine ground of p2009 gives 2.0']),
+        ('live dots that drift from the tree list are named', ground({'live_stand': 4}, live_stand=14) == ['Tract 2: live_stand is 4, but the pine ground of p2009 gives 3']),
+        ('a tract that loses its older map, or its sentence, is named', ground({'pine_from': None}) == ["pine_from is on tracts [], but the page says where pine acres come from for ['2']"]
+         and ground(words={'all': 'All.'}) == ["pine_from is on tracts ['2'], but the page says where pine acres come from for []"]),
+        ('a farm row left behind by its tracts is named', ground(live_stand=12) == ['All tracts: live_stand is 12, but its tracts add up to 13'] and ground(pine_ac=5.2) == ['All tracts: pine_ac is 5.2, but its tracts add up to 5.0']),
+        ('a farm row a tenth off through rounding passes', ground(pine_ac=5.1) == []),
     ]
     # the ground changes, on five made-up squares
     ring = [[10, 10], [20, 10], [20, 20], [10, 20], [10, 10]]
@@ -389,7 +470,8 @@ def pack(photos=()):
         for k in READ[r['read']]: marks[k].append(r['id'])
         if r['mark'] == 'likely': marks['lk'].append(r['id'])
     sq = rows('pine-squares.csv')
-    wrong = range_faults(m['figures'])
+    live = [[(float(r['x']), float(r['y'])) for r in trees if r['tract'] == i and r['kind'] == 'live'] for i in range(6)]
+    wrong = pine_acre_faults(m['figures'], m['text']['pine_acres'], live, lambda k: gray_rows((HERE / 'older' / f'{k}.png').read_bytes())) + range_faults(m['figures'])
     if wrong: raise SystemExit('map.json estimates do not hang together:\n  ' + '\n  '.join(wrong))
     cl = load('clusters.json')
     faults = cluster_faults(trees, cl)

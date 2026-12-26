@@ -459,7 +459,7 @@ const unfaded = async (page: Page) => {
   return got;
 };
 const openSize = async (page: Page, width: number, height: number) => {
-  test.skip(test.info().project.name !== "phone-390", "Explicit phone sizes");
+  test.skip(test.info().project.name !== "phone-390", "One browser is enough; the sizes are set inside the test.");
   await page.setViewportSize({ width, height });
   await prepare(page);
   await expect.poll(() => page.evaluate(() => globalThis.eval("wideNear()"))).toBe("p2022");
@@ -485,7 +485,7 @@ test("where the land photo fills the screen, the map is as it was", async ({ pag
 });
 
 for (const how of ["has not loaded", "has failed"]) test(`the plain background shows while the land photo ${how}`, async ({ page }) => {
-  test.skip(test.info().project.name !== "phone-390", "Explicit phone sizes");
+  test.skip(test.info().project.name !== "phone-390", "One browser is enough; the sizes are set inside the test.");
   await page.setViewportSize({ width: 201, height: 345 });
   let asked = 0;
   await prepare(page, undefined, () => page.route("**/photos/wide/**", route => { asked++; return how === "has failed" ? route.abort() : undefined; }));

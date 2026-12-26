@@ -591,7 +591,9 @@ for (const [width, height] of PHONES) {
     const send = await fingers(page);
     await pull(page, send, -120);
     await expectLifted(page);
-    await page.waitForTimeout(600);
+    // For half a second after a pull, the page takes a click as the end of that pull.  Wait that out on the page's own clock.
+    const pulled = await page.evaluate(() => performance.now());
+    await page.waitForFunction((from) => performance.now() - from > 550, pulled);
     await page.locator("#sheetHandle").evaluate((el) => el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })));
     await expectFolded(page);
   });

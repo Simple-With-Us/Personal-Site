@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-26: On very narrow phone screens the farm map's tract labels keep clear of the buttons, and the title no longer shows cut off under the map.  Map Layers no longer covers part of its own button on upright phones up to 557 px high, and under 320 px wide it holds the ruler's readout.  No figure changes.  See [very narrow phones](docs/rollouts/2026-12-26-farm-narrow-phones.md).
+
 - 2026-12-26: At large text on a phone, the farm map's Map Layers takes the whole width with whole words, and the ruler, the Key, the table of all tracts and the compass fit the screen.  In Safari, Back after Show in Counts by Date now stays at its button.  No figure changes.  See [large text and Back in Safari](docs/rollouts/2026-12-26-farm-large-text-panels.md).
 
 - 2026-12-26: A pull on the handle of the farm map's phone sheet now moves the sheet.  A turn of the phone fits the farm again when it would be mostly out of sight.  A Show button in Counts by Date keeps the focus when the card is drawn again.  Back after Show for the date already open returns to the button, and each Show button names its list.  At large text the land photo fades to a plain tone, and the farm is fitted again when the text size changes.  See [sheet pull, turning and focus](docs/rollouts/2026-12-26-farm-sheet-pull.md).

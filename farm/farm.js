@@ -773,6 +773,8 @@ function measureBadgeControls(){
    return {left:r.left-box.left,right:r.right-box.left,top:r.top-box.top,bottom:r.bottom-box.top}
   })
 }
+// How far a point is from a box, and 0 inside it.
+const boxGap=(r,x,y)=>Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));
 function badgeObstructions(){
  if(!compactTractBadges()||!lineOn.names||AL('names')<=0||map.classList.contains('printing'))return 0;
  const controls=badgeControls??=measureBadgeControls();
@@ -780,7 +782,7 @@ function badgeObstructions(){
  const radius=tractBadgeRadius+tractBadgeStroke/2;
  return D.tracts.reduce((mask,p,i)=>{
   const x=mapX(p.x,p.y),y=mapY(p.x,p.y);
-  const obscured=controls.some(r=>Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom))<radius);
+  const obscured=controls.some(r=>boxGap(r,x,y)<radius);
   return obscured?mask|(1<<i):mask
  },0);
 }
@@ -932,6 +934,8 @@ const boxW=()=>$('ph').offsetWidth,boxH=()=>$('ph').offsetHeight;
 const side=()=>matchMedia('(max-height:500px)').matches;
 const compactView=matchMedia('(max-width:780px),(max-height:500px)');
 const peekView=matchMedia('(max-width:780px) and (min-height:501px)');
+// Large text on a phone.  The stylesheet moves the ruler's readout into Layers at the same width.
+const slimView=matchMedia('(max-width:319px)');
 // the order in which the map controls on an upright phone keep their room, most needed first (clearControls)
 // a card has the whole width, and the key opens over the foot of the map: each answers only to the controls named for it
 const CONTROL_ORDER=['tl','mapTools','zn','msg','peekFigures','card','full','ml','zoomPair','sc'],ANSWERS_TO={card:['tl','mapTools','msg'],ml:['tl','mapTools','msg','card']};
@@ -953,33 +957,42 @@ function ins(){
 }
 // Try the centered position first.  Shift before shrinking the farm and check
 // the whole label, including its halo, against the visible map controls.
-const slots=[.5,.3,.7,.15,.85,0,1];
-const placements=slots.flatMap(x=>slots.map(y=>[x,y])).sort(([x,y],[u,v])=>
+const placesOf=slots=>slots.flatMap(x=>slots.map(y=>[x,y])).sort(([x,y],[u,v])=>
  Math.abs(x-.5)+Math.abs(y-.5)-Math.abs(u-.5)-Math.abs(v-.5));
+const placements=placesOf([.5,.3,.7,.15,.85,0,1]);
+// The gaps between the controls of a small map are narrow, so its numbers try places closer together.
+const numberPlacements=placesOf(Array.from({length:21},(_,i)=>i/20));
 function coversLabel(r,x,y){return x>=r.left-31&&x<=r.right+28&&y>=r.top-10&&y<=r.bottom+16}
-function clearLabels(b,m,L,U,Q,B){
- const mapBox=map.getBoundingClientRect();
- const controls=['full','ml','sc','zc',...(turn?['zn']:[]),'ph','phn','photoState','gpsFull','peekFigures'].map($)
-  .filter(e=>e.offsetWidth&&e.offsetHeight&&getComputedStyle(e).visibility==='visible')
+// With numbers it does the same for the numbered badges, which need less room, at a scale that shows them.
+// The box around the map buttons is partly empty on an upright phone, so a number only keeps clear of the two groups in it.
+// The scale line grows and shrinks with the scale, so it counts even where it has no room yet.
+function clearLabels(b,m,L,U,Q,B,numbers){
+ const mapBox=map.getBoundingClientRect(),room=tractBadgeRadius+tractBadgeStroke/2+2;
+ const controls=['full','ml','sc',...(numbers&&peekView.matches?['mapTools','zoomPair']:['zc']),...(turn?['zn']:[]),'ph','phn','photoState','gpsFull','peekFigures'].map($)
+  .filter(e=>e.offsetWidth&&e.offsetHeight&&(getComputedStyle(e).visibility==='visible'||numbers&&e.id==='sc'))
   .map(e=>e.getBoundingClientRect());
  const edge=Math.min(m,8);
+ const top=numbers?Math.min(badgeScale*.99,(W-L-Q-edge*2)/(b[2]-b[0]),(Hh-U-B-m*2)/(b[3]-b[1])):s;
+ const [l,r,u,d]=numbers?[room,room,room,room]:[28,31,16,10],covers=numbers?(q,x,y)=>boxGap(q,x,y)<room:coversLabel;
+ if(numbers&&top<.05)return;
  for(let step=0;step<=13;step++){
-  const z=s*(1-step*.03);
+  const z=top*(1-step*.03);
   const w=W-L-Q-edge*2-(b[2]-b[0])*z,h=Hh-U-B-m*2-(b[3]-b[1])*z;
-  for(const [fx,fy] of placements){
+  for(const [fx,fy] of numbers?numberPlacements:placements){
    const x=L+edge+w*fx-b[0]*z,y=U+m+h*fy-b[1]*z;
    const clear=D.tracts.every(t=>{
     const X=mapBox.left+turnX(t.x,t.y)*z+x,Y=mapBox.top+turnY(t.x,t.y)*z+y;
-    return X>=mapBox.left+28&&X<=mapBox.right-31&&Y>=mapBox.top+16&&Y<=mapBox.bottom-10&&controls.every(r=>!coversLabel(r,X,Y));
+    return X>=mapBox.left+l&&X<=mapBox.right-r&&Y>=mapBox.top+u&&Y<=mapBox.bottom-d&&controls.every(q=>!covers(q,X,Y));
    });
    if(clear){s=z;ox=x;oy=y;return true}
   }
  }
 }
 // Shows a box of the ground.  On a turned map the points inside it give a closer fit than its corners.
-function fit(ground,m,points){endTurn();m=m==null?40:m;const all=ground===ALLB,b=turnedBox(ground,all?ALLP:points);home=all?m:null;const{l:L,u:U,r:Q,b:B}=ins();s=Math.max(.05,Math.min(30,(W-L-Q-m*2)/(b[2]-b[0]),(Hh-U-B-m*2)/(b[3]-b[1])));ox=L+(W-L-Q)/2-(b[0]+b[2])/2*s;oy=U+(Hh-U-B)/2-(b[1]+b[3])/2*s;if(all&&!clearLabels(b,m,L,U,Q,B)&&(L||U)){
+function fit(ground,m,points){endTurn();m=m==null?40:m;const all=ground===ALLB,b=turnedBox(ground,all?ALLP:points);home=all?m:null;const{l:L,u:U,r:Q,b:B}=ins();s=Math.max(.05,Math.min(30,(W-L-Q-m*2)/(b[2]-b[0]),(Hh-U-B-m*2)/(b[3]-b[1])));ox=L+(W-L-Q)/2-(b[0]+b[2])/2*s;oy=U+(Hh-U-B)/2-(b[1]+b[3])/2*s;if(all&&!clearLabels(b,m,L,U,Q,B)){
  // Allow imagery under the date bar only if the labels still clear every control.
- clearLabels(b,m,0,0,Q,B)
+ // A map under 320 px wide can have no clear place for the names at all.  Then the numbers take one.
+ if(!((L||U)&&clearLabels(b,m,0,0,Q,B))&&slimView.matches&&!clearLabels(b,m,L,U,Q,B,true))clearLabels(b,m,0,0,Q,B,true)
 }tip.style.display='none';draw()}
 function zoom(f,x,y){endTurn();home=null;x=x==null?W/2:x;y=y==null?Hh/2:y;const z=Math.max(.05,Math.min(24,s*f));ox=x-(x-ox)*z/s;oy=y-(y-oy)*z/s;s=z;tip.style.display='none';draw()}
 const bb=r=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const v of r){if(v[0]<a)a=v[0];if(v[1]<b)b=v[1];if(v[0]>c)c=v[0];if(v[1]>d)d=v[1]}return[a,b,c,d]};
@@ -1106,8 +1119,8 @@ function positionPhotoAlert(){
  const pinned=phone()&&!document.body.classList.contains('sheet')&&card.style.display==='block'&&cardPoint;
  // A late Retry belongs in the reserved portrait row, clear of the map.
  const drawer=$('tp'),sheet=drawer.classList.contains('on');
- // On a small short screen Layers covers the whole map.
- const over=sheet&&phone()&&side()&&drawer.offsetWidth>=W*.8;
+ // On a small short screen Layers covers the whole map.  On a screen under 320 px wide the map above it has no room for the readout beside the map buttons.
+ const over=sheet&&phone()&&(side()||slimView.matches)&&drawer.offsetWidth>=W*.8;
  // A narrow desktop has no clear space between Layers and the date panel.
  // Move the existing readout so rotation preserves the measurement and focus.
  const msg=$('msg'),dock=sheet&&meas&&(phone()?over:!map.classList.contains('room'));
@@ -1118,9 +1131,10 @@ function positionPhotoAlert(){
   else if(dock)drawer.querySelector('.th').after(msg);
   else $('hiddenOverlays').before(msg);
   if(active)active.focus({preventScroll:true});
+  clearControls()
  }
  // The date stack is hidden by the ruler on phones and covered by some drawers.
- const inDrawer=sheet&&(meas||over||!$('tl').offsetWidth||(!phone()&&map.clientWidth<760));
+ const inDrawer=sheet&&(meas||over&&side()||!$('tl').offsetWidth||(!phone()&&map.clientWidth<760));
  const target=inDrawer?drawer:phone()&&meas?$('msg'):phone()&&!side()?$('ph'):pinned?card:$('tl');
  if(photoAlert.parentNode===target)return;
  const focused=photoAlert.contains(document.activeElement)?document.activeElement:null;
@@ -1647,6 +1661,7 @@ function readingOrder(){
  clearControls()
 }
 matchMedia('(max-height:500px)').addEventListener('change',positionPhotoAlert);
+slimView.addEventListener('change',positionPhotoAlert);
 compactView.addEventListener('change',readingOrder);readingOrder();
 // The five tab names share one row on a phone.  Where a wide font leaves less than about a space between two of them, the row gives way a little.  Larger text that has no room even then keeps its size and wraps.
 function fitTabs(){
@@ -1670,6 +1685,15 @@ const tabFit=new ResizeObserver(()=>requestAnimationFrame(fitTabs));
 for(const e of [$('tabs'),...$('tabs').children])tabFit.observe(e);
 new ResizeObserver(fitNav).observe($('panelNav'));
 addEventListener('resize',fitNav);
+// Large text can leave less than one line of the title under the map.  Part of a word looks like a mistake, so only the handle shows there until the page is scrolled.  Screen readers find the title either way.
+function fitTitle(){
+ const words=document.createRange();words.selectNodeContents($('top').querySelector('h1'));
+ const line=words.getClientRects()[0];
+ document.body.classList.toggle('handleOnly',phone()&&scrollY<=0&&!!line&&line.bottom+scrollY>document.documentElement.clientHeight+1)
+}
+const titleFit=new ResizeObserver(fitTitle);
+for(const e of [map,$('panelNav')])titleFit.observe(e);
+addEventListener('resize',fitTitle);
 // The foot controls and a card sit above the strip of headline numbers, so they follow when it changes size.
 new ResizeObserver(clearControls).observe($('peekFigures'));
 function focusMap(){
@@ -2088,9 +2112,10 @@ addEventListener('scroll',()=>{
  const lifted=phone()&&scrollY>0;
  document.body.classList.toggle('read',lifted&&scrollY>map.offsetHeight*.45);
  $('sheetHandle').setAttribute('aria-expanded',lifted);
+ fitTitle();
  clearControls()
 },{passive:true});
-// On an upright phone the sheet slides over the sticky map, and larger text makes every control bigger.  A map control keeps clear of the sheet's edge and of the controls before it in CONTROL_ORDER: the foot controls ride above the edge (the stylesheet reads --lift), and one that would cross the edge or meet another hides until there is room again.  An open key was asked for, so it lies over the others and hides none of them.  The card and the strip of headline numbers stay put and slide under the sheet.  The strip goes first when the room above it would not hold a foot control or a card.  Full Screen has no strip and an older date has no headline numbers, so neither keeps room for one; the layer sheet only hides it, and the card behind the sheet keeps its height.
+// On an upright phone the sheet slides over the sticky map, and larger text makes every control bigger.  A map control keeps clear of the sheet's edge and of the controls before it in CONTROL_ORDER: the foot controls ride above the edge (the stylesheet reads --lift), and one that would cross the edge or meet another hides until there is room again.  An open key was asked for, so it lies over the others and hides none of them.  The ruler's readout is no map control while Layers holds it.  The card and the strip of headline numbers stay put and slide under the sheet.  The strip goes first when the room above it would not hold a foot control or a card.  Full Screen has no strip and an older date has no headline numbers, so neither keeps room for one; the layer sheet only hides it, and the card behind the sheet keeps its height.
 // The least a card needs there is its top row, two lines of text and its position buttons.
 const cardNeeds=()=>Math.max(110,44+2*parseFloat(getComputedStyle(card).lineHeight)+(card.querySelector('.go')?.offsetHeight||0));
 function clearControls(){
@@ -2102,7 +2127,7 @@ function clearControls(){
  let ceiling=0;
  for(const id of CONTROL_ORDER){
   const e=$(id);
-  if(!on||!e.offsetWidth||(getComputedStyle(e).visibility!=='visible'&&!e.classList.contains('cut'))){e.classList.remove('cut');if(id==='peekFigures'&&!(on&&e.firstChild))map.style.setProperty('--strip','0px');continue}
+  if(!on||!e.offsetWidth||e.parentNode===$('tp')||(getComputedStyle(e).visibility!=='visible'&&!e.classList.contains('cut'))){e.classList.remove('cut');if(id==='peekFigures'&&!(on&&e.firstChild))map.style.setProperty('--strip','0px');continue}
   const r=e.getBoundingClientRect(),strip=id==='peekFigures',openKey=id==='ml'&&!e.classList.contains('min'),answer=openKey?[]:ANSWERS_TO[id];
   let blocked;
   if(strip){

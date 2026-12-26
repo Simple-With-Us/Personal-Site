@@ -1106,17 +1106,21 @@ function positionPhotoAlert(){
  const pinned=phone()&&!document.body.classList.contains('sheet')&&card.style.display==='block'&&cardPoint;
  // A late Retry belongs in the reserved portrait row, clear of the map.
  const drawer=$('tp'),sheet=drawer.classList.contains('on');
+ // On a small short screen Layers covers the whole map.
+ const over=sheet&&phone()&&side()&&drawer.offsetWidth>=W*.8;
  // A narrow desktop has no clear space between Layers and the date panel.
  // Move the existing readout so rotation preserves the measurement and focus.
- const msg=$('msg'),dock=sheet&&meas&&!phone()&&!map.classList.contains('room');
+ const msg=$('msg'),dock=sheet&&meas&&(phone()?over:!map.classList.contains('room'));
  if(msg.parentNode!==(dock?drawer:map)){
   const active=msg.contains(document.activeElement)?document.activeElement:null;
-  if(dock)drawer.querySelector('.th').after(msg);
+  // Over the whole map the readout stays first in the Tab order, as it is on the map, and CSS shows it under the heading.
+  if(dock&&over)drawer.prepend(msg);
+  else if(dock)drawer.querySelector('.th').after(msg);
   else $('hiddenOverlays').before(msg);
   if(active)active.focus({preventScroll:true});
  }
  // The date stack is hidden by the ruler on phones and covered by some drawers.
- const inDrawer=sheet&&(meas||!$('tl').offsetWidth||(!phone()&&map.clientWidth<760));
+ const inDrawer=sheet&&(meas||over||!$('tl').offsetWidth||(!phone()&&map.clientWidth<760));
  const target=inDrawer?drawer:phone()&&meas?$('msg'):phone()&&!side()?$('ph'):pinned?card:$('tl');
  if(photoAlert.parentNode===target)return;
  const focused=photoAlert.contains(document.activeElement)?document.activeElement:null;
@@ -2680,7 +2684,12 @@ let priorView=null,choiceEvent=null,shownRow=null,viewHash=location.hash;   // t
 let place=history.state?.place||0;
 function remember(method,hash,shown,again){
  const n=method==='pushState'?place+1:place;
- try{history[method]({farmView:hash,place:n,shown,again},'',hash);place=n;viewHash=location.hash}catch(e){/* Sharing still works if browser history is unavailable. */}
+ try{
+  history[method]({farmView:hash,place:n,shown,again},'',hash);
+  // Back returns to the Show button by itself, and Safari would then put its own saved scroll over that.
+  history.scrollRestoration=shown?'manual':'auto';
+  place=n;viewHash=location.hash
+ }catch(e){/* Sharing still works if browser history is unavailable. */}
 }
 // The Show buttons of one date in Counts by Date:  a date can have one in each of its two lists.
 const dateButtons=date=>[...$('td').querySelectorAll('#tdates button[data-date]')].filter(b=>b.dataset.date===date);
@@ -2731,7 +2740,7 @@ window.addEventListener('popstate',e=>{
  const ours=!!(e.state?.farmView||e.state?.compare);
  if(!location.hash)restoreView(new URLSearchParams(startLink.slice(1)),ours);
  else readMapLink(ours);
- // The browser puts back its own saved scroll after this event, so the page moves a frame later.
+ // Except on an entry that returns to a Show button, the browser puts back its own saved scroll after this event, so the page moves a frame later.
  requestAnimationFrame(()=>{
   if(shown&&backToRow(...shown))return;
   // On a phone a restored tract can leave the focus on its card, or a button in it, below the screen.  The map takes it then.

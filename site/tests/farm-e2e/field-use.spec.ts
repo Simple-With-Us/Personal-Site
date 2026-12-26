@@ -280,7 +280,10 @@ test("the dead pine figures say they are rounded, and Tract 3's own figure says 
   await page.locator("#t-tracts").click();
   for (const tract of [0, 1, 2, 3, 4, 5]) {
     await page.locator(`#p-tracts tr.s[data-i="${tract}"]`).click();
-    const text = (await page.locator("#td").textContent())!;
-    expect(text.includes(low), `Tract ${tract + 1}`).toBe(tract === 2);
+    const details = page.locator("#td");
+    // the card must be this tract's before a missing sentence means anything
+    await expect(details).toContainText(`Tract ${tract + 1}`);
+    if (tract === 2) await expect(details).toContainText(low);
+    else await expect(details).not.toContainText(low);
   }
 });

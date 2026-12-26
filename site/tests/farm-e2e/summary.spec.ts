@@ -40,6 +40,30 @@ test("Statistics and Overview keep keyboard focus below the tabs", async ({ page
   await expect(pane.locator(".estimate.live")).toBeInViewport();
 });
 
+test("the likely cause is in view for December 2026, with its reasons and signs behind one line", async ({ page }) => {
+  await page.goto("/");
+  const handle = page.locator("#sheetHandle");
+  if (await handle.isVisible()) await handle.click();
+  const pane = page.locator("#p-sum");
+  await expect(pane.getByRole("heading", { name: "Likely Cause Since February 2026" })).toBeVisible();
+  await expect(pane.locator("#cause")).toContainText("Drought stress, then engraver (Ips) beetles.");
+  const more = pane.locator("#summary-cause");
+  await expect(more).not.toHaveAttribute("open");
+  await more.locator("summary").click();
+  // the numbers come from the same figures as the rest of the page
+  const figures = await page.evaluate("[febGreen(0), al.likely, Math.max(...D.spots.map(s => s.k))].map(v => fmt(v))") as string[];
+  for (const figure of figures) await expect(more).toContainText(figure);
+  await expect(more).toContainText("Photos alone can’t prove a cause.");
+  await expect(more.getByRole("link", { name: /Texas A&M Forest Service/ })).toHaveAttribute("rel", "noopener");
+  await expect.poll(() => pane.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  // it is about December 2026, so an older date doesn’t show it, and the open line stays open on the way back
+  const photo = page.locator('#ph select[data-s="photo"]');
+  await photo.selectOption("p2018a");
+  await expect(pane.locator("#cause")).toHaveCount(0);
+  await photo.selectOption("dec");
+  await expect(more).toHaveAttribute("open");
+});
+
 for (const [width, height] of [[550, 320], [568, 320], [620, 350], [667, 375], [844, 390]]) {
   test(`a sideways phone at ${width}x${height} can reach Statistics directly below the map`, async ({ page }) => {
     await page.setViewportSize({ width, height });

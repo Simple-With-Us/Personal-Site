@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-26: The farm map names the likely cause of the pines that died since February 2026 again:  drought stress, then engraver (Ips) beetles.  It is on the December 2026 Summary with its reasons and the signs to look for on a trunk, and in the details of the cluster list.  No figure changes.  See [likely cause](docs/rollouts/2026-12-26-farm-likely-cause.md).
+
 - 2026-12-26: The farm map's December 2026 photo is sharper at the closest zoom in many places, from a new map of the same drone photos.  On phone screens under 320 px wide the whole farm is drawn larger, and at large text the sheet's handle answers a tap and Enter.  No figure changes.  See [sharper December photo](docs/rollouts/2026-12-26-farm-december-detail.md).
 
 - 2026-12-26: On the farm map, zooming in and back out returns to the whole-farm view, so the tract names fit again when Map Layers closes.  At very large text on a phone, every figure in the table of all tracts has its own words beside it.  No figure changes.  See [zoom and tract list](docs/rollouts/2026-12-26-farm-tract-list.md).

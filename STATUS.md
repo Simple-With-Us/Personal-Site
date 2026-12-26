@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-26: On the farm map, zooming in and back out returns to the whole-farm view, so the tract names fit again when Map Layers closes.  At very large text on a phone, every figure in the table of all tracts has its own words beside it.  No figure changes.  See [zoom and tract list](docs/rollouts/2026-12-26-farm-tract-list.md).
+
 - 2026-12-26: On very narrow phone screens the farm map's tract labels keep clear of the buttons, and the title no longer shows cut off under the map.  Map Layers no longer covers part of its own button on upright phones up to 557 px high, and under 320 px wide it holds the ruler's readout.  No figure changes.  See [very narrow phones](docs/rollouts/2026-12-26-farm-narrow-phones.md).
 
 - 2026-12-26: At large text on a phone, the farm map's Map Layers takes the whole width with whole words, and the ruler, the Key, the table of all tracts and the compass fit the screen.  In Safari, Back after Show in Counts by Date now stays at its button.  No figure changes.  See [large text and Back in Safari](docs/rollouts/2026-12-26-farm-large-text-panels.md).

@@ -1,0 +1,399 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+// On an upright phone the map keeps the screen and the panel is a sheet that
+// peeks over its foot with its handle, the title row and the tabs.  Both
+// headline numbers lie in a strip over the foot of the map.  The map buttons
+// sit in two joined groups of 44 px, with a free place above the four tools for
+// the compass.  Wherever the sheet stops it cuts no map control, and with the
+// text doubled every button stays in reach with nothing over it.
+
+const PHONES = [[390, 844], [320, 568]];
+// what can lie over the map
+const ON_MAP = "#zoomPair,#mapTools,#tl,#msg,#card,#full,#sc,#ml,#peekFigures";
+// what can lie over the sheet's own header
+const IN_SHEET = "#sheetHandle,#top,#tabs,#gpsStatus";
+const TABS = ["#t-sum", "#t-lay", "#t-spots", "#t-tracts", "#t-help"];
+
+type Box = { name: string; x: number; y: number; w: number; h: number; shown: boolean };
+
+const overlap = (a: Box, b: { x: number; y: number; w: number; h: number }) =>
+  a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+async function openPhone(page: Page, width: number, height: number, path = "/") {
+  await page.setViewportSize({ width, height });
+  await page.goto(path);
+  await expect(page.locator("#peekFigures .peekFigure")).toHaveCount(2);
+}
+
+// True when the whole control is on screen and the page shows it, not another element over it.
+async function expectUncovered(target: Locator, what = "the control") {
+  await expect.poll(() => target.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    if (rect.top < -1) return "its top is above the screen";
+    if (rect.bottom > innerHeight + 1) return "its bottom is below the screen";
+    if (!el.contains(hit)) return "over it lies " + (hit ? hit.id || hit.className || hit.tagName : "nothing") + " at scroll " + scrollY + ", box " + [rect.left, rect.top, rect.right, rect.bottom].map(Math.round).join(",");
+    return true;
+  }), what + " is on screen with nothing over it").toBe(true);
+}
+
+// Every one of these that is on screen lies over none of the others.  A part
+// inside another, like the date menus inside the date box, is not a cover.
+async function expectNothingCovers(page: Page, selector: string) {
+  const covered = await page.evaluate((ids) => {
+    const on = [...document.querySelectorAll<HTMLElement>(ids)].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility === "visible";
+    });
+    const hits: string[] = [];
+    for (const a of on) for (const b of on) {
+      if (a === b || a.contains(b) || b.contains(a)) continue;
+      const p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+      if (p.left < q.right - 0.5 && p.right > q.left + 0.5 && p.top < q.bottom - 0.5 && p.bottom > q.top + 0.5) {
+        const box = (el: HTMLElement, r: DOMRect) => (el.id || el.className) + " " + [r.left, r.top, r.right, r.bottom].map(Math.round).join(",");
+        hits.push(box(a, p) + " meets " + box(b, q));
+      }
+    }
+    return hits;
+  }, selector);
+  expect(covered, "nothing covers anything else").toEqual([]);
+}
+
+async function shownBoxes(page: Page, selector: string): Promise<Box[]> {
+  return page.locator(selector).evaluateAll((items) => items.map((el) => {
+    const r = el.getBoundingClientRect();
+    return {
+      name: el.id || el.className,
+      x: r.left, y: r.top, w: r.width, h: r.height,
+      shown: r.width > 0 && r.height > 0 && getComputedStyle(el).visibility === "visible",
+    };
+  }));
+}
+
+// Wherever the sheet has stopped, its top edge cuts none of these in half, and
+// none is left partly above the screen.
+const cutControls = (page: Page, selector: string) => page.evaluate((ids) => {
+  const edge = document.getElementById("side")!.getBoundingClientRect().top;
+  return [...document.querySelectorAll<HTMLElement>(ids)].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility === "visible" && (r.top < edge - 0.5 && r.bottom > edge + 0.5 || r.top < -0.5 && r.bottom > 0.5);
+  }).map((el) => el.id);
+}, selector);
+
+// A finger can reach it: the page can be scrolled so that the whole control is
+// on screen with nothing over it, clear of a sticky header, and it is at least 44 px.
+async function expectReachable(target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+  await target.evaluate((el) => {
+    const nav = document.getElementById("panelNav")!;
+    for (let step = 0; step < 4; step += 1) {
+      const r = el.getBoundingClientRect();
+      // the sticky header only stands over the text below it, not over its own controls
+      const head = el.closest("#side") && !el.closest("#panelNav") && nav.getBoundingClientRect().top <= 0 ? nav.getBoundingClientRect().bottom : 0;
+      if (r.top < head) scrollBy(0, -(head + 8 - r.top));
+      else if (r.bottom > innerHeight) scrollBy(0, r.bottom - innerHeight + 8);
+      else if (r.top < 0) scrollBy(0, r.top - 8);
+      else break;
+    }
+  });
+  const box = (await target.boundingBox())!;
+  const name = await target.evaluate(el => el.id || el.textContent || el.className);
+  await expectUncovered(target, name);
+  expect(Math.min(box.width, box.height), name + " is at least 44 px").toBeGreaterThanOrEqual(44);
+}
+
+// Text 1.5 or 2 times its size everywhere, the way a phone's larger text
+// settings show it.  It can be called again for parts that appear later, and it
+// never scales the same text twice.
+async function scaleText(page: Page, factor = 2) {
+  await page.evaluate((factor) => {
+    const fresh = [document.body, ...document.body.querySelectorAll<HTMLElement>("*")]
+      .filter((el) => !el.dataset.scaled && !el.closest("svg"));
+    // every size is read before any is changed, so text that follows its parent's size is not counted twice
+    const sizes = fresh.map((el) => {
+      const parent = el.parentElement!;
+      return [el, parseFloat(getComputedStyle(el).fontSize), parent ? parseFloat(getComputedStyle(parent).fontSize) : 0] as const;
+    });
+    for (const [el, size, parentSize] of sizes) {
+      el.dataset.scaled = "1";
+      if (el.parentElement?.dataset.scaled && size === parentSize) continue;
+      el.style.fontSize = size * factor + "px";
+    }
+  }, factor);
+}
+
+// No word in these is broken: each is at least as wide as its longest word.
+async function expectWholeWords(spans: Locator) {
+  const broken = await spans.evaluateAll((items) => items.filter((el) => {
+    const style = getComputedStyle(el);
+    const words = (el.textContent || "").trim().split(/\s+/).filter(Boolean);
+    const context = document.createElement("canvas").getContext("2d")!;
+    context.font = style.fontSize + " " + style.fontFamily;
+    const longest = Math.max(0, ...words.map((word) => context.measureText(word).width));
+    return words.length > 0 && el.clientWidth < longest + 1;
+  }).map((el) => el.textContent));
+  expect(broken, "every word stays whole").toEqual([]);
+}
+
+const noSidewaysScroll = (page: Page, width: number) =>
+  expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), "nothing scrolls sideways").toBe(width);
+
+for (const [width, height] of PHONES) {
+  test(`the sheet peeks with its handle, the title row and the tabs, and the handle lifts it and folds it back, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    const map = (await page.locator("#map").boundingBox())!;
+    const peek = height - map.height;
+    expect(peek, "about 130 px of the sheet shows").toBeGreaterThanOrEqual(130);
+    expect(peek, "about 130 px of the sheet shows").toBeLessThanOrEqual(170);
+
+    // Both numbers, with the tract they cover, lie over the foot of the map, above the sheet, without opening it.
+    const strip = page.locator("#peekFigures");
+    const figures = strip.locator(".peekFigure");
+    await expect(figures.nth(0).locator("strong")).toHaveText("Live Pines");
+    await expect(figures.nth(0).locator("span:not(.rg)")).toHaveText("All six tracts");
+    await expect(figures.nth(0).locator("b")).toHaveText(/^~[\d,]+$/);
+    await expect(figures.nth(1).locator("strong")).toHaveText("Standing Dead");
+    await expect(figures.nth(1).locator("span:not(.rg)")).toHaveText("Tracts 2 to 4");
+    await expect(figures.nth(1).locator("b")).toHaveText(/^~[\d,]+$/);
+    // the Summary text keeps its own full copy, with the ranges
+    await expect(page.locator("#p-sum .estimates .estimate")).toHaveCount(2);
+    await expect(page.locator("#p-sum .estimate>.rg")).toHaveCount(2);
+    await expect(strip.locator(".rg").first()).toBeHidden();
+    await expect(strip, "the strip is for the eye only").toHaveAttribute("aria-hidden", "true");
+    const stripBox = (await strip.boundingBox())!;
+    expect(Math.round(stripBox.y + stripBox.height), "the strip ends where the sheet begins").toBe(Math.round((await page.locator("#side").boundingBox())!.y));
+    for (const figure of await figures.all()) await expectUncovered(figure);
+
+    // The handle is a real button above the title row, and every tab shows without opening the sheet.
+    const handle = page.locator("#sheetHandle");
+    await expect(handle).toBeVisible();
+    await expect(handle).toHaveAccessibleName("Summary Panel");
+    await expect(handle).toHaveAttribute("aria-expanded", "false");
+    await expectUncovered(handle);
+    const handleBox = (await handle.boundingBox())!;
+    expect(handleBox.y + handleBox.height, "the handle sits above the title row").toBeLessThanOrEqual((await page.locator("#top").boundingBox())!.y);
+    for (const tab of TABS) {
+      await expectUncovered(page.locator(tab));
+      await expect(page.locator(tab)).toBeInViewport({ ratio: 1 });
+    }
+    await expectNothingCovers(page, IN_SHEET);
+    await expectNothingCovers(page, ON_MAP);
+
+    // The handle lifts the sheet over the map.  The tabs and the text are then in reach.
+    await handle.click();
+    await expect(handle).toHaveAttribute("aria-expanded", "true");
+    await expect.poll(() => page.evaluate(() => document.getElementById("side")!.getBoundingClientRect().top), "the sheet covers the map").toBeLessThanOrEqual(1);
+    await expect.poll(() => strip.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    }), "the numbers are out of sight under the sheet").toBe(false);
+    for (const tab of TABS) await expectUncovered(page.locator(tab));
+    await expectUncovered(page.locator("#b-statistics"));
+    await expectNothingCovers(page, IN_SHEET);
+
+    // The handle folds it back.
+    await handle.click();
+    await expect(handle).toHaveAttribute("aria-expanded", "false");
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    for (const figure of await figures.all()) await expectUncovered(figure);
+
+    // A swipe lifts it as before, Back to Map folds it, and the handle follows both.
+    await page.evaluate(() => scrollTo(0, Math.round(document.getElementById("map")!.offsetHeight * 0.6)));
+    await expect(handle).toHaveAttribute("aria-expanded", "true");
+    await expectUncovered(handle);
+    await expect(page.locator("#tomap")).toBeVisible();
+    await page.locator("#tomap").click();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect(handle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test(`the map buttons are two joined groups of 44 px with a free place above the tools, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    for (const id of ["zi", "zo", "zf", "zg", "zm", "zl"]) {
+      const button = page.locator("#" + id);
+      await expect(button).toBeVisible();
+      await expectUncovered(button);
+      const box = (await button.boundingBox())!;
+      expect(box.width, id).toBeGreaterThanOrEqual(44);
+      expect(box.height, id).toBeGreaterThanOrEqual(44);
+    }
+    const pair = (await page.locator("#zoomPair").boundingBox())!;
+    const tools = (await page.locator("#mapTools").boundingBox())!;
+    expect([pair.width, pair.height], "plus and minus are one control").toEqual([88, 44]);
+    expect([tools.width, tools.height], "the four tools are one upright group").toEqual([44, 176]);
+    expect(Math.round(pair.x + pair.width), "the pair ends at the map's right edge").toBe(width - 14);
+    expect(Math.round(tools.x + tools.width), "the tools end at the map's right edge").toBe(width - 14);
+    expect(pair.y, "the pair sits below the tools").toBeGreaterThanOrEqual(tools.y + tools.height);
+
+    // The compass's place while north is up: right above the tools, with nothing in it but the map, which takes a touch there.
+    const slot = { name: "compass place", x: tools.x, y: tools.y - 44, w: 44, h: 44 };
+    for (const other of await shownBoxes(page, "#tl,#ph,#phn,#photoState,#gpsFull,#msg,#full,#sc,#zoomPair,#card,#tp,#peekFigures")) {
+      expect(other.shown && overlap(slot, other), "the place above the tools stays free of " + other.name).toBe(false);
+    }
+    expect(await page.evaluate((slot) => document.elementFromPoint(slot.x + slot.w / 2, slot.y + slot.h / 2)?.id, slot), "a touch in that place reaches the map").toBe("c");
+    await expectNothingCovers(page, ON_MAP);
+
+    // Both halves of the zoom control work.
+    const scale = () => page.evaluate(() => globalThis.eval("s"));
+    const start = await scale();
+    await page.locator("#zi").click();
+    const closer = await scale();
+    expect(closer).toBeGreaterThan(start);
+    await page.locator("#zo").click();
+    expect(await scale()).toBeLessThan(closer);
+  });
+
+  test(`Full Screen and an older date have no strip and keep no room for it, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    const gaps = () => page.evaluate(() => {
+      const foot = document.getElementById("map")!.getBoundingClientRect().bottom;
+      return ["full", "ml", "sc"].map((id) => Math.round(foot - document.getElementById(id)!.getBoundingClientRect().bottom));
+    });
+    const strip = Math.round((await page.locator("#peekFigures").boundingBox())!.height);
+    expect(await gaps(), "the foot controls sit above the strip").toEqual([strip + 14, strip + 14, strip + 14]);
+    await page.locator("#full").click();
+    await expect(page.locator("#peekFigures")).toBeHidden();
+    await expect.poll(gaps, "they go down to the foot of the map").toEqual([14, 14, 14]);
+    await page.locator("#full").click();
+    await expect.poll(gaps, "and come back").toEqual([strip + 14, strip + 14, strip + 14]);
+    // both numbers are from December 2026
+    await page.locator("#ph select[data-s=photo]").selectOption("p2021");
+    await expect(page.locator("#peekFigures")).toBeHidden();
+    await expect.poll(gaps, "an older date").toEqual([14, 14, 14]);
+    await page.locator("#ph select[data-s=photo]").selectOption("dec");
+    await expect.poll(gaps, "December 2026 again").toEqual([strip + 14, strip + 14, strip + 14]);
+  });
+
+  test(`wherever the sheet stops its edge cuts no map control, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    const mapHeight = (await page.locator("#map").boundingBox())!.height;
+    const controls = "#zoomPair,#mapTools,#tl,#msg,#card,#full,#sc,#ml";
+
+    // A small scroll, like the one a finger leaves before the sheet settles, and larger ones, up to fully lifted.
+    for (const y of [47, 40, 150, Math.round(mapHeight / 2), Math.round(mapHeight - 30), Math.round(mapHeight)]) {
+      await page.evaluate((scroll) => scrollTo(0, scroll), y);
+      await expect.poll(() => cutControls(page, controls), "no control is cut by the sheet at " + y).toEqual([]);
+    }
+
+    // After a small scroll Full Screen and Key are still whole and in reach.
+    await page.evaluate(() => scrollTo(0, 47));
+    for (const id of ["#full", "#mk"]) {
+      await expect(page.locator(id)).toBeVisible();
+      await expectUncovered(page.locator(id));
+    }
+
+    // Back at the peek the numbers are there again.
+    await page.evaluate(() => scrollTo(0, 0));
+    await expectUncovered(page.locator("#peekFigures .peekFigure").first());
+  });
+
+  test(`with the text doubled every button stays in reach, nothing covers anything else and nothing scrolls sideways, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    // A photo that failed puts its warning and Retry inside the date box.
+    await page.evaluate(() => { globalThis.eval("photoStatus")("Photo unavailable."); });
+    await expect(page.locator("#ph > #photoState")).toBeVisible();
+    await expect(page.locator("#photoMessage")).toHaveText("Photo unavailable.");
+    await scaleText(page);
+    await expectReachable(page.locator("#retryPhoto"));
+    await expectNothingCovers(page, ON_MAP + ",#ph label,#ph .po");
+    await noSidewaysScroll(page, width);
+    await page.locator("#retryPhoto").click();
+    await expect(page.locator("#photoState")).toBeHidden();
+    // Each date wraps inside its own column, and its row grows to hold it.
+    const spilled = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("#ph .dateFace")]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().bottom > el.parentElement!.getBoundingClientRect().bottom + 1)
+      .map((el) => el.textContent));
+    expect(spilled, "each date stays inside its column and its row").toEqual([]);
+
+    // The map: both date menus, every map button, Key, Full Screen and the sheet's handle.
+    for (const menu of await page.locator("#ph select").all()) await expectReachable(menu);
+    for (const id of ["#sheetHandle", "#zf", "#zg", "#zm", "#zl", "#full", "#mk", "#ph .po"]) await expectReachable(page.locator(id));
+    // On the narrowest screen with the largest text the date box takes the room of the zoom pair.  The layer sheet has Zoom In and Zoom Out of its own.
+    for (const id of ["#zi", "#zo"]) {
+      const button = page.locator(id);
+      if (await button.isVisible()) await expectReachable(button);
+    }
+    for (const figure of await page.locator("#peekFigures .peekFigure").all()) if (await figure.isVisible()) await expectUncovered(figure);
+    await expectNothingCovers(page, ON_MAP + ",#ph label,#ph .po");
+    await noSidewaysScroll(page, width);
+
+    // The layer sheet: its close button, its section menu and its own zoom.
+    await page.locator("#zl").click();
+    await expect(page.locator("#zoomPair")).toBeHidden();
+    await scaleText(page);
+    for (const item of await page.locator("#tp button.x, #tp .sheetZoom button").all()) await expectReachable(item);
+    // the section menu shows only on a short screen, where the sections fold into it
+    for (const item of await page.locator("#tp select").all()) if (await item.isVisible()) await expectReachable(item);
+    await expectReachable(page.locator("#zl"));
+    await expectNothingCovers(page, ON_MAP + ",#tp");
+    await noSidewaysScroll(page, width);
+    await page.locator("#tp button.x").click();
+    await expect(page.locator("#tp")).toBeHidden();
+
+    // The ruler, with a photo that failed meanwhile: its readout keeps its words whole, and Undo, Done and Retry are in reach.
+    await page.locator("#zm").click();
+    await page.evaluate(() => globalThis.eval("meas.push([700,800],[720,885],[790,920]);measText()"));
+    await page.evaluate(() => { globalThis.eval("photoStatus")("Photo unavailable."); });
+    await expect(page.locator("#msg > #photoState")).toBeVisible();
+    await scaleText(page);
+    await expect(page.locator("#msg .fg>span").first()).toContainText("distance:");
+    await expectWholeWords(page.locator("#msg .fg>span"));
+    for (const id of ["#mu", "#md", "#retryPhoto"]) await expectReachable(page.locator(id));
+    await expect(page.locator("#zoomPair")).toBeHidden();
+    await expectNothingCovers(page, ON_MAP);
+    await noSidewaysScroll(page, width);
+    await page.locator("#retryPhoto").click();
+    await expect(page.locator("#photoState")).toBeHidden();
+    await page.locator("#md").click();
+
+    // The sheet lifted: its handle, Back to Map, Share, every tab and the Statistics button.
+    await page.locator("#sheetHandle").click();
+    for (const id of ["#sheetHandle", "#tomap", "#share", "#b-statistics"]) await expectReachable(page.locator(id));
+    for (const tab of await page.locator("#tabs button").all()) await expectReachable(tab);
+    await expectNothingCovers(page, IN_SHEET);
+    await noSidewaysScroll(page, width);
+  });
+
+  test(`the tabs keep their names whole at 150% text, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    await scaleText(page, 1.5);
+    await page.locator("#sheetHandle").click();
+    for (const tab of await page.locator("#tabs button").all()) {
+      await expectReachable(tab);
+      // the name's own text takes one line box
+      expect(await tab.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el.childNodes[0]!);
+        return range.getClientRects().length;
+      }), "the name stays on one line").toBe(1);
+    }
+    await expectNothingCovers(page, IN_SHEET);
+    await noSidewaysScroll(page, width);
+  });
+}
+
+test("a wide screen and a short window keep the buttons and the numbers where they were", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "One browser is enough; the sizes are set inside the test.");
+  for (const [width, height] of [[1375, 900], [568, 320]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.locator("#peekFigures .peekFigure")).toHaveCount(2);
+    await expect(page.locator("#sheetHandle")).toBeHidden();
+    await expect(page.locator("#peekFigures")).toBeHidden();
+    // the two numbers stay in the Summary text, right after its first row
+    expect(await page.evaluate(() => {
+      const figures = document.querySelector("#p-sum .estimates")!;
+      return [figures.parentElement!.id, figures.previousElementSibling!.className];
+    })).toEqual(["p-sum", "survey summaryIntro"]);
+    expect(await page.locator("#zoomPair").evaluate((el) => el.getBoundingClientRect().width), "the groups are not drawn").toBe(0);
+    if (height > 500) {
+      for (const id of ["#zi", "#zo", "#zf"]) {
+        await expect(page.locator(id)).toBeVisible();
+        expect(await page.locator(id).evaluate((el) => el.getBoundingClientRect().width)).toBe(44);
+      }
+    } else {
+      await expect(page.locator("#zi")).toBeHidden();
+      await expect(page.locator("#zo")).toBeHidden();
+    }
+  }
+});

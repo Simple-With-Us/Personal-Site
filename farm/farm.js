@@ -682,6 +682,35 @@ function widePaint(){
   g.save();spin(g);g.beginPath();g.rect(l,u,r-l,d-u);g.rect(ox+1,oy+1,2016*s-2,1880*s-2);g.clip('evenodd');
   wideDraw(g,own,ox,oy,s,s);g.restore();
  }
+ landEnd(near,own);
+}
+// The tone past the last land photo:  the middle color of that photo's rim, as dark as the darker land.
+const wideTones=new WeakMap();
+function wideTone(i){
+ let tone=wideTones.get(i);
+ if(tone)return tone;
+ const n=12,c=document.createElement('canvas');c.width=c.height=n;
+ const u=c.getContext('2d',{willReadFrequently:true});u.drawImage(i,0,0,n,n);
+ const d=u.getImageData(0,0,n,n).data,sum=[0,0,0];let count=0;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!x||!y||x===n-1||y===n-1){for(let j=0;j<3;j++)sum[j]+=d[4*(y*n+x)+j];count++}
+ tone=[32,38,31].map((v,j)=>Math.round(sum[j]/count*DARKER+v*(1-DARKER)));wideTones.set(i,tone);
+ return tone;
+}
+// Zoomed out far enough, as with large text on a phone, the screen reaches past the last land photo.
+// It fades there into one plain tone, so the end of the photo doesn't look like a fault, and nothing looks like land that isn't.
+function landEnd(near,own){
+ const other=wideNear(),mine=own&&wideIm[own]?.ok?own:'',k=other||mine;
+ if(!k)return;
+ const a=other?WIDE.own[other]:[0,0,0,0],b=mine?WIDE.own[mine]:[0,0,0,0],reach=a.map((v,i)=>Math.max(v,b[i]));
+ if(!pastEdge(reach))return;
+ const[l,r,u,d]=reach,tone=wideTone(wideIm[k].i).join(),x=ox-l*s,y=oy-u*s,w=(2016+l+r)*s,h=(1880+u+d)*s,f=Math.min(48,w/8,h/8),[x0,y0,x1,y1]=screenBox();
+ g.save();spin(g);g.fillStyle=`rgb(${tone})`;
+ g.beginPath();g.rect(x0,y0,x1-x0,y1-y0);g.rect(x+1,y+1,w-2,h-2);g.fill('evenodd');
+ for(const[ax,ay,bx,by,...strip]of[[x,0,x+f,0,x,y,f,h],[x+w,0,x+w-f,0,x+w-f,y,f,h],[0,y,0,y+f,x,y,w,f],[0,y+h,0,y+h-f,x,y+h-f,w,f]]){
+  const fade=g.createLinearGradient(ax,ay,bx,by);fade.addColorStop(0,`rgb(${tone})`);fade.addColorStop(1,`rgba(${tone},0)`);
+  g.fillStyle=fade;g.fillRect(...strip);
+ }
+ g.restore();
 }
 // The cover over a photo's filler, with the darker photo showing in it.
 function wideMask(t,k){
@@ -1644,11 +1673,36 @@ function focusMap(){
  cv.focus({preventScroll:true})
 }
 // The handle lifts the sheet over the map and folds it back to its peek.
-$('sheetHandle').onclick=()=>{
+const sheetHandle=$('sheetHandle');let pull=null;
+sheetHandle.onclick=e=>{
+ const after=pull?.by&&e.timeStamp-pull.end<500;pull=null;
+ if(e.detail&&after)return;   // the end of a pull is not a tap, but a later click with no touch before it, as from a screen reader, is one
  if(phone()&&scrollY>0)return focusMap();
  scrollTo(0,map.offsetHeight);
  activeTab()?.focus({preventScroll:true})
 };
+// A pull on the handle moves the sheet with the finger, and it goes on to its peek or all the way up when let go.
+sheetHandle.addEventListener('pointerdown',e=>{
+ if(pull&&!pull.done&&sheetHandle.hasPointerCapture(pull.id))return;   // a second finger does not take the pull over
+ pull=null;
+ if(!peekView.matches||e.button)return;
+ pull={id:e.pointerId,y:e.clientY,from:Math.min(scrollY,map.offsetHeight),by:0};
+ sheetHandle.setPointerCapture(e.pointerId)
+});
+sheetHandle.addEventListener('pointermove',e=>{
+ if(pull?.id!==e.pointerId||pull.done)return;
+ const by=pull.y-e.clientY,top=map.offsetHeight;
+ // with the text open there is nothing further up, so only a pull down counts
+ if(!pull.by&&(Math.abs(by)<8||by>0&&scrollY>=top))return;
+ pull.by=by||1;scrollTo({top:Math.max(0,Math.min(top,pull.from+by)),behavior:'instant'})
+});
+for(const type of ['pointerup','pointercancel'])sheetHandle.addEventListener(type,e=>{
+ if(pull?.id!==e.pointerId||pull.done)return;
+ pull.done=true;pull.end=e.timeStamp;
+ if(!pull.by)return;
+ const top=map.offsetHeight,up=Math.abs(pull.by)<40?pull.from>top/2:pull.by>0;
+ scrollTo({top:up?top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+});
 // On small screens the reading panel can cover controls that still have
 // viewport coordinates inside the sticky map.
 map.addEventListener('focusin',e=>{
@@ -1690,8 +1744,16 @@ const wideSet=w=>{const b=$('wide'),t=w?'make this panel narrower':'make this pa
 const EXPAND='<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>Full Screen',SHRINK='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Exit Full Screen';
 // One turn of the phone can arrive as several changes of size.  Judge them all by the view the person left:
 // turning back returns it, and a farm that was all in view is fitted again if the turn would cut it off.
+// So is a view the person moved themself, if the turn would leave the farm mostly out of sight.  A view closer
+// than the whole farm, where the farm was bigger than the map they left, is theirs to keep, and so is a small farm that still shows whole.
+// A change of text size changes a phone's width with no turn:  a view of the whole farm is fitted to the new size,
+// and going back returns it.  A closer view, and a change of height alone, stay as they are.
 // The map keeps its angle through all of this.
 const farmShows=()=>{const b=turnedBox(ALLB,ALLP);return b[0]*s+ox>=0&&b[1]*s+oy>=0&&b[2]*s+ox<=W&&b[3]*s+oy<=Hh};
+const closer=v=>{const b=turnedBox(ALLB,ALLP);return(b[2]-b[0])*s>v.w||(b[3]-b[1])*s>v.h};
+// The share of the farm, or of the free part of the map when that is the smaller, where the two overlap.
+const farmShare=()=>{const b=turnedBox(ALLB,ALLP),i=ins(),across=(a,z,o,l,h)=>Math.max(0,Math.min(z*s+o,h)-Math.max(a*s+o,l));
+ return across(b[0],b[2],ox,i.l,W-i.r)*across(b[1],b[3],oy,i.u,Hh-i.b)/Math.min((b[2]-b[0])*(b[3]-b[1])*s*s,(W-i.l-i.r)*(Hh-i.u-i.b))};
 const screenSize=()=>[document.documentElement.clientWidth,document.documentElement.clientHeight];
 let leftView=null,screenWas=screenSize();
 function keepView(w,h){
@@ -1702,7 +1764,8 @@ function keepView(w,h){
  if(v.whole&&turned&&!farmShows()){
   [ox,oy,s]=shifted;
   if(!farmShows()){fit(ALLB,phone()?10:20);home=null;return true}
- }
+ }else if(v.whole&&!turned&&a!==v.screen[0]&&phone()&&W!==v.w){fit(ALLB,phone()?10:20);home=null;return true}
+ else if(turned&&!farmShows()&&selTract<0&&card.style.display!=='block'&&!closer(v)&&farmShare()<.5){fit(ALLB,phone()?10:20);home=null;return true}
 }
 function resized(){
  if(matchMedia('print').matches||map.classList.contains('printing'))return;
@@ -2342,10 +2405,14 @@ const most=p=>{const A=AREAS[yr],r=A.a[p===al?6:F.tracts.indexOf(p)],j=r.indexOf
 function tractPane(){const T=F.tracts,row=(cells,i)=>'<tr'+(i==null?' style="font-weight:600"':' class="s'+(i===selTract?' sel':'')+'" tabindex="0" data-i="'+i+'"')+'>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
  const col=yr==='dec'?['live pines','likely dead pines','possible dead pines']:RD[yr]?RD[yr].cat.map(w=>RD[yr].w[w].short||RD[yr].w[w].name):AREAS[yr]?['mostly']:HDT[yr]?['canopy height']:onlyT(yr)||onlyTot(yr)?['live pines']:['tree data'];
  const val=(p,i)=>HDT[yr]?['most acres in: '+(i<0?(()=>{const j=[1,2,3,4,5,6,7,8].reduce((b,n)=>hAcre(n,[yr])>hAcre(b,[yr])?n:b,1);return hLab(j)+' ('+hAcre(j,[yr]).toFixed(1)+' acres)'})():HDT[yr].t[i+1]?hTop(HDT[yr].t[i+1]):(HDT[yr].u||[]).includes(String(i+1))?'in the picture, no acres by range':'none tested')]:yr==='dec'?['~'+fmt(p.est[0])+'<br>'+rng(p.est)+'<br><span class="rg">'+fmt(p.live)+' dots</span>',fmt(p.likely),fmt(p.dead-p.likely)]:RD[yr]?RD[yr].cat.map(w=>fmt(rc(yr,F.tracts.indexOf(p))[w])):AREAS[yr]?[most(p)]:onlyT(yr)?[F.tracts.indexOf(p)+1===onlyT(yr).pine[0][0]?est(onlyT(yr).est)+'<br><span class="rg">'+fmt(dotSum(yr))+' dots</span>':p===al?'Tract 3 only':'not on this date']:onlyTot(yr)?[totOf(yr,i+1)?est(totOf(yr,i+1).slice(1)):i<0?'Tracts 2 to 4 only':'not counted']:['no data'];
+ // A height picture can arrive late and draw the same card again:  a Show button keeps the focus, by date and place in the list.
+ const a=document.activeElement,of=yr+' '+selTract,date=$('p-tracts').dataset.of===of&&a?.closest('#tdates')&&a.dataset.date,nth=date?dateButtons(date).indexOf(a):0;
+ $('p-tracts').dataset.of=of;
  $('p-tracts').innerHTML='<div id="td" tabindex="-1" role="region" aria-label="Selected Tract"></div><h1>Tract by Tract</h1><p class="mut">'+(RD[yr]?'These are the likely and possible dead pines of December 2026 that were read on the '+RD[yr].when+' photo.'+(RD[yr].no?'  Those under “no photo” had no usable photo and were not read.':''):AREAS[yr]?'This is the kind of ground that covers the most acres in each tract in '+YEARS[yr].name+'.  Pick a tract to go there.':HDT[yr]?'This is the canopy height range with the most acres in each tract in '+HDT[yr].w+'.  Pick a tract to go there.':onlyT(yr)?YEARS[yr].name+' covers Tract 3 only.  Nothing was counted outside the planted outline.  '+GAPS+'  Pick a tract to go there.':onlyTot(yr)?'Live pines are likely totals for '+YEARS[yr].name+', with their range.  '+onlyTot(yr).without+'  Pick a tract to go there.':yr!=='dec'?'There is no tree data for '+YEARS[yr].name+'.':'Live pines are estimated trees, with the dots on the map below them.  Dead pines are dots, not an estimate.  Pick a tract to go there.')+'</p><table class="byTract"><thead><tr><th>tract</th><th>whole tract acres</th>'+col.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'
   +T.map((p,i)=>row([i+1,p.ac.toFixed(1),...val(p,i)],i)).join('')+row(['all',al.ac.toFixed(1),...val(al,-1)])+'</tbody></table>'+(yr==='dec'?'<p class="mut" style="margin-top:10px">'+FEWER+'</p><h2>Live Pines per Pine Acre</h2><p class="mut">'+PINEAC+'</p><table><thead><tr><th>tract</th><th>pine acres</th><th>live pines per pine acre</th></tr></thead><tbody>'+T.concat(al).map((p,i)=>'<tr'+(i>5?' style="font-weight:600"':'')+'><td>'+(i>5?'all':i+1)+'</td><td>'+p.pine_ac.toFixed(1)+'</td><td>'+(p.est_acre?est(p.est_acre):'too few pines')+'</td></tr>').join('')+'</tbody></table>':'')+dlBox();
  fitTables($('p-tracts'),'Tracts');
- $('p-tracts').querySelectorAll('tr.s').forEach(e=>{const f=()=>goTract(+e.dataset.i);e.onclick=f;e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}}});tractCard()}
+ $('p-tracts').querySelectorAll('tr.s').forEach(e=>{const f=()=>goTract(+e.dataset.i);e.onclick=f;e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}}});tractCard();
+ if(date)dateButtons(date)[nth]?.focus({preventScroll:true})}
 // ---- where a chosen tract's figures come from, for the newest photo:  one closed line, like the downloads.  It says only what the card above it and Summary do not say for this tract, then points to Summary.
 // HDS runs from the newest height date, so the first date with figures for a tract is its last reading
 const lastHeight=k=>HDS.find(h=>h.t[k])||null;
@@ -2373,7 +2440,7 @@ const datesOpen=()=>{globalThis.TDOpen=globalThis.TDOpen||false;return globalThi
 // a photo's pixel size, when the page says it in two words
 const fine=id=>{const o=YEARS[id].old;return o&&/^[\d.]+ (inches|ft)$/.test(o.px)?' <span class="mut">'+o.px+'</span>':''};
 // the page's words for a count's two tests are the column heads of its table in Summary
-const dateRows=rows=>'<div class="dateBody">'+rows.map(r=>'<div class="dateRow" data-date="'+r[0]+'"><div class="dateTop"><span'+(photo===r[0]?' class="now" aria-current="true"':'')+'>'+YEARS[r[0]].name+fine(r[0])+'</span><button type="button" class="btn" data-date="'+r[0]+'" aria-label="Show '+YEARS[r[0]].name+'">Show</button></div><p>'+r[1]+'</p>'+(r[2]?'<p class="mut">'+r[2]+'</p>':'')+'</div>').join('')+'</div>';
+const dateRows=(head,rows)=>'<strong class="tractMarks">'+head+'</strong><div class="dateBody">'+rows.map(r=>'<div class="dateRow" data-date="'+r[0]+'"><div class="dateTop"><span'+(photo===r[0]?' class="now" aria-current="true"':'')+'>'+YEARS[r[0]].name+fine(r[0])+'</span><button type="button" class="btn" data-date="'+r[0]+'" aria-label="Show '+YEARS[r[0]].name+', '+head+'">Show</button></div><p>'+r[1]+'</p>'+(r[2]?'<p class="mut">'+r[2]+'</p>':'')+'</div>').join('')+'</div>';
 function tractDates(i){
  const k=i+1,t=F.tracts[i],dots=[],estimates=[];
  for(const id of D.order){
@@ -2384,8 +2451,8 @@ function tractDates(i){
  }
  if(!dots.length&&!estimates.length)return'';
  return '<details id="tdates" class="dlBox tractDates"'+(datesOpen()?' open':'')+'><summary>Counts by Date</summary><p>'+DATES_NOTE+'</p>'
-  +(dots.length?'<strong class="tractMarks">Pine Dots on the Photo</strong>'+dateRows(dots):'')
-  +(estimates.length?'<strong class="tractMarks">Estimated Live Pines</strong>'+dateRows(estimates):'')+'</details>'
+  +(dots.length?dateRows('Pine Dots on the Photo',dots):'')
+  +(estimates.length?dateRows('Estimated Live Pines',estimates):'')+'</details>'
 }
 // Show opens a date over the tract, with the overlay back on its own photo, as the photo menu does.  The card is drawn again, so the map takes the focus, as it does for Back to Map.
 function showTractDate(id,i){
@@ -2611,9 +2678,9 @@ readMapLink();
 let priorView=null,choiceEvent=null,shownRow=null,viewHash=location.hash;   // the address the map last answered to
 // Each entry has a number, so one step Back can be told from Forward and from a jump.
 let place=history.state?.place||0;
-function remember(method,hash,shown){
+function remember(method,hash,shown,again){
  const n=method==='pushState'?place+1:place;
- try{history[method]({farmView:hash,place:n,shown},'',hash);place=n;viewHash=location.hash}catch(e){/* Sharing still works if browser history is unavailable. */}
+ try{history[method]({farmView:hash,place:n,shown,again},'',hash);place=n;viewHash=location.hash}catch(e){/* Sharing still works if browser history is unavailable. */}
 }
 // The Show buttons of one date in Counts by Date:  a date can have one in each of its two lists.
 const dateButtons=date=>[...$('td').querySelectorAll('#tdates button[data-date]')].filter(b=>b.dataset.date===date);
@@ -2645,7 +2712,9 @@ for(const type of ['change','click','keydown']){
  document.addEventListener(type,e=>{
   if(!priorView||choiceEvent!==e)return;
   const before=priorView,after=mapLink();priorView=choiceEvent=null;
-  if(before!==after){remember('replaceState',before,shownRow);remember('pushState',after)}
+  // A Show button that moves the focus out of the list is a step too, though the date may be open already.  The same button pressed again adds none.
+  const row=shownRow?.join(),step=row&&history.state?.again!==row&&!document.activeElement?.closest('#tdates');
+  if(before!==after||step){remember('replaceState',before,shownRow);remember('pushState',after,undefined,row)}
  });
 }
 window.addEventListener('popstate',e=>{
@@ -2665,9 +2734,9 @@ window.addEventListener('popstate',e=>{
  // The browser puts back its own saved scroll after this event, so the page moves a frame later.
  requestAnimationFrame(()=>{
   if(shown&&backToRow(...shown))return;
-  // On a phone a restored tract can leave the focus on its card below the screen.  The map takes it then.
-  const card=$('td'),r=card.getBoundingClientRect();
-  if(phone()&&document.activeElement===card&&(r.top>=innerHeight||r.bottom<=0))cv.focus({preventScroll:true})
+  // On a phone a restored tract can leave the focus on its card, or a button in it, below the screen.  The map takes it then.
+  const a=document.activeElement,card=$('td'),r=a.getBoundingClientRect();
+  if(phone()&&card.contains(a)&&(r.top>=innerHeight||r.bottom<=0))cv.focus({preventScroll:true})
  });
 });
 function closeShare(){

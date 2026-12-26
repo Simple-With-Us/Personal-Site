@@ -498,6 +498,223 @@ for (const [width, height] of PHONES) {
   });
 }
 
+// ---- a pull on the handle
+const scrolled = (page: Page) => page.evaluate(() => Math.round(scrollY));
+const liftOf = (page: Page) => page.locator("#map").evaluate((el) => (el as HTMLElement).offsetHeight);
+async function sheetAt(page: Page, y: number) {
+  await page.evaluate((to) => scrollTo(0, to), y);
+  await expect.poll(() => scrolled(page)).toBe(y);
+}
+
+// Real touches on the handle, through the browser's own input.  Each finger is given as how far it is down from where the handle
+// was when the first one landed.  The laptop takes on touch here, which can change its sizes, so this comes before any are read.
+async function fingers(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  let at = { x: 0, y: 0 };
+  return async (type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", ...down: number[]) => {
+    if (type === "touchStart" && down.length === 1) {
+      const box = (await page.locator("#sheetHandle").boundingBox())!;
+      at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: down.map((dy, id) => ({ x: at.x + id * 60, y: at.y + dy, id })) });
+    // The browser hands a move to the page with its next frame.
+    await page.evaluate(() => new Promise(next => requestAnimationFrame(() => requestAnimationFrame(next))));
+  };
+}
+type Fingers = Awaited<ReturnType<typeof fingers>>;
+// One finger goes down on the handle and travels, down the screen when `far` is positive.  It is still on the glass.
+async function hold(send: Fingers, far: number) {
+  await send("touchStart", 0);
+  for (let i = 1; i <= 8; i += 1) await send("touchMove", far * i / 8);
+}
+// A whole pull.  While the finger is down the sheet has gone as far as the finger.
+async function pull(page: Page, send: Fingers, far: number) {
+  const from = Math.min(await scrolled(page), await liftOf(page));
+  await hold(send, far);
+  expect(await scrolled(page), `the sheet follows a pull of ${far}`).toBe(from - far);
+  await send("touchEnd");
+}
+
+for (const [width, height] of PHONES) {
+  test(`a pull on the handle moves the sheet, which goes on to its peek or all the way up, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    const send = await fingers(page), lift = await liftOf(page);
+    await sheetAt(page, lift);
+    await pull(page, send, 120);
+    await expectFolded(page);
+
+    await sheetAt(page, lift + 300);
+    await pull(page, send, 120);
+    await expectFolded(page);
+
+    // a short pull goes back to where the sheet was
+    await sheetAt(page, lift);
+    await pull(page, send, 25);
+    await expectLifted(page);
+    await expect.poll(() => scrolled(page)).toBe(lift);
+
+    await sheetAt(page, 0);
+    await pull(page, send, -120);
+    await expectLifted(page);
+    await expect.poll(() => scrolled(page)).toBe(lift);
+
+    await sheetAt(page, 0);
+    await pull(page, send, -25);
+    await expectFolded(page);
+  });
+
+  test(`after a pull a tap, Enter and Space work the handle as before, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    const handle = page.locator("#sheetHandle"), send = await fingers(page);
+    await pull(page, send, -120);
+    await expectLifted(page);
+    await handle.press("Enter");
+    await expectFolded(page);
+    await pull(page, send, -120);
+    await expectLifted(page);
+    await pull(page, send, 120);
+    await expectFolded(page);
+    await handle.press("Space");
+    await expectLifted(page);
+    await pull(page, send, 120);
+    await expectFolded(page);
+    await handle.click();
+    await expectLifted(page);
+    await handle.click();
+    await expectFolded(page);
+  });
+
+  // A screen reader can click the handle with no touch before it, and the click can look like one from a finger.
+  test(`a click with no touch before it works the handle after a pull, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    const send = await fingers(page);
+    await pull(page, send, -120);
+    await expectLifted(page);
+    // For half a second after a pull, the page takes a click as the end of that pull.  Wait that out on the page's own clock.
+    const pulled = await page.evaluate(() => performance.now());
+    await page.waitForFunction((from) => performance.now() - from > 550, pulled);
+    await page.locator("#sheetHandle").evaluate((el) => el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })));
+    await expectFolded(page);
+  });
+
+  test(`a pull with a mouse is not also a tap, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    const lift = await liftOf(page);
+    const drag = async (far: number) => {
+      const from = await scrolled(page), box = (await page.locator("#sheetHandle").boundingBox())!;
+      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + far, { steps: 8 });
+      await expect.poll(() => scrolled(page)).toBe(from - far);
+      await page.mouse.up();
+    };
+    await drag(-120);
+    await expectLifted(page);
+    await expect.poll(() => scrolled(page)).toBe(lift);
+    await drag(25);
+    await expectLifted(page);
+    await expect.poll(() => scrolled(page)).toBe(lift);
+  });
+
+  test(`a second finger or a cancelled touch does not leave the sheet halfway, ${width}x${height}`, async ({ page }) => {
+    await openPhone(page, width, height);
+    const send = await fingers(page), lift = await liftOf(page);
+
+    await sheetAt(page, lift);
+    await hold(send, 60);
+    // another finger lands on the handle, where it is now, and the first one goes on
+    await send("touchStart", 60, 60);
+    await send("touchMove", 120, 60);
+    expect(await scrolled(page), "the first finger still holds the sheet").toBe(lift - 120);
+    await send("touchEnd");
+    await expectFolded(page);
+
+    for (const [far, ends] of [[120, 0], [25, lift]]) {
+      await sheetAt(page, lift);
+      await hold(send, far);
+      expect(await scrolled(page)).toBe(lift - far);
+      await send("touchCancel");
+      await expect.poll(() => scrolled(page), `cancelled after ${far}`).toBe(ends);
+    }
+    await page.locator("#sheetHandle").click();
+    await expectFolded(page);
+  });
+}
+
+// The heights of a date can arrive after Back has put the focus on a Show button.  The card is drawn again then.
+for (const [width, height] of [[360, 740], [1375, 900]]) {
+  test(`a late height picture leaves the focus on the Show button that Back returned to, ${width}x${height}`, async ({ page }, info) => {
+    test.skip(info.project.name !== (width > 780 ? "desktop" : "phone-390"), "One browser for each size.");
+    let release = () => undefined as void;
+    const held = new Promise<void>(done => { release = done; });
+    await page.route("**/heights/*.png", async (route) => { await held; await route.continue(); });
+    await openPhone(page, width, height);
+    await page.locator('#ph select[data-s="ov"]').selectOption({ label: "heights, December 2026" });
+    await page.locator("#t-tracts").click();
+    await page.locator('#p-tracts tr.s[data-i="2"]').click();
+    await page.locator("#tdates summary").click();
+    const show = page.getByRole("button", { name: "Show Early 2024, Pine Dots on the Photo" });
+    await show.click();
+    await page.goBack();
+    await expect(show).toBeFocused();
+    const before = await show.elementHandle();
+    release();
+    await expect.poll(() => before!.evaluate(el => el.isConnected), "the card was drawn again").toBe(false);
+    await expect(show).toBeFocused();
+  });
+}
+
+// Show for the date already open changes no address, but it folds the sheet and takes the focus, so Back returns to it.
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+  test(`Back after Show for the date already open returns to its button, then leaves the tract, ${width}x${height}`, async ({ page }, info) => {
+    test.skip(info.project.name !== (width > 780 ? "desktop" : "phone-390"), "One browser for each size.");
+    const phone = width <= 780;
+    const tract = () => page.evaluate(() => (0, eval)("selTract") as number);
+    const entries = () => page.evaluate(() => history.length);
+    for (const how of ["pointer", "Enter", "Space"]) {
+      await openPhone(page, width, height);
+      await page.locator("#t-tracts").click();
+      await page.locator('#p-tracts tr.s[data-i="2"]').click();
+      await page.locator("#tdates summary").click();
+      const show = page.locator('#tdates button[data-date="dec"]').last();
+      const before = await entries();
+      if (how !== "pointer") await show.press(how);
+      else if (phone) await show.tap();
+      else await show.click();
+      await expect(page.locator("#c"), how).toBeFocused();
+      if (phone) await expectFolded(page);
+      expect(await entries(), `one entry for ${how}`).toBe(before + 1);
+      // the same button pressed again adds no entry, so one Back still returns to it
+      if (how !== "pointer") await show.press(how);
+      else if (phone) await show.tap();
+      else await show.click();
+      await expect(page.locator("#c"), how).toBeFocused();
+      expect(await entries(), `no entry for a second ${how}`).toBe(before + 1);
+
+      await page.goBack();
+      await expect(show, how).toBeFocused();
+      await expectUncovered(show, `the Show button used by ${how}`);
+      expect(await tract(), how).toBe(2);
+      await expect(page.locator("#t-tracts")).toHaveAttribute("aria-selected", "true");
+      if (phone) await expectLifted(page);
+
+      await page.goBack();
+      await expect.poll(tract, how).toBe(-1);
+
+      await page.goForward();
+      await expect.poll(tract, how).toBe(2);
+      await page.goForward();
+      await expect.poll(tract, how).toBe(2);
+      await expect.poll(() => page.evaluate(() => {
+        const r = document.activeElement!.getBoundingClientRect();
+        return r.top < innerHeight && r.bottom > 0;
+      }), `the focus is on the screen after Forward, ${how}`).toBe(true);
+    }
+  });
+}
+
 for (const [width, height] of [[360, 740], [320, 568], [1375, 900]]) {
   test(`Back from a date opened in Counts by Date returns to its Show button, ${width}x${height}`, async ({ page }, info) => {
     test.skip(info.project.name !== (width > 780 ? "desktop" : "phone-390"), "One browser for each size.");
@@ -512,7 +729,7 @@ for (const [width, height] of [[360, 740], [320, 568], [1375, 900]]) {
     await page.locator('#p-tracts tr.s[data-i="2"]').click();
     await page.locator("#tdates summary").click();
     // the last of a date's buttons:  where it has two, that is the one under the estimates
-    const show = page.getByRole("button", { name: "Show Early 2024" }).last();
+    const show = page.getByRole("button", { name: "Show Early 2024, Pine Dots on the Photo" });
     await show.click();
     await expect.poll(at).not.toBe("dec");
     const opened = await at();

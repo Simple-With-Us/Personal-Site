@@ -1377,6 +1377,74 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
   });
 }
 
+// The visitor's own view:  a spot in the middle of the farm's box, put where asked.
+async function moveFarm(page: Page, at: (c: Camera) => Spot, scale: (c: Camera) => number = c => c.s) {
+  const land = (await outlines(page)).flat(), xs = land.map(p => p[0]), ys = land.map(p => p[1]);
+  const heart: Spot = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+  const c = await camera(page);
+  await read(page, "userMoved();0");
+  await look(page, heart, at(c), scale(c), c.turn / RAD);
+}
+const wholeFarmIn = async (page: Page) => {
+  const c = await camera(page);
+  return (await outlines(page)).flat().every(p => { const [x, y] = place(c, p); return x >= 0 && y >= 0 && x <= c.W && y <= c.H; });
+};
+// Most of the farm off the right side of a phone on its side.  Upright, the same view would hold even less.
+const pushedOut = (c: Camera): Spot => [c.W, c.H / 2];
+
+for (const [width, height] of [[390, 844], [320, 568]]) {
+  test(`a farm moved mostly out of sight is fitted when the phone is turned upright, and turning back returns it, ${width} × ${height}`, async ({ page }) => {
+    phoneSizes();
+    for (const deg of [0, 35]) {
+      await page.setViewportSize({ width: height, height: width });
+      await page.goto("/");
+      // The whole farm, fitted at this angle.
+      await read(page, `turnTo(${deg * RAD});wholeFarm();0`);
+      await moveFarm(page, pushedOut);
+      const own = await camera(page);
+      expect(await wholeFarmIn(page)).toBe(false);
+      await resize(page, width, height);
+      const upright = await camera(page);
+      expect(await wholeFarmIn(page), `upright at ${deg}`).toBe(true);
+      expect(upright.turn).toBe(own.turn);
+      await resize(page, height, width);
+      expect(await camera(page), `the view that was left, at ${deg}`).toEqual(own);
+      await resize(page, width, height);
+      expect(await camera(page), `upright again at ${deg}`).toEqual(upright);
+    }
+  });
+
+  test(`a closer view, a chosen tract and an open tree card keep their view through a turn, ${width} × ${height}`, async ({ page }) => {
+    phoneSizes();
+    const inTheMiddle = (c: Camera) => ground(c, [c.W / 2, c.H / 2]);
+    for (const view of ["closer", "tract", "card"]) {
+      await page.setViewportSize({ width: height, height: width });
+      await page.goto("/");
+      // The scale at which the whole farm fits this map.
+      const fitted = (await camera(page)).s;
+      if (view === "closer") await moveFarm(page, c => [c.W / 2, c.H / 2], () => 4);
+      else {
+        if (view === "tract") await read(page, "goTract(2);turnTo(0);0");
+        else {
+          const tree = await loneTree(page);
+          await read(page, `userMoved();sel=${tree.i};treeCard(${tree.i});draw();0`);
+          await expect(page.locator("#card")).toBeVisible();
+        }
+        // The same far push that is fitted again when nothing is chosen.
+        await moveFarm(page, pushedOut, () => fitted);
+      }
+      const own = await camera(page);
+      expect(await wholeFarmIn(page), view).toBe(false);
+      await resize(page, width, height);
+      const upright = await camera(page);
+      expect([upright.s, upright.turn], view).toEqual([own.s, own.turn]);
+      expect(apart(inTheMiddle(upright), inTheMiddle(own)), view).toBeLessThan(1e-6);
+      await resize(page, height, width);
+      expect(await camera(page), `${view}, back`).toEqual(own);
+    }
+  });
+}
+
 // Safari's 200% text lays the page out at half the phone's width:  440 and 390 become 220 and 195.
 test("the compass can be tapped with Safari's 200% text, with and without a card", async ({ page }) => {
   phoneSizes();
@@ -1613,4 +1681,74 @@ test("Back from Compare and Forward to it leave the turned map as it is", async 
   await page.goBack();
   await expect(photo).toHaveValue("feb");
   expect(await degrees(page)).toBeCloseTo(30, 9);
+});
+
+// A change of text size changes the width of a phone's screen, with no turn.
+for (const [from, to] of [[[201, 345], [402, 690]], [[402, 690], [201, 345]]]) {
+  test(`a farm moved a little is fitted again when the text size changes the screen from ${from.join(" × ")} to ${to.join(" × ")}, and comes back`, async ({ page }) => {
+    phoneSizes();
+    await page.setViewportSize({ width: from[0], height: from[1] });
+    await page.goto("/");
+    // Where an untouched map lands after the same change of size.
+    await resize(page, to[0], to[1]);
+    const fitted = await camera(page);
+    await resize(page, from[0], from[1]);
+    await read(page, "userMoved();home=null;ox+=3;oy+=2;draw();0");
+    const own = await camera(page);
+    expect(await wholeFarmIn(page)).toBe(true);
+    await resize(page, to[0], to[1]);
+    const there = await camera(page);
+    expect(there.s).toBeCloseTo(fitted.s, 6);
+    expect(there.ox).toBeCloseTo(fitted.ox, 3);
+    expect(there.oy).toBeCloseTo(fitted.oy, 3);
+    await resize(page, from[0], from[1]);
+    const back = await camera(page);
+    expect(back.s).toBeCloseTo(own.s, 6);
+    expect(back.ox).toBeCloseTo(own.ox, 3);
+    expect(back.oy).toBeCloseTo(own.oy, 3);
+  });
+}
+
+test("a close view, and a change of height alone, keep their scale when the screen changes without a turn", async ({ page }) => {
+  phoneSizes();
+  await page.setViewportSize({ width: 201, height: 345 });
+  await page.goto("/");
+  await read(page, "userMoved();home=null;ox+=3;draw();0");
+  const whole = await camera(page);
+  await resize(page, 201, 300);
+  expect((await camera(page)).s).toBe(whole.s);
+  await resize(page, 201, 345);
+  await read(page, "zoom(4,W/2,Hh/2);0");
+  const close = await camera(page);
+  await resize(page, 402, 690);
+  expect((await camera(page)).s).toBe(close.s);
+});
+
+test("a chosen tract and an open tree card stay in view when the screen gets wider without a turn", async ({ page }) => {
+  phoneSizes();
+  for (const what of ["goTract(2)", "sel=K.indexOf(1);treeCard(sel)"]) {
+    await page.setViewportSize({ width: 268, height: 460 });
+    await page.goto("/");
+    await read(page, `wholeFarm();${what};userMoved();home=null;draw();0`);
+    await resize(page, 402, 690);
+    const c = await camera(page);
+    const spots = what.startsWith("goTract") ? (await outlines(page))[2] as Spot[]
+      : [TREE.parse(await read(page, "({i:sel,at:[X[sel]/10,Y[sel]/10]})")).at as Spot];
+    for (const spot of spots) {
+      const [x, y] = place(c, spot);
+      expect(x >= -1 && x <= c.W + 1 && y >= -1 && y <= c.H + 1, what).toBe(true);
+    }
+  }
+});
+
+test("a moved view keeps its scale in Full Screen and in a narrower desktop window", async ({ page }) => {
+  test.skip(test.info().project.name !== "desktop", "A wide window");
+  await page.goto("/");
+  await read(page, "userMoved();home=null;ox+=3;draw();0");
+  const own = await camera(page);
+  await page.locator("#full").click();
+  expect((await camera(page)).s).toBe(own.s);
+  await page.locator("#full").click();
+  await resize(page, 1200, 900);
+  expect((await camera(page)).s).toBe(own.s);
 });

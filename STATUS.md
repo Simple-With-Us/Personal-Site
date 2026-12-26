@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-26: A pull on the handle of the farm map's phone sheet now moves the sheet.  A turn of the phone fits the farm again when it would be mostly out of sight.  A Show button in Counts by Date keeps the focus when the card is drawn again.  Back after Show for the date already open returns to the button, and each Show button names its list.  At large text the land photo fades to a plain tone, and the farm is fitted again when the text size changes.  See [sheet pull, turning and focus](docs/rollouts/2026-12-26-farm-sheet-pull.md).
+
 - 2026-12-25: On an upright phone, a tab tapped on the farm map's peeking sheet now lifts the sheet to that tab.  Back from a date opened in Counts by Date returns to the Show button that was used.  The sheet's handle is named Farm Details.  Photo Only on another date than the figures takes the December figures off the map.  See [sheet taps, Back and Photo Only](docs/rollouts/2026-12-25-farm-tab-tap.md).
 
 - 2026-12-25: GitHub runs the farm map's browser tests in four parts, because one runner could not finish them in 15 minutes, and its layout tests once more in a wide font.  See [tests in parts](docs/rollouts/2026-12-25-farm-tests-in-parts.md).

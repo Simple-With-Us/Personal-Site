@@ -432,3 +432,64 @@ test("heights from another release are refused, even with one for every dot", as
   await expect(page.locator("#card h3")).toBeVisible();
   await expect(page.locator("#card .canopyHere")).toHaveCount(0);
 });
+
+// ---- large text on a phone draws the farm so small that the screen reaches past the last land photo
+const NONE = [32, 38, 31];
+// How many of the map's pixels are the plain background, and a mark of all of them and of those in the box around the farm.
+const survey = (page: Page) => page.evaluate(none => {
+  globalThis.eval("paint()");
+  const [s, ox, oy, turn, q, pts] = globalThis.eval("[s,ox,oy,turn,window.devicePixelRatio||1,D.tracts.flatMap(t=>t.r.flat())]");
+  const c = document.querySelector<HTMLCanvasElement>("#c")!, d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+  const at = (pts as number[][]).map(([x, y]) => [(x * Math.cos(turn) - y * Math.sin(turn)) * s + ox, (x * Math.sin(turn) + y * Math.cos(turn)) * s + oy]);
+  const xs = at.map(p => p[0] * q), ys = at.map(p => p[1] * q), box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  let plain = 0, all = 0, farm = 0;
+  for (let y = 0, i = 0; y < c.height; y++) for (let x = 0; x < c.width; x++, i += 4) {
+    const v = (d[i] << 16) + (d[i + 1] << 8) + d[i + 2];
+    if (d[i] === none[0] && d[i + 1] === none[1] && d[i + 2] === none[2]) plain++;
+    all = (Math.imul(all, 31) + v) | 0;
+    if (x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3]) farm = (Math.imul(farm, 31) + v) | 0;
+  }
+  return { plain, all, farm };
+}, NONE);
+// The same view drawn as it was before the photo's end faded out.
+const unfaded = async (page: Page) => {
+  await page.evaluate(() => globalThis.eval("if(typeof landEnd==='function'){window.faded=landEnd;landEnd=()=>{}}"));
+  const got = await survey(page);
+  await page.evaluate(() => globalThis.eval("if(window.faded)landEnd=window.faded"));
+  return got;
+};
+const openSize = async (page: Page, width: number, height: number) => {
+  test.skip(test.info().project.name !== "phone-390", "Explicit phone sizes");
+  await page.setViewportSize({ width, height });
+  await prepare(page);
+  await expect.poll(() => page.evaluate(() => globalThis.eval("wideNear()"))).toBe("p2022");
+};
+
+for (const [width, height] of [[268, 460], [201, 345]]) {
+  test(`past the land photo the map fades to one tone and leaves the farm as it was, ${width} × ${height}`, async ({ page }) => {
+    await openSize(page, width, height);
+    await expect.poll(async () => (await survey(page)).plain).toBe(0);
+    const now = await survey(page), before = await unfaded(page);
+    expect(before.plain).toBeGreaterThan(0);
+    expect(now.farm).toBe(before.farm);
+    await page.evaluate(() => globalThis.eval("turnTo(35*Math.PI/180);wholeFarm();draw()"));
+    expect((await unfaded(page)).plain).toBeGreaterThan(0);
+    await expect.poll(async () => (await survey(page)).plain, "turned").toBe(0);
+  });
+}
+
+test("where the land photo fills the screen, the map is as it was", async ({ page }) => {
+  await openSize(page, 402, 690);
+  await expect.poll(async () => (await survey(page)).plain).toBe(0);
+  expect((await survey(page)).all).toBe((await unfaded(page)).all);
+});
+
+for (const how of ["has not loaded", "has failed"]) test(`the plain background shows while the land photo ${how}`, async ({ page }) => {
+  test.skip(test.info().project.name !== "phone-390", "Explicit phone sizes");
+  await page.setViewportSize({ width: 201, height: 345 });
+  let asked = 0;
+  await prepare(page, undefined, () => page.route("**/photos/wide/**", route => { asked++; return how === "has failed" ? route.abort() : undefined; }));
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await expect(page.locator("#c")).not.toHaveAttribute("aria-busy", "true");
+  expect((await survey(page)).plain).toBeGreaterThan(1000);
+});

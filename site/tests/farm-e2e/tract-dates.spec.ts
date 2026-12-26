@@ -141,6 +141,9 @@ for (let index = 0; index < 6; index += 1) {
     // the groups in order, each named, and only when it has a row
     const labels = await line(page).locator("strong").allTextContents();
     expect(labels).toEqual([want.dots.length && "Pine Dots on the Photo", want.estimates.length && "Estimated Live Pines"].filter(Boolean));
+    // a date can have a button in each list, and each has a name of its own
+    const names = await line(page).locator(".dateRow button").evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
+    expect(new Set(names).size, "no two Show buttons share a name").toBe(names.length);
     for (const id of want.ringOnly) await expect(line(page).locator(`.dateRow[data-date="${id}"]`)).toHaveCount(0);
     // the note of the data folder stands over the rows
     expect((await line(page).locator(":scope > p").innerText()).replace(/\u00a0/g, " ")).toBe(
@@ -241,12 +244,13 @@ test("Show on a turned map keeps the angle and fits the tract as closely as the 
   }
 });
 
-test("each Show button is named after its date and works from the keyboard", async ({ page }) => {
+test("each Show button is named after its date and its list and works from the keyboard", async ({ page }) => {
   await chooseTract(page, 2);
   await openLine(page);
   const want = await promised(page, 2);
   const names = await line(page).locator(".dateRow button").evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
-  expect(names).toEqual(want.dots.concat(want.estimates).map((row) => `Show ${want.names[row.date]}`));
+  const listed = (rows: { date: string }[], head: string) => rows.map((row) => `Show ${want.names[row.date]}, ${head}`);
+  expect(names).toEqual(listed(want.dots, "Pine Dots on the Photo").concat(listed(want.estimates, "Estimated Live Pines")));
   const button = line(page).locator('.dateRow[data-date="jan"] button');
   await button.focus();
   await expect(button).toBeFocused();

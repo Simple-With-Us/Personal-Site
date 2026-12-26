@@ -54,6 +54,10 @@ test("the likely cause is in view for December 2026, with its reasons and signs 
   const figures = await page.evaluate("[febGreen(0), al.likely, Math.max(...D.spots.map(s => s.k))].map(v => fmt(v))") as string[];
   for (const figure of figures) await expect(more).toContainText(figure);
   await expect(more).toContainText("Photos alone can’t prove a cause.");
+  await expect(more).toContainText("~10.6 inches less rain than normal");
+  const rain = more.getByRole("link", { name: "drought.gov", exact: true });
+  await expect(rain).toHaveAttribute("href", "https://www.drought.gov/");
+  await expect(rain).toHaveAttribute("rel", "noopener");
   await expect(more.getByRole("link", { name: /Texas A&M Forest Service/ })).toHaveAttribute("rel", "noopener");
   await expect.poll(() => pane.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   // it is about December 2026, so an older date doesn’t show it, and the open line stays open on the way back

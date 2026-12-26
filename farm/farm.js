@@ -2236,12 +2236,14 @@ function fitTables(root,label,widthGuide){
  for(const {table,box} of rows){observer.observe(table);observer.observe(widthGuide||box)}
 }
 // What likely killed the pines that died since February 2026.  The first map had it, and the owner says it was right.  Photos alone can’t prove it, so it stays “likely”.
-const CAUSE='Drought stress, then engraver (Ips) beetles',BARK='https://tfsweb.tamu.edu/forest-land/forest-health/southern-pine-beetle-pine-engraver-ips-bark-beetle/';
+const CAUSE='Drought stress, then engraver (Ips) beetles',BARK='https://tfsweb.tamu.edu/forest-land/forest-health/southern-pine-beetle-pine-engraver-ips-bark-beetle/',
+ RAIN='https://www.drought.gov/'; // read December 26, 2026:  14th driest January to November in 132 years, 10.64 inches from normal
 function causeOf(green){
  return '<h2 id="cause-title">Likely Cause Since February 2026</h2>'
   +'<p id="cause"><b>'+CAUSE+'.</b>\u00a0 These beetles mostly kill pines that are already weak, often from drought.</p>'
   +'<details class="dotNotes" id="summary-cause"'+(expandedSummary.has('summary-cause')?' open':'')+'><summary>Why, and What to Look For</summary>'
   +'<p>'+fmt(green)+' of the '+fmt(al.likely)+' likely dead pines still looked green in February 2026.\u00a0 The likely dead pines stand alone or in many small groups, the biggest with '+Math.max(...D.spots.map(s=>s.k))+', not in one big patch.\u00a0 Engraver beetles in a drought often leave that pattern.</p>'
+  +'<p>From January through November 2026 this area had ~10.6 inches less rain than normal.\u00a0 Only 13 of the past 132 years were drier over those months, according to <a href="'+RAIN+'" target="_blank" rel="noopener">drought.gov</a>.</p>'
   +'<p>Signs of these beetles on a trunk:</p><ul><li>reddish-brown dust in the bark cracks or at the base</li><li>holes no wider than a pencil lead</li><li>tunnels under the bark, shaped like a Y, H or\u00a0I</li><li>small reddish-brown lumps of pitch, often missing in a drought</li></ul>'
   +'<p>S-shaped tunnels point to southern pine beetle instead, which can spread to healthy pines.\u00a0 <a href="'+BARK+'" target="_blank" rel="noopener">Texas A&amp;M Forest Service has more on both</a>.</p>'
   +'<p class="mut">Photos alone can’t prove a cause.\u00a0 A Texas A&amp;M Forest Service forester can confirm it on site.</p></details>'

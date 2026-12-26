@@ -589,12 +589,12 @@ test("every tract's name or number is clear of the map's controls at Home on a s
   expect.soft(await run<boolean>(page, "compactTractBadges()"), "numbers on a turned map at 320 × 568").toBe(false);
 });
 
-// The first line of the title:  whether it is drawn, and whether all of it is on the screen.
+// The first line of the title:  whether it is drawn, and whether all of it is on the screen, give or take the pixel of rounding the page allows.
 const titleLine = (page: Page) => page.evaluate(() => {
   const title = document.querySelector("#top h1")!, range = document.createRange();
   range.selectNodeContents(title);
   const line = range.getClientRects()[0];
-  return { drawn: getComputedStyle(document.getElementById("top")!).opacity === "1", whole: line.top >= 0 && line.bottom <= document.documentElement.clientHeight };
+  return { drawn: getComputedStyle(document.getElementById("top")!).opacity === "1", whole: line.top >= 0 && line.bottom <= document.documentElement.clientHeight + 1 };
 });
 
 test("the title under the map shows a whole line or waits until the page is scrolled", async ({ page }) => {
@@ -619,10 +619,6 @@ test("the title under the map shows a whole line or waits until the page is scro
   await page.locator('#ph select[data-s="photo"]').selectOption("feb");
   await expect(page.locator("#phn")).toBeVisible();
   await frames(page);
-  const line = await page.evaluate(() => {
-    const range = document.createRange();
-    range.selectNodeContents(document.querySelector("#top h1")!);
-    return { bottom: range.getClientRects()[0].bottom, screen: document.documentElement.clientHeight };
-  });
-  expect((await titleLine(page)).drawn, `February at 320 × 501, a line that ends at ${line.bottom} of ${line.screen}`).toBe(line.bottom <= line.screen + 1);
+  const line = await titleLine(page);
+  expect(line.drawn, "February at 320 × 501").toBe(line.whole);
 });

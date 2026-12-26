@@ -550,6 +550,39 @@ test("a tract's number and all its figures are in sight at once on a very narrow
   }
 });
 
+test("every figure in the Tracts table has its own words beside it at 200% text", async ({ page }) => {
+  for (const [width, height] of [[187, 330], [220, 395], [299, 640]]) {
+    await open(page, width, height);
+    await page.evaluate(() => document.getElementById("t-tracts")!.click());
+    for (const date of ["dec", "feb", "p2021"]) {
+      await page.locator('#ph select[data-s="photo"]').selectOption(date);
+      const table = page.locator("#p-tracts .byTract");
+      await expect(table.locator("tbody tr")).toHaveCount(7);
+      await frames(page);
+      const found = await table.evaluate(e => {
+        const heads = [...e.querySelectorAll("th")].map(h => h.textContent!), wrong: string[] = [];
+        for (const row of e.querySelectorAll("tbody tr")) {
+          let end = -Infinity;
+          [...row.children].forEach((cell, i) => {
+            const at = `${row.children[0]!.textContent} ${heads[i]}`, words = getComputedStyle(cell, "::before").content, box = cell.getBoundingClientRect(), value = cell.firstElementChild!.getBoundingClientRect();
+            if (words !== JSON.stringify(heads[i])) wrong.push(`${at}: the words are ${words}`);
+            if (value.left < box.left - .5 || value.right > box.right + .5 || value.bottom > box.bottom + .5) wrong.push(`${at}: the figure leaves its line`);
+            if (i && box.top < end - .5) wrong.push(`${at}: over the line above`);
+            if (i) end = box.bottom;
+          });
+        }
+        return wrong;
+      });
+      expect(found, `${date} at ${width} × ${height}`).toEqual([]);
+    }
+  }
+  // An ordinary phone keeps the table with its headings on top.
+  await open(page, 320, 568);
+  await page.locator("#t-tracts").tap();
+  await expect(page.locator("#p-tracts .byTract thead")).toBeVisible();
+  expect(await page.locator("#p-tracts .byTract td").nth(2).evaluate(e => getComputedStyle(e, "::before").content)).toBe("none");
+});
+
 // The tracts whose name, or number on a small map, is under a map control or past the edge of the map.
 const hiddenTracts = (page: Page) => run<string[]>(page, `(()=>{
   const box=map.getBoundingClientRect(),small=compactTractBadges(),radius=tractBadgeRadius+tractBadgeStroke/2;
@@ -587,6 +620,35 @@ test("every tract's name or number is clear of the map's controls at Home on a s
   await open(page, 320, 568);
   await run(page, "turnTo(5*Math.PI/6);fit(ALLB,10);draw();0");
   expect.soft(await run<boolean>(page, "compactTractBadges()"), "numbers on a turned map at 320 × 568").toBe(false);
+});
+
+test("zooming in and back out in Layers leaves the whole farm fitted, and a move or a zoom is kept", async ({ page }) => {
+  for (const [width, height] of [[320, 568], [390, 844]]) {
+    const view = () => run<number[]>(page, "[s,landX(W/2,Hh/2),landY(W/2,Hh/2)]");
+    const layers = async (...buttons: string[]) => {
+      await page.locator("#zl").tap();
+      for (const way of buttons) await page.locator(`#tp [data-zoom="${way}"]`).tap();
+      await page.locator("#tp button.x").tap();
+      await frames(page);
+    };
+    await open(page, width, height);
+    const start = await view();
+    for (const buttons of [["in", "out"], ["out", "in"], ["in", "in", "out", "out"]]) {
+      await layers(...buttons);
+      expect.soft(await hiddenTracts(page), `${buttons.join(", ")} at ${width} × ${height}`).toEqual([]);
+      (await view()).forEach((value, i) => expect.soft(value, `${buttons.join(", ")} at ${width} × ${height}`).toBeCloseTo(start[i], 3));
+    }
+    // One zoom stays, and so does a move between two zooms.
+    await page.locator("#zl").tap();
+    await page.locator('#tp [data-zoom="in"]').tap();
+    const [zoomed] = await view();
+    await page.locator("#tp button.x").tap();
+    await frames(page);
+    expect.soft((await view())[0], `one zoom at ${width} × ${height}`).toBe(zoomed);
+    await page.locator("#zf").tap();
+    await run(page, "zoom(1.6);ox+=40;zoom(1/1.6);0");
+    expect.soft(await run<boolean>(page, "home===null"), `a move between two zooms at ${width} × ${height}`).toBe(true);
+  }
 });
 
 // The first line of the title:  whether it is drawn, and whether all of it is on the screen, give or take the pixel of rounding the page allows.

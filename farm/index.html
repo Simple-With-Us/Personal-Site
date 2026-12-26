@@ -587,11 +587,12 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #tp .ovs{padding-inline:10px}#tp .or label{gap:5px}
 }
 @media(max-width:299px){
- /* five columns have no room here, so a tract takes two lines, and the headings the same two.  Words and numbers stay whole, and a range may turn after its dash. */
- .byTract,.byTract :is(thead,tbody){display:block}
- .byTract tr{display:grid;grid-template-columns:36px 48px minmax(0,1fr);align-items:end;padding:5px 0;border-bottom:1px solid var(--line)}.byTract:has(th:nth-child(7)) tr{grid-template-columns:36px 54px minmax(0,1fr)}
- .byTract tbody tr{align-items:start;align-content:center;min-height:44px}
- #p-tracts .byTract tr :is(td,th){grid-column:2;height:auto;border:0;padding-block:3px}#p-tracts .byTract tr :is(td,th):nth-child(odd){grid-column:3}#p-tracts .byTract tr :is(td,th):first-child{grid-column:1}
+ /* five columns have no room here, so a tract is a short list, and every figure has its heading beside it, or above it where both don't fit on a line */
+ .byTract,.byTract tbody{display:block}.byTract thead{display:none}
+ .byTract tr{display:grid;grid-template-columns:36px minmax(0,1fr);align-content:center;min-height:44px;padding:7px 0;border-bottom:1px solid var(--line)}
+ #p-tracts .byTract tr td{grid-column:2;display:flex;flex-wrap:wrap;gap:0 8px;height:auto;border:0;padding:2px 0;overflow-wrap:break-word}
+ #p-tracts .byTract td::before{content:attr(data-of);color:var(--mut);text-align:left}#p-tracts .byTract td>span{margin-left:auto;text-align:right}#p-tracts .byTract .rg{white-space:normal}
+ #p-tracts .byTract tr td:first-child{grid-column:1;grid-row:1/span 7;display:block}#p-tracts .byTract td:first-child::before{display:block;font-size:12px}
 }
 /* Large text on a small screen leaves no room for a ruler's figures beside Undo and Done, so they take the lines above. */
 @media(max-height:500px) and (max-width:299px),(max-height:299px) and (min-width:400px) and (max-width:472px){

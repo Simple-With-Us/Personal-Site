@@ -335,6 +335,89 @@ for (const [width, height, how] of [...[...UPRIGHT, [239, 467], [268, 460], [320
   });
 }
 
+// Safari's 150% text lays a large iPhone out about 293 px wide and 520 to 560 high.  Under 320 px wide the Layers sheet holds the ruler's readout at any height and stops below the map tools.
+for (const [width, height] of [[195, 501], [220, 620], [260, 501], [293, 530], [293, 560], [319, 640]]) {
+  test(`Layers holds the ruler's readout and cuts no map button at ${width} × ${height}`, async ({ page }) => {
+    await open(page, width, height);
+    // The map buttons with only a part above the sheet's edge.
+    const cut = () => page.evaluate(() => {
+      const sheet = document.getElementById("tp")!, edge = sheet.getBoundingClientRect().top;
+      return [...document.querySelectorAll<HTMLElement>("#map button")].filter(b => {
+        const r = b.getBoundingClientRect();
+        return !sheet.contains(b) && r.width && getComputedStyle(b).visibility === "visible" && r.top < edge - .5 && r.bottom > edge + .5;
+      }).map(b => b.id);
+    });
+    await page.locator("#zl").tap();
+    await expect(page.locator("#tp")).toBeVisible();
+    expect(await cut(), "without the ruler").toEqual([]);
+    await page.locator("#tp button.x").tap();
+    await drawLine(page);
+    for (const full of [false, true]) {
+      if (full) await run(page, "setFull(true);0");
+      await page.locator("#zl").tap();
+      await expect(page.locator("#tp>#msg"), "the readout is in the sheet").toBeVisible();
+      await frames(page);
+      expect(await cut(), full ? "in full screen" : "with the ruler").toEqual([]);
+      await page.locator("#tp button.x").tap();
+      await expectLayersOverRuler(page, width, height);
+      await expectRulerWhole(page, width, height, "Layers closed again");
+    }
+  });
+}
+
+// At 501 to 557 px high the sheet reached over the lower part of the Layers button on every upright phone.
+test("Layers stops below the map tools on a short upright phone", async ({ page }) => {
+  for (const [width, height] of [[320, 501], [320, 530], [360, 512], [375, 553], [430, 540], [375, 557], [600, 520]]) {
+    await open(page, width, height);
+    await page.locator("#zl").tap();
+    await expect(page.locator("#tp")).toBeVisible();
+    await frames(page);
+    const edge = (await page.locator("#tp").boundingBox())!.y, button = (await page.locator("#zl").boundingBox())!;
+    expect(edge, `the sheet starts under the Layers button at ${width} × ${height}`).toBeGreaterThanOrEqual(button.y + button.height - .5);
+    expect(await taps(page.locator("#zl")), `the Layers button at ${width} × ${height}`).toBe(true);
+    expect(await page.locator("#tp .ovs").evaluate(e => e.clientHeight), `the list keeps room for three rows at ${width} × ${height}`).toBeGreaterThanOrEqual(132);
+  }
+});
+
+test("a failed photo leaves Layers room for the ruler and a layer on a narrow phone", async ({ page }) => {
+  await withPhoto(page);
+  await page.route("**/photos/**", route => route.fulfill({ contentType: "image/png", body: PIXEL }));
+  await page.route("**/photos/dec.webp", route => route.abort());
+  for (const [width, height] of [[293, 530], [293, 560], [260, 501], [195, 501], [195, 611]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.locator("#retryPhoto")).toBeVisible();
+    await drawLine(page);
+    for (const full of [false, true]) {
+      const what = `at ${width} × ${height}` + (full ? " in full screen" : "");
+      if (full) await run(page, "setFull(true);0");
+      await page.locator("#zl").tap();
+      await expect(page.locator("#tp>#msg"), what).toBeVisible();
+      await frames(page);
+      for (const id of ["#retryPhoto", "#mu", "#md", "#layerSection", "#tp button.x"]) expect(await taps(page.locator(id)), `${id} ${what}`).toBe(true);
+      expect(await page.locator("#tp .ovs").evaluate(e => e.clientHeight), `the list keeps room for a row ${what}`).toBeGreaterThanOrEqual(44);
+      await page.locator("#tp button.x").tap();
+    }
+  }
+});
+
+test("the ruler's readout moves into Layers under 320 px wide and back to the map from there on", async ({ page }) => {
+  const cdp = await open(page, 319, 568);
+  await drawLine(page);
+  await page.locator("#zl").tap();
+  await expect(page.locator("#tp>#msg")).toBeVisible();
+  // An ordinary phone keeps the sheet's height and has the readout on the map.
+  for (const [width, height, top] of [[320, 568, 239], [390, 844, 473]]) {
+    await resize(page, cdp, width, height);
+    await expect(page.locator("#map>#msg")).toBeVisible();
+    expect(await taps(page.locator("#md")), `Done at ${width} × ${height}`).toBe(true);
+    expect(Math.round((await page.locator("#tp").boundingBox())!.y), `the sheet's edge at ${width} × ${height}`).toBe(top);
+  }
+  await resize(page, cdp, 319, 568);
+  await expect(page.locator("#tp>#msg")).toBeVisible();
+  expect(await taps(page.locator("#md")), "Done in the sheet again").toBe(true);
+});
+
 // On a screen at most 500 px high the Layers sheet was 46 percent of the width, too narrow for a layer's row.  Up to 435 px wide it takes the whole width.  Wider, it stays a drawer beside the map, and a name with too little room beside its switch takes the line under it.
 for (const [width, height] of [[195, 350], [239, 467], [240, 467], [260, 467], [268, 460], [434, 467], [435, 467], [440, 467], [481, 350], [500, 350], [512, 350]]) {
   test(`the Layers sheet has room for its rows and each name keeps its words whole at ${width} × ${height}`, async ({ page }) => {
@@ -465,4 +548,76 @@ test("a tract's number and all its figures are in sight at once on a very narrow
       expect(await brokenWords(table.locator("th")), `the headings of ${date} at ${width} × ${height}`).toEqual([]);
     }
   }
+});
+
+// The tracts whose name, or number on a small map, is under a map control or past the edge of the map.
+const hiddenTracts = (page: Page) => run<string[]>(page, `(()=>{
+  const box=map.getBoundingClientRect(),small=compactTractBadges(),radius=tractBadgeRadius+tractBadgeStroke/2;
+  const controls=['ph','phn','mapTools','zoomPair','zn','full','ml','sc','peekFigures'].map($).filter(e=>e.offsetWidth&&getComputedStyle(e).visibility==='visible').map(e=>[e.id,e.getBoundingClientRect()]);
+  return D.tracts.flatMap((t,i)=>{
+    const x=box.left+mapX(t.x,t.y),y=box.top+mapY(t.x,t.y),[l,r,u,d]=small?[radius,radius,radius,radius]:[26,27,14,6];
+    const over=controls.filter(([,q])=>x-l<q.right&&x+r>q.left&&y-u<q.bottom&&y+d>q.top).map(([id])=>id);
+    if(x-l<box.left||x+r>box.right||y-u<box.top||y+d>box.bottom)over.push('the edge');
+    return over.map(id=>'Tract '+(i+1)+' under '+id)
+  })
+})()`);
+
+test("every tract's name or number is clear of the map's controls at Home on a small phone", async ({ page }) => {
+  for (const [width, height] of [[260, 501], [260, 502], [260, 560], [280, 501], [195, 501], [293, 560], [195, 422], [320, 568], [390, 844]]) {
+    const cdp = await open(page, width, height);
+    expect.soft(await hiddenTracts(page), `opened at ${width} × ${height}`).toEqual([]);
+    await page.locator("#zf").tap();
+    await frames(page);
+    expect.soft(await hiddenTracts(page), `after Home at ${width} × ${height}`).toEqual([]);
+    // Each control is still there to use.
+    for (const id of ["#zf", "#zg", "#zm", "#zl", "#full", "#mk"]) expect.soft(await taps(page.locator(id)), `${id} at ${width} × ${height}`).toBe(true);
+    // An ordinary phone keeps the names.
+    if (width === 390) expect.soft(await run<boolean>(page, "compactTractBadges()"), `numbers at ${width} × ${height}`).toBe(false);
+    await cdp.detach();
+  }
+  // The box of an older date is taller.
+  for (const [width, height] of [[195, 501], [220, 501], [240, 520]]) {
+    await open(page, width, height);
+    await page.locator('#ph select[data-s="photo"]').selectOption("p2021");
+    await page.locator("#zf").tap();
+    await frames(page);
+    expect.soft(await hiddenTracts(page), `2021 at ${width} × ${height}`).toEqual([]);
+  }
+  // From 320 px on a turned map keeps its names too.
+  await open(page, 320, 568);
+  await run(page, "turnTo(5*Math.PI/6);fit(ALLB,10);draw();0");
+  expect.soft(await run<boolean>(page, "compactTractBadges()"), "numbers on a turned map at 320 × 568").toBe(false);
+});
+
+// The first line of the title:  whether it is drawn, and whether all of it is on the screen.
+const titleLine = (page: Page) => page.evaluate(() => {
+  const title = document.querySelector("#top h1")!, range = document.createRange();
+  range.selectNodeContents(title);
+  const line = range.getClientRects()[0];
+  return { drawn: getComputedStyle(document.getElementById("top")!).opacity === "1", whole: line.top >= 0 && line.bottom <= document.documentElement.clientHeight };
+});
+
+test("the title under the map shows a whole line or waits until the page is scrolled", async ({ page }) => {
+  for (const [width, height] of [[195, 350], [195, 376], [195, 422], [220, 395]]) {
+    await open(page, width, height);
+    expect(await titleLine(page), `at first at ${width} × ${height}`).toEqual({ drawn: false, whole: false });
+    await expect(page.getByRole("heading", { level: 1 }), "a screen reader finds the title").toHaveCount(1);
+    await page.evaluate(() => scrollTo(0, 90));
+    await expect.poll(() => titleLine(page), `scrolled at ${width} × ${height}`).toEqual({ drawn: true, whole: true });
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect.poll(async () => (await titleLine(page)).drawn).toBe(false);
+    // The keyboard brings the row into view.
+    await page.locator("#share").focus();
+    await expect.poll(async () => (await titleLine(page)).drawn, `Share has the focus at ${width} × ${height}`).toBe(true);
+  }
+  for (const [width, height] of [[260, 467], [293, 560], [320, 568], [390, 844]]) {
+    await open(page, width, height);
+    expect(await titleLine(page), `at first at ${width} × ${height}`).toEqual({ drawn: true, whole: true });
+  }
+  // The note of an older date makes the map taller, and the title still just fits under it.
+  await open(page, 320, 501);
+  await page.locator('#ph select[data-s="photo"]').selectOption("feb");
+  await expect(page.locator("#phn")).toBeVisible();
+  await frames(page);
+  expect((await titleLine(page)).drawn, "February at 320 × 501").toBe(true);
 });

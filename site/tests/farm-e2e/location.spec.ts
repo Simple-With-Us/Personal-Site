@@ -51,6 +51,19 @@ async function marker(page: Page) {
   return page.evaluate(() => globalThis.eval("gps && ({accuracy:gps.acc,last:gps.last})"));
 }
 
+test("the GPS readout follows both sides of the corrected Tract 5 corner", async ({ page }) => {
+  await page.locator("#zg").click();
+  for (const [x, y, expected] of [[367, 1214, "Tract 5"], [371, 1217, "outside tract outlines"]] as const) {
+    // Both locations fall on the opposite side of the former outline.
+    await page.evaluate(({ x, y }) => {
+      const [latitude, longitude] = globalThis.eval("toLL")(x, y);
+      window.locationTest.watches[0].ok({ timestamp: Date.now(), coords: { latitude, longitude, accuracy: 1 } });
+    }, { x, y });
+    await expect(page.locator("#gpsStatus")).toContainText(expected);
+    await page.clock.runFor(1000);
+  }
+});
+
 test("an already visible fix stays out of Share and navigation after a manual zoom", async ({page}) => {
   const button = page.locator("#zg");
   const home = page.locator("#zf");

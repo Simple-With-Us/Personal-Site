@@ -1,5 +1,6 @@
 "use strict";
 const D=window.FARM_DATA;
+const PARCEL_NOTE='The white lines come from county parcel records.\u00a0 Use a survey to locate a property line.\u00a0 Tree labels and acreage by cover still use the earlier outlines near the edges.';
 const HWD=D.hw;
 const $=id=>document.getElementById(id);
 const u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -129,7 +130,7 @@ const OV=[
  {k:'flow',g:'water',n:'water flow',d:()=>'modeled'+DV+DAY2,sw:()=>flSw,has:()=>true,on:()=>wat.flow,put:v=>watSet('flow',v),set:v=>watSet('flow',v),v:0,x:1,i:()=>'Where rain would run off, with arrows pointing downstream.\u00a0 '+WMODEL+'\u00a0 '+WWHY+'\u00a0 '+WCULV},
  {k:'low',g:'water',n:'low spots',d:()=>'modeled'+DV+DAY2,sw:()=>lowSw,has:()=>true,on:()=>wat.low,put:v=>watSet('low',v),set:v=>watSet('low',v),v:0,x:1,i:()=>'Hollows at least 6 inches deep, outside the ponds and main creeks, where water would stand if it has no way out.\u00a0 '+WMODEL+'\u00a0 '+WCULV},
  {k:'pond',g:'water',n:'ponds by first photo',d:()=>'seen on photos',sw:()=>pdSw,has:()=>true,on:()=>wat.pond,put:v=>watSet('pond',v),set:v=>watSet('pond',v),v:0,x:1,i:'The year on each label is the first photo that clearly shows the pond.\u00a0 A second year is the last photo that shows it.\u00a0 Pick an older overlay date to see only the ponds that show by then.'},
- {k:'tract',g:'lines',n:'tract lines',sw:()=>'<span class="dot ln" style="border-top:3px solid #fff"></span>',has:()=>true,on:()=>lineOn.tract,put:v=>lineOn.tract=v,v:0,i:'Tract lines are approximate, not a survey.'},
+ {k:'tract',g:'lines',n:'county parcel lines',sw:()=>'<span class="dot ln" style="border-top:3px solid #fff"></span>',has:()=>true,on:()=>lineOn.tract,put:v=>lineOn.tract=v,v:0,i:PARCEL_NOTE},
  {k:'names',g:'lines',n:'tract labels',sw:()=>'<span class="dot tx">T</span>',has:()=>true,on:()=>lineOn.names,put:v=>lineOn.names=v,v:0},
  {k:'clus',g:'lines',n:'cluster outlines and numbers',d:()=>String(D.spots.length),sw:()=>'<span class="dot" style="background:none;border:2px solid #d98f73;border-radius:4px"></span>',has:isDec,on:()=>clus,put:v=>clus=v,set:v=>{clus=v;if(!v){selSpot=-1;closeCard()}},v:0,i:'Tap an outline or number for details.  More numbers show as you zoom in.'}];
 const BYO={};OV.forEach(o=>BYO[o.k]=o);const live=o=>o.has()&&!!o.on(),val=v=>typeof v==='function'?v():v||'';
@@ -2569,7 +2570,8 @@ $('p-help').innerHTML='<h1>How to Use This Map</h1>'
  +'<p><b>My Location</b> uses your device’s location while the map is open.\u00a0 The blue dot marks the reported position.\u00a0 The circle shows the estimated accuracy, which can vary under trees.\u00a0 A gray dot is the last position, over 15 seconds old.\u00a0 It disappears at 30 seconds.\u00a0 Tap the target again to stop.\u00a0 The page does not save or share your location.  <b>The ruler</b> measures a distance in feet, or an area in acres once you tap three or more points.</p>'
  +'<h2>Keep in Mind</h2>'
  +'<p class="mut">Nothing here was checked on the ground.  Some big crowns carry two circles, and some pines have none.  Totals are more reliable than any single circle.</p>'
- +'<p class="mut">Positions are good to ~10 ft, judging by the state’s photos and the 2017 laser survey.  No marker was measured on the ground.  Tract lines are approximate, not a survey.</p>'
+ +'<p class="mut">Photo positions are good to ~10 ft, judging by the state’s photos and the 2017 laser survey.\u00a0 No marker was measured on the ground.</p>'
+ +'<p class="mut">'+PARCEL_NOTE+'</p>'
  +'<p class="mut">Contour heights come from laser data flown '+DAY+'.  Its makers state heights within ~4 inches on open ground and ~6 inches under trees, for 95% of their check points.  Do not use the contour or water lines for grading or drainage work without a ground survey.</p>'
  +'<p class="mut">A leafless hardwood or one in Fall color can look like a dead pine from above.  Photos alone cannot prove the cause of death.  The likely one is on the December 2026 Summary, and a Texas A&amp;M Forest Service forester can check it on site.</p>'
  +'<p class="mut">This page was updated '+D.updated+'.</p>'

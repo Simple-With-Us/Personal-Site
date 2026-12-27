@@ -90,7 +90,9 @@ def check(path, date=None, tol=1.0):
     used = np.bincount(cls.ravel(), minlength=TOPS + 1)
     print(f'{path.name}: {W} by {H}, range numbers {int(np.flatnonzero(used)[0])} to {int(np.flatnonzero(used)[-1])}, fine')
     wrong = 0
-    for i, t in enumerate(json.loads((DATA / 'tracts.json').read_text(encoding='utf-8'))):
+    # Check the stored acreages against the same sampling footprints used
+    # to produce them.  The county display lines have a different alignment.
+    for i, t in enumerate(json.loads((DATA / 'canopy-footprints.json').read_text(encoding='utf-8'))):
         a = acres(cls, t['outline'][0])
         measured = sum(a[1:])
         print(f'  tract {i + 1}: {measured:.1f} measured acres, {a[0]:.1f} with no tested height')

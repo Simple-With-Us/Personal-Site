@@ -4,6 +4,8 @@
 
 - 2026-12-26: The farm map backs the likely cause with the area's rainfall:  ~10.6 inches less than normal from January through November 2026, with a link to drought.gov.  No figure of the farm changes.  See [rainfall](docs/rollouts/2026-12-26-farm-rainfall.md).
 
+- 2026-12-26: The farm map places the county parcel lines in the photo grid.  GPS and the photos stay fixed.  See [parcel alignment](docs/rollouts/2026-12-26-farm-parcel-alignment.md) for the comparison and the limits of the linework.
+
 - 2026-12-26: The farm map names the likely cause of the pines that died since February 2026 again:  drought stress, then engraver (Ips) beetles.  It is on the December 2026 Summary with its reasons and the signs to look for on a trunk, and in the details of the cluster list.  No figure changes.  See [likely cause](docs/rollouts/2026-12-26-farm-likely-cause.md).
 
 - 2026-12-26: The farm map's December 2026 photo is sharper at the closest zoom in many places, from a new map of the same drone photos.  On phone screens under 320 px wide the whole farm is drawn larger, and at large text the sheet's handle answers a tap and Enter.  No figure changes.  See [sharper December photo](docs/rollouts/2026-12-26-farm-december-detail.md).

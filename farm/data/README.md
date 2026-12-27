@@ -1,13 +1,24 @@
 # Map Data
 
-This is the data the Tree Farm Analysis map page shows.  It holds nothing the page does not show.  The photos are not here.
+This folder holds the map data and the original footprints used to check canopy acreage.  Photos are stored separately.
+
+## County Parcel Lines
+
+`tracts.json` holds the registered parcel outlines and label anchors for the map and report.  The local photo grid measures metres east and south.  The original export wrote county corners directly into that grid, even though the GPS conversion already corrects the photo position.  For that export only, subtract 3.0 m from x and 4.5 m from y, once.  For a new source, use the inverse of the map’s GPS conversion on each geographic coordinate instead.  Never apply both corrections.
+
+Check all six outlines through the forward GPS conversion against the original county geometry before replacing this file.  The current maximum difference is under 0.10 m after rounding.  That measures agreement between files.  Only a survey can establish the boundary on the ground.
+
+Historical tree labels, ground-cover figures and download tables retain their original assignments.  A marker close to a line can therefore carry a different tract label.  Keep the original reading sheets for manual review.
+
+## Data Files
 
 Everything was read from photos.  Nothing was checked on the ground.  Dot counts are what the map holds.  In Tracts 2 and 4 some big crowns have more than one dot, so there are fewer trees than dots.  In Tract 3 the dots miss ~1 pine in 6, so there are more trees than dots.  `est` in `map.json` is the likely number of live pines seen from above, with its range, as best, low, high.  For December 2026 that rough range covers which sample squares were checked and differences between photo readers, and leaves out mistakes all the readers share and pines hidden under taller trees.  The standing dead range and other dates’ ranges allow only for which squares happened to be picked.  `pack.py` refuses a range that does not hold its estimate, or a per-acre range that does not follow from it.  The limits for each part are in `map.json`, in the same words as the page.
 
 | File | What it is |
 |---|---|
 | `map.json` | Dates, figures, limits, photo credits and the acres marked on each older photo |
-| `tracts.json` | Outlines of Tracts 1 to 6 |
+| `tracts.json` | County parcel lines in the photo grid for Tracts 1 to 6 |
+| `canopy-footprints.json` | Original analysis outlines for checking the published canopy height tables |
 | `clusters.json` | Groups of 5 or more likely dead pines, largest first, one per line, with outline and counts.  Dots within 9 m are linked, and a linked dot needs 4 others within 9 m to link further, and the outline has a 4 m margin.  `live_within_50ft` counts live dots inside the outline and up to 15 m (about 50 ft) beyond it.  The outline is the whole one at two decimals, closed, and it holds exactly `possible_inside` possible dead pines.  `pack.py` checks this at build time, verifies that all members are in the named tract and recomputes acres before rounding the vertices.  `tools/cluster_outlines.py` writes and checks the outlines |
 | `trees/tract-1.csv` to `tract-6.csv` | Tree dots inside each tract |
 | `trees/outside.csv` | Tree dots just outside the tract lines |

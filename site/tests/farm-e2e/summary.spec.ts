@@ -190,7 +190,9 @@ test("the page says what its figures rest on, and claims no more", async ({ page
     "If those are open, no low spot in the model is held back by the road.",
     "Live pines are estimated trees, with the dots on the map below them. Dead pines are dots, not an estimate.",
     "In 65 checks against tree shadows, not measured trees,",
-    "Positions are good to ~10 ft, judging by the state’s photos and the 2017 laser survey. No marker was measured on the ground.",
+    "Photo positions are good to ~10 ft, judging by the state’s photos and the 2017 laser survey. No marker was measured on the ground.",
+    "The white lines come from county parcel records. Use a survey to locate a property line.",
+    "Near the edges, tree labels, land cover colors and acreage figures can follow the old lines, up to 18 ft away.",
   ]) expect(newest).toContain(said);
   for (const claimed of ["photo checks confirmed", "the most that can have survived", "With those open", "Live pines are likely trees"]) {
     expect(newest).not.toContain(claimed);

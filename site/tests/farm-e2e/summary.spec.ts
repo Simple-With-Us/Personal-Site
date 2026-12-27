@@ -188,9 +188,9 @@ test("the page says what its figures rest on, and claims no more", async ({ page
     "minus pines that seem to have died since",
     "In the model, the Tract 2 dam, built between 1984 and 1995, moved one draw.",
     "If those are open, no low spot in the model is held back by the road.",
-    "Live pines are estimated trees, with the dots on the map below them. Dead pines are dots, not an estimate.",
+    "Each live pine estimate sits above its map dot count. The last two columns count dots for likely and possible dead pines.",
     "In 65 checks against tree shadows, not measured trees,",
-    "Photo positions are good to ~10 ft, judging by the state’s photos and the 2017 laser survey. No marker was measured on the ground.",
+    "Photo positions are good to ~10 ft, judging by the state’s photos and the 2017 laser survey. Dot positions were not measured on the ground.",
     "The white lines come from county parcel records. Use a survey to locate a property line.",
     "Near the edges, tree labels, land cover colors and acreage figures can follow the old lines, up to 18 ft away.",
   ]) expect(newest).toContain(said);

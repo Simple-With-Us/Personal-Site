@@ -19,8 +19,8 @@ const SMALL=new Set('a an and as at by for from in of on or per the to with'.spl
 
 // ---- layers. k is the code stored for each tree.
 const LAYERS=[
- {k:0,y:'dec',name:'likely dead pines',one:'likely dead pine',col:'#ff5a26',on:1,dead:1},
- {k:5,y:'dec',name:'possible dead pines',one:'possible dead pine',col:'#ff8af0',on:0,dead:1,fade:35},
+ {k:0,y:'dec',name:'likely dead pines',keyName:'likely dead pine dots',one:'likely dead pine',col:'#ff5a26',on:1,dead:1},
+ {k:5,y:'dec',name:'possible dead pines',keyName:'possible dead pine dots',one:'possible dead pine',col:'#ff8af0',on:0,dead:1,fade:35},
  {k:1,y:'dec',name:'live pine dots',one:'live pine',col:'#35e0c0',on:1},
  {k:8,y:'dec',name:'possible dead, outside the tracts',one:'possible dead pine outside the tracts',col:'#ffb199',on:0,dead:1},
  {k:7,y:'dec',name:'live pine dots outside the tracts',one:'live pine outside the tracts',col:'#d7f56a',on:0},
@@ -1853,7 +1853,7 @@ function installComparison(){
  const dialog=$('compare'),view=$('cmpView'),canvas=$('cmpMap'),ctx=canvas.getContext('2d');
  const slide=$('cmpSlide'),warnings=$('cmpWarnings'),selectors=[$('cmpLeft'),$('cmpRight')];
  const pointers=new Map();
- let sides=[],frame=0,w=0,h=0,x=0,y=0,z=1,fit=true,drag=null;
+ let sides=[],frame=0,w=0,h=0,x=0,y=0,z=1,fit=true,drag=null,privateCamera=false;
  const request=()=>{if(dialog.open&&!frame)frame=requestAnimationFrame(render)};
  // The browser keeps the 44 px handle inside the view, so its center stops 22 px from each edge.  The line does too.
  // The handle stays inside the view, and the photos meet at its middle.  At either end one photo fills the view.
@@ -2040,6 +2040,14 @@ function installComparison(){
  $('cmpFit').onclick=()=>{fit=true;request()};
  $('cmpIn').onclick=()=>center(1.6);
  $('cmpOut').onclick=()=>center(1/1.6);
+ $('cmpShare').onclick=()=>{
+  const q=new URLSearchParams({compare:sides.map(p=>p.id).join(','),split:slide.value});
+  if(!fit&&!privateCamera&&!gpsWanted&&!privateView&&!meas){
+   const area=[Math.round(x/5)*5,Math.round(y/5)*5,Number(z.toFixed(4))].join(',');
+   if(comparisonArea(area))q.set('area',area);
+  }
+  openShare('#'+q,true)
+ };
  $('cmpClose').onclick=()=>dialog.close();
  dialog.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
  const resize=new ResizeObserver(request);
@@ -2049,24 +2057,34 @@ function installComparison(){
   pointers.clear();drag=divider=null;canvas.classList.remove('onDivider');
   sides.forEach(p=>p.pieces.forEach(releasePiece));sides=[];
   canvas.width=canvas.height=0;warnings.replaceChildren();
-  $('comparePhotos').focus({preventScroll:true});
+  const opener=$('comparePhotos');
+  (opener.getClientRects().length?opener:cv).focus({preventScroll:true});
   // Only from its own entry:  a second step back would leave the page
   if(compareEntry&&history.state?.compare){droppingEntry=true;history.back()}
   compareEntry=false
  };
- $('comparePhotos').onclick=()=>{
+ function open(shared){
   endTurn();
-  fit=home!=null;x=landX(W/2,Hh/2);y=landY(W/2,Hh/2);z=s;
+  privateCamera=!!(gpsWanted||privateView||meas);
+  fit=shared?!shared.area:home!=null;
+  [x,y,z]=shared?(shared.area||[1008,940,1]):[landX(W/2,Hh/2),landY(W/2,Hh/2),s];
   w=h=0;
-  slide.value='50';
+  slide.value=shared?shared.split:'50';
   const other=photo==='dec'?'jan':'dec';
   dialog.showModal();resize.observe(view);
-  enterCompare();
-  setDates(photo==='dec'?other:photo,photo==='dec'?photo:other);
+  if(!shared)enterCompare();
+  setDates(...(shared?shared.dates:[photo==='dec'?other:photo,photo==='dec'?photo:other]));
   slide.focus({preventScroll:true})
  }
+ $('comparePhotos').onclick=()=>open();
+ return open
 }
-installComparison();
+const openComparison=installComparison();
+function comparisonArea(raw){
+ if(!raw||!/^-?\d+,-?\d+,\d+(?:\.\d+)?$/.test(raw))return null;
+ const [x,y,z]=raw.split(',').map(Number);
+ return x>=-2016&&x<=4032&&y>=-1880&&y<=3760&&z>=.05&&z<=30?[x,y,z]:null
+}
 const covers=()=>{const c=ins();map.style.setProperty('--sc',c.b+'px');map.style.setProperty('--sr',c.r+'px');refreshTractBadges();return c};let listAt=0,sheetClusterShift=null;
 // on a phone the panel is a sheet at the bottom, or at the right when held sideways.  The map moves so the same ground stays in the part that shows.
 function tpSet(v){
@@ -2184,10 +2202,10 @@ const expandedSummary=new Set();
 function pineOverview(){
  const total=(label,scope,e,kind,seen)=>'<div class="estimate '+kind+'"><strong>'+label+'</strong><span>'+scope+'</span><b>~'+fmt(e[0])+'</b>'+(seen?'<span>pines seen from above</span><span class="rg">(roughly <span class="rg">'+fmt(e[1])+'–'+fmt(e[2])+')</span></span>':rng(e))+'</div>';
  const mark=(k,v)=>'<div class="mark">'+swatch(BYK[k])+'<dt>'+BYK[k].name+'</dt><dd>'+fmt(v)+'</dd></div>';
- return '<div class="survey summaryIntro"><div><strong>'+YEARS.dec.name+'</strong><span>'+al.ac.toFixed(1)+' acres</span></div><button type="button" class="summaryJump" id="b-statistics" aria-controls="summary-topics">Statistics</button></div>'
+ return '<div class="survey summaryIntro"><div><h2>'+YEARS.dec.name+'</h2><span>'+al.ac.toFixed(1)+' acres</span></div><button type="button" class="summaryJump" id="b-statistics" aria-controls="summary-topics">Statistics</button></div>'
   +'<div class="estimates" role="group" aria-label="Estimated pine counts">'
-  +total('Live Pines','All six tracts',al.est,'live',true)+total('Standing Dead','Tracts 2 to 4',al.est_dead,'dead')+'</div>'
-  +'<p class="mut">AI estimates from drone photos.\u00a0 No trees were checked on the ground.</p>'+dateContext()
+  +total('Live Pines','Estimate · All 6 tracts',al.est,'live',true)+total('Standing Dead','Estimate · Tracts 2–4',al.est_dead,'dead')+'</div>'
+  +'<p class="mut">These estimates and map dots come from earlier AI analysis of drone photos.\u00a0 A tree-by-tree review is pending.\u00a0 No trees were checked on the ground.</p>'+dateContext()
   +'<h2 class="markTitle">Map Dots <span>All six tracts</span></h2>'
   +'<dl class="marks">'+mark(1,al.live)+mark(0,al.likely)+mark(5,al.dead-al.likely)+'</dl>'
   +'<p class="mut">The '+fmt(al.dead)+' dead pine dots include possible ones.\u00a0 Some may be hardwoods that lost their leaves.\u00a0 Only Tracts 2 to 4 had enough checks to estimate missed dead pines.</p>'
@@ -2320,7 +2338,7 @@ function legend(){const rd=RD[yr],m=$('ml');let h;if(!OV.some(live))h='<b>'+SHOR
  else if(onlyT(yr))h='<b>'+YEARS[yr].name+'</b><div class="lg">Tract 3 only</div>'+dotKey();
  else if(onlyTot(yr))h='<b>'+YEARS[yr].name+'</b>'+dotKey();
  else if(yr!=='dec')h='<b>'+SHORT(yr)+'</b><div class="lg">no overlay for this date</div>';
- else h='<b>December 2026</b>'+LAYERS.filter(l=>vis(l.k)).map(l=>'<div class="lg">'+swatch(l)+FN(l.name,fmt(count[l.k]))+'</div>').join('')+(clus?'<div class="lg"><span class="dot" style="background:none;border:2px solid #ffd9c9;border-radius:4px"></span>'+FN('clusters',D.spots.length)+'</div>':'')+(svOn?svKey():'')+(hwOn?'<div style="margin-top:8px"><b>Hardwood Areas</b></div>'+[1,2,3].map(c=>'<div class="lg">'+hwSw(c)+FN(HWC[c].name,HWD.a[6][c-1].toFixed(1)+' acres')+'</div>').join(''):'')+(shade?'<div style="margin-top:8px"><b>'+title(SHADES[shade].name)+'</b>'+shadeLeg(SHADES[shade])+'</div>':'');
+ else h='<b>December 2026</b>'+LAYERS.filter(l=>vis(l.k)).map(l=>'<div class="lg">'+swatch(l)+FN(l.keyName||l.name,fmt(count[l.k]))+'</div>').join('')+(clus?'<div class="lg"><span class="dot" style="background:none;border:2px solid #ffd9c9;border-radius:4px"></span>'+FN('clusters',D.spots.length)+'</div>':'')+(svOn?svKey():'')+(hwOn?'<div style="margin-top:8px"><b>Hardwood Areas</b></div>'+[1,2,3].map(c=>'<div class="lg">'+hwSw(c)+FN(HWC[c].name,HWD.a[6][c-1].toFixed(1)+' acres')+'</div>').join(''):'')+(shade?'<div style="margin-top:8px"><b>'+title(SHADES[shade].name)+'</b>'+shadeLeg(SHADES[shade])+'</div>':'');
  if(svOn&&!isDec()&&BYO.surv.has())h+=svKey();h+=noKey()+wideKey();
  const compact=compactKey(),button=$('mk');
  button.hidden=!compact;button.setAttribute('aria-expanded',!compact||!keyMin);
@@ -2460,12 +2478,12 @@ function goSpot(nm){showOn();if(yr!=='dec'){ov=photo==='dec'?'':'dec';refresh()}
 
 const most=p=>{const A=AREAS[yr],r=A.a[p===al?6:F.tracts.indexOf(p)],j=r.indexOf(Math.max(...r));return aName(yr,A.c[j])+': '+r[j].toFixed(1)+' acres'};
 function tractPane(){const T=F.tracts,row=(cells,i)=>'<tr'+(i==null?' style="font-weight:600"':' class="s'+(i===selTract?' sel':'')+'" tabindex="0" data-i="'+i+'"')+'>'+cells.map((c,n)=>'<td data-of="'+heads[n]+'"><span>'+c+'</span></td>').join('')+'</tr>';
- const col=yr==='dec'?['live pines','likely dead pines','possible dead pines']:RD[yr]?RD[yr].cat.map(w=>RD[yr].w[w].short||RD[yr].w[w].name):AREAS[yr]?['mostly']:HDT[yr]?['canopy height']:onlyT(yr)||onlyTot(yr)?['live pines']:['tree data'],heads=['tract','whole tract acres',...col];
+ const col=yr==='dec'?['live pines','likely dead pine dots','possible dead pine dots']:RD[yr]?RD[yr].cat.map(w=>RD[yr].w[w].short||RD[yr].w[w].name):AREAS[yr]?['mostly']:HDT[yr]?['canopy height']:onlyT(yr)||onlyTot(yr)?['live pines']:['tree data'],heads=['tract','whole tract acres',...col];
  const val=(p,i)=>HDT[yr]?['most acres in: '+(i<0?(()=>{const j=[1,2,3,4,5,6,7,8].reduce((b,n)=>hAcre(n,[yr])>hAcre(b,[yr])?n:b,1);return hLab(j)+' ('+hAcre(j,[yr]).toFixed(1)+' acres)'})():HDT[yr].t[i+1]?hTop(HDT[yr].t[i+1]):(HDT[yr].u||[]).includes(String(i+1))?'in the picture, no acres by range':'none tested')]:yr==='dec'?['~'+fmt(p.est[0])+'<br>'+rng(p.est)+'<br><span class="rg">'+fmt(p.live)+' dots</span>',fmt(p.likely),fmt(p.dead-p.likely)]:RD[yr]?RD[yr].cat.map(w=>fmt(rc(yr,F.tracts.indexOf(p))[w])):AREAS[yr]?[most(p)]:onlyT(yr)?[F.tracts.indexOf(p)+1===onlyT(yr).pine[0][0]?est(onlyT(yr).est)+'<br><span class="rg">'+fmt(dotSum(yr))+' dots</span>':p===al?'Tract 3 only':'not on this date']:onlyTot(yr)?[totOf(yr,i+1)?est(totOf(yr,i+1).slice(1)):i<0?'Tracts 2 to 4 only':'not counted']:['no data'];
  // A height picture can arrive late and draw the same card again:  a Show button keeps the focus, by date and place in the list.
  const a=document.activeElement,of=yr+' '+selTract,date=$('p-tracts').dataset.of===of&&a?.closest('#tdates')&&a.dataset.date,nth=date?dateButtons(date).indexOf(a):0;
  $('p-tracts').dataset.of=of;
- $('p-tracts').innerHTML='<div id="td" tabindex="-1" role="region" aria-label="Selected Tract"></div><h1>Tract by Tract</h1><p class="mut">'+(RD[yr]?'These are the likely and possible dead pines of December 2026 that were read on the '+RD[yr].when+' photo.'+(RD[yr].no?'  Those under “no photo” had no usable photo and were not read.':''):AREAS[yr]?'This is the kind of ground that covers the most acres in each tract in '+YEARS[yr].name+'.  Pick a tract to go there.':HDT[yr]?'This is the canopy height range with the most acres in each tract in '+HDT[yr].w+'.  Pick a tract to go there.':onlyT(yr)?YEARS[yr].name+' covers Tract 3 only.  Nothing was counted outside the planted outline.  '+GAPS+'  Pick a tract to go there.':onlyTot(yr)?'Live pines are likely totals for '+YEARS[yr].name+', with their range.  '+onlyTot(yr).without+'  Pick a tract to go there.':yr!=='dec'?'There is no tree data for '+YEARS[yr].name+'.':'Live pines are estimated trees, with the dots on the map below them.  Dead pines are dots, not an estimate.  Pick a tract to go there.')+'</p><table class="byTract"><thead><tr>'+heads.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'
+ $('p-tracts').innerHTML='<div id="td" tabindex="-1" role="region" aria-label="Selected Tract"></div><h1>Tract by Tract</h1><p class="mut">'+(RD[yr]?'These are the likely and possible dead pines of December 2026 that were read on the '+RD[yr].when+' photo.'+(RD[yr].no?'  Those under “no photo” had no usable photo and were not read.':''):AREAS[yr]?'This is the kind of ground that covers the most acres in each tract in '+YEARS[yr].name+'.  Pick a tract to go there.':HDT[yr]?'This is the canopy height range with the most acres in each tract in '+HDT[yr].w+'.  Pick a tract to go there.':onlyT(yr)?YEARS[yr].name+' covers Tract 3 only.  Nothing was counted outside the planted outline.  '+GAPS+'  Pick a tract to go there.':onlyTot(yr)?'Live pines are likely totals for '+YEARS[yr].name+', with their range.  '+onlyTot(yr).without+'  Pick a tract to go there.':yr!=='dec'?'There is no tree data for '+YEARS[yr].name+'.':'Each live pine estimate sits above its map dot count.\u00a0 The last two columns count dots for likely and possible dead pines.  Pick a tract to go there.')+'</p><table class="byTract"><thead><tr>'+heads.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'
   +T.map((p,i)=>row([i+1,p.ac.toFixed(1),...val(p,i)],i)).join('')+row(['all',al.ac.toFixed(1),...val(al,-1)])+'</tbody></table>'+(yr==='dec'?'<p class="mut" style="margin-top:10px">'+FEWER+'</p><h2>Live Pines per Pine Acre</h2><p class="mut">'+PINEAC+'</p><table><thead><tr><th>tract</th><th>pine acres</th><th>live pines per pine acre</th></tr></thead><tbody>'+T.concat(al).map((p,i)=>'<tr'+(i>5?' style="font-weight:600"':'')+'><td>'+(i>5?'all':i+1)+'</td><td>'+p.pine_ac.toFixed(1)+'</td><td>'+(p.est_acre?est(p.est_acre):'too few pines')+'</td></tr>').join('')+'</tbody></table>':'')+dlBox();
  fitTables($('p-tracts'),'Tracts');
  $('p-tracts').querySelectorAll('tr.s').forEach(e=>{const f=()=>goTract(+e.dataset.i);e.onclick=f;e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}}});tractCard();
@@ -2553,10 +2571,12 @@ function goTract(i){
  toMap()
 }
 
+const protectedMap=['https://farm.jays.services','https://treetracts.com'].includes(location.origin);
 $('p-help').innerHTML='<h1>How to Use This Map</h1>'
+ +(protectedMap?'<p><a id="lockMaps" class="btn" href="/_tt/logout" aria-describedby="lockNote">Lock Maps</a> <span id="lockNote">You’ll need the PIN to reopen maps on '+location.hostname+' in this browser.</span></p>':'')
  +'<p><b>Photo</b> at the top left picks the date of the photo.  <b>Overlay</b> picks the date of the dots or areas drawn on it.  The overlay follows the photo until you pick another date.  Choose “same as photo” to go back.\u00A0 When the dates differ, Summary shows both dates and offers Use Photo Date when the photo has data.</p>'
  +'<p><b>Photo Only</b> hides every overlay.  The next tap brings the same ones back.  They stay hidden when you change the photo.</p>'
- +'<p>December 2026 has the full tree map.  February 2026 and January 2022 show December’s dead pines with that date’s reading.  To see where today’s dots fall on an old photo, set the overlay to December 2026.</p>'
+ +'<p>The December 2026 map uses drone photos taken November 30 through December 2.\u00a0 Some trees have no dot.\u00a0 The February 2026 and January 2022 overlays show how suspected dead pines looked on those dates.\u00a0 Set the overlay to December 2026 to see its dots on an older photo.</p>'
  +(Object.keys(AREAS).length?'<p>Older dates show areas: pine, hardwood, open ground and so on, judged from that date alone.</p>':'')
  +'<p><b>Older photos</b> go back to '+D.old[D.old.length-1].name.slice(-4)+'.  Most were taken from planes, and single trees show clearly in only a few of them.  The two dates from 1973 to 1983 are very coarse satellite pictures.  December 2019 is the sharpest one and covers Tract 3 only.  Slanted lines mark ground with no photo.</p>'
  +'<p><b>Land around the farm</b> comes from public photos.  Where a date has none of its own, the nearest one is shown darker, and the key names it.</p>'
@@ -2566,17 +2586,23 @@ $('p-help').innerHTML='<h1>How to Use This Map</h1>'
  +'<p><b>Pine survival</b>, under Layers, follows pines in Tracts 2, 3 and 4 from an older photo to December 2026.  Tract 3 can start in January 2022 or December 2019.  With the overlay on January 2022 or Early 2024, it shows the December 2019 pines on that date.</p>'
  +'<p><b>The layers button</b>, below the ruler, lists every overlay: trees, areas, topo, water, and lines and labels.  Each one that is on has a fade slider, from solid at the left to see-through at the right.  Tap the value beside a slider, or double-tap the slider, to put it back.  Contour lines also have a row of colors.  Your slider and color settings are kept on this device only.</p>'
  +'<p><b>Drag the map</b> to move.  Scroll, pinch, or use + and &minus; to zoom.  To turn it, twist two fingers, or hold Shift and drag or press the left or right arrow.  The compass puts north back up.  On a phone, open Map Layers and Zoom for Zoom In and Zoom Out.  When tract names would overlap, green circles show the tract numbers.\u00A0 Zoom in to see the names and individual crowns.</p>'
- +'<p><b>Tap a tree</b> for its type and position.  The position can be copied or opened in Google Maps to walk to it.</p>'
+ +'<p><b>Tap a tree dot</b> for its mapped type and approximate position.  The position can be copied or opened in Google Maps to walk to it.</p>'
  +'<p><b>Share Map View</b> beside the title copies a link to the current photo, visible layers and map area.\u00a0 Use Back and Forward to revisit a date, layer, tract or cluster.\u00a0 Measurements, device location, fade sliders and contour colors stay on this device.</p>'
  +'<p><b>My Location</b> uses your device’s location while the map is open.\u00a0 The blue dot marks the reported position.\u00a0 The circle shows the estimated accuracy, which can vary under trees.\u00a0 A gray dot is the last position, over 15 seconds old.\u00a0 It disappears at 30 seconds.\u00a0 Tap the target again to stop.\u00a0 The page does not save or share your location.  <b>The ruler</b> measures a distance in feet, or an area in acres once you tap three or more points.</p>'
  +'<h2>Keep in Mind</h2>'
  +'<p class="mut">Nothing here was checked on the ground.  Some big crowns carry two circles, and some pines have none.  Totals are more reliable than any single circle.</p>'
- +'<p class="mut">Photo positions are good to ~10 ft, judging by the state’s photos and the 2017 laser survey.\u00a0 No marker was measured on the ground.</p>'
+ +'<p class="mut">Photo positions are good to ~10 ft, judging by the state’s photos and the 2017 laser survey.\u00a0 Dot positions were not measured on the ground.</p>'
  +'<p class="mut">'+PARCEL_NOTE+'</p>'
  +'<p class="mut">Contour heights come from laser data flown '+DAY+'.  Its makers state heights within ~4 inches on open ground and ~6 inches under trees, for 95% of their check points.  Do not use the contour or water lines for grading or drainage work without a ground survey.</p>'
  +'<p class="mut">A leafless hardwood or one in Fall color can look like a dead pine from above.  Photos alone cannot prove the cause of death.  The likely one is on the December 2026 Summary, and a Texas A&amp;M Forest Service forester can check it on site.</p>'
  +'<p class="mut">This page was updated '+D.updated+'.</p>'
  +(/(^|\.)treetracts\.com$/.test(location.hostname)?'':'<p class="mut">This map is also at <a href="https://treetracts.com/familyfarm/">treetracts.com/familyfarm</a>.</p>');
+
+$('lockMaps')?.addEventListener('click',e=>{
+ if(e.defaultPrevented||e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+ // On a cached Back after locking this tab, ask the gate for the page again.
+ addEventListener('pageshow',back=>{if(back.persisted)location.reload()},{once:true});
+});
 
 function userMoved(){moved=1;if(gpsSession)gpsSession.center=null}
 for(const e of['pointerdown','wheel','keydown'])map.addEventListener(e,userMoved,true);
@@ -2592,7 +2618,7 @@ function validView(q){
   q.has('layers')&&listOf(q.get('layers')).every(k=>OV.some(o=>o.k===k&&(o.g!=='topo'||o.has())));
 }
 const firstParams=new URLSearchParams(location.hash.slice(1,2049));
-const firstPhoto=firstParams.has('map')&&!validView(firstParams)?'dec':firstParams.get('photo');
+const firstPhoto=firstParams.has('compare')||firstParams.has('map')&&!validView(firstParams)?'dec':firstParams.get('photo');
 tab('sum');setPhoto(knownPhoto(firstPhoto)?firstPhoto:'dec');size();fit(ALLB,20);
 // Freeze the current view before the print layout resizes it.  The scale
 // and image share a single bitmap so they always scale together on paper.
@@ -2723,19 +2749,38 @@ function restoreLegacy(q){
 const startParams=new URLSearchParams(mapLink().slice(1));
 startParams.set('photo','dec');
 const startLink='#'+startParams.toString();
-function readMapLink(keepTurn=false){
+function readMapLink(keepTurn=false,previousHash){
  const q=new URLSearchParams(location.hash.slice(1,2049));
- if(q.has('map')){
+ if(q.has('compare')){
+  const dates=q.get('compare').split(','),split=q.get('split');
+  if(location.hash.length<=2048&&dates.length===2&&dates[0]!==dates[1]&&dates.every(knownPhoto)&&
+     /^(?:100|[1-9]?\d)$/.test(split)&&[...q.keys()].every(k=>['compare','split','area'].includes(k)&&q.getAll(k).length===1)){
+   const hash=location.hash,saved=history.state?.backHash;
+   const base=typeof saved==='string'?saved:previousHash??startLink;
+   if(previousHash===undefined&&saved!==undefined)restoreView(new URLSearchParams(base.slice(1)));
+   // A first visit needs a map entry underneath. A fragment navigation already has one.
+   try{
+    const fresh=previousHash===undefined&&saved===undefined;
+    if(fresh)remember('replaceState',base);
+    history[fresh?'pushState':'replaceState']({compare:true,backHash:base,place},'',hash);
+    compareEntry=true;viewHash=base
+   }catch{/* The dialog still works without history. */}
+   openComparison({dates,split,area:comparisonArea(q.get('area'))});
+  }else{
+   restoreView(new URLSearchParams(startLink.slice(1)));
+   say('This comparison is unavailable.\u00a0 Showing the whole farm.',4500)
+  }
+ }else if(q.has('map')){
   if(!restoreView(q,keepTurn)){
    restoreView(new URLSearchParams(startLink.slice(1)),keepTurn);
    say('This view is unavailable.\u00a0 Showing the whole farm.',4500);
   }
  }else{endTurn();turnTo(0);restoreLegacy(q)}
 }
-readMapLink();
 let priorView=null,choiceEvent=null,shownRow=null,viewHash=location.hash;   // the address the map last answered to
 // Each entry has a number, so one step Back can be told from Forward and from a jump.
 let place=history.state?.place||0;
+readMapLink();
 function remember(method,hash,shown,again){
  const n=method==='pushState'?place+1:place;
  try{
@@ -2781,19 +2826,24 @@ for(const type of ['change','click','keydown']){
  });
 }
 window.addEventListener('popstate',e=>{
- const same=location.hash===viewHash,comparing=$('compare').open,dropped=droppingEntry;
+ const previousHash=viewHash,comparing=$('compare').open,dropped=droppingEntry;
+ // Forward to a dismissed shared comparison returns to its map.
+ if(e.state?.compare&&typeof e.state.backHash==='string'){
+  history.replaceState({place:e.state.place},'',e.state.backHash||location.pathname+location.search)
+ }
+ const same=location.hash===viewHash;
  const shown=e.state?.place===place-1&&e.state.shown;
  viewHash=location.hash;droppingEntry=false;place=e.state?.place||0;
  if(same&&dropped){if(comparing)enterCompare();return}
+ if(shareDialog.open)closeShare();
  if(comparing){compareEntry=false;$('compare').close()}
  // The address names the same view, so only the comparison's own entry came or went:  the map stays as it is.
- if(same&&(comparing||history.state?.compare))return;
- if(shareDialog.open)closeShare();
+ if(same&&(comparing||e.state?.compare))return;
  priorView=null;
  // The page's own entries say so, the comparison's too.  A link opened in this tab does not.
  const ours=!!(e.state?.farmView||e.state?.compare);
  if(!location.hash)restoreView(new URLSearchParams(startLink.slice(1)),ours);
- else readMapLink(ours);
+ else readMapLink(ours,previousHash);
  // Except on an entry that returns to a Show button, the browser puts back its own saved scroll after this event, so the page moves a frame later.
  requestAnimationFrame(()=>{
   if(shown&&backToRow(...shown))return;
@@ -2804,25 +2854,29 @@ window.addEventListener('popstate',e=>{
 });
 function closeShare(){
  if(shareDialog.close)shareDialog.close();else shareDialog.removeAttribute('open');
- $('share').focus({preventScroll:true});
+ ($('compare').open?$('cmpShare'):$('share')).focus({preventScroll:true});
 }
-$('share').onclick=()=>{
- const link=mapLink();
+$('share').onclick=()=>openShare(mapLink(),false);
+function openShare(link,comparison){
+ $('shareTitle').textContent=comparison?'Share Comparison':'Share Map View';
+ shareInput.setAttribute('aria-label',comparison?'Comparison link':'Map link');
  shareInput.value=location.origin+location.pathname+link;
  $('shareResult').textContent='';
  $('shareNative').hidden=typeof navigator.share!=='function';
- $('shareNote').textContent=(new URLSearchParams(link.slice(1)).has('view')?
+ const q=new URLSearchParams(link.slice(1));
+ $('shareNote').textContent=(comparison?(q.has('area')?
+  'Includes both photos, the divider and the comparison area.':'Includes both photos and the divider.\u00a0 The link opens at the whole farm, without your area or zoom.'):q.has('view')?
   'Includes this map area, photo and layers.':(gpsWanted||privateView)?
   'Includes the selected photo and layers, without your map center or zoom.':'Includes the selected photo and layers.')+
   '\u00a0 Your location and measurements stay private.';
  if(shareDialog.showModal)shareDialog.showModal();else shareDialog.setAttribute('open','');
  $('copyView').focus({preventScroll:true});
-};
+}
 $('closeShare').onclick=closeShare;
 $('copyView').onclick=async()=>{
  try{
   await navigator.clipboard.writeText(shareInput.value);
-  $('shareResult').textContent='Map link copied.';
+  $('shareResult').textContent=$('compare').open?'Comparison link copied.':'Map link copied.';
  }catch(e){
   shareInput.focus();shareInput.select();shareInput.setSelectionRange(0,shareInput.value.length);
   $('shareResult').textContent='Copy the selected link using your device controls.';

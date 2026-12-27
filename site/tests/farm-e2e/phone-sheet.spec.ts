@@ -537,6 +537,7 @@ async function pull(page: Page, send: Fingers, far: number) {
 }
 
 test("the doubled location hint fits the handle and a drag opens the full instructions", async ({page}, info) => {
+  // Desktop has a fixed sidebar, so it has no folded handle or phone tab strip to exercise.
   test.skip(info.project.name === "desktop", "The folded sheet uses the phone layout.");
   const [width, height] = info.project.name === "phone-320" ? [320, 568] : [390, 844];
   await openPhone(page, width, height);

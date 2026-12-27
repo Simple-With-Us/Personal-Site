@@ -348,6 +348,7 @@ test("off/on callbacks, permission revocation and foreground resumption are isol
 });
 
 test("location updates keep all five tabs tappable on the folded phone sheet", async ({page}, info) => {
+  // Desktop has a fixed sidebar, so it has no folded handle or phone tab strip to exercise.
   test.skip(info.project.name === "desktop", "The folded sheet uses the phone layout.");
   const viewport = info.project.name === "phone-320" ? {width:320,height:568} : {width:390,height:844};
   await page.setViewportSize(viewport);

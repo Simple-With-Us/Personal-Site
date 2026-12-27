@@ -190,11 +190,11 @@ test("the page says what its figures rest on, and claims no more", async ({ page
     "If those are open, no low spot in the model is held back by the road.",
     "Each live pine estimate sits above its map dot count. The last two columns count dots for likely and possible dead pines.",
     "In 65 checks against tree shadows, not measured trees,",
-    "Photo positions are good to ~10 ft, judging by the state’s photos and the 2017 laser survey. Dot positions were not measured on the ground.",
+    "A tree dot marks an approximate spot in a photo. Look for the tree nearby. No one measured its position on the ground.",
     "The white lines come from county parcel records. Use a survey to locate a property line.",
     "Near the edges, tree labels, land cover colors and acreage figures can follow the old lines, up to 18 ft away.",
   ]) expect(newest).toContain(said);
-  for (const claimed of ["photo checks confirmed", "the most that can have survived", "With those open", "Live pines are likely trees"]) {
+  for (const claimed of ["Photo positions are good to", "Google Maps to walk to it", "photo checks confirmed", "the most that can have survived", "With those open", "Live pines are likely trees"]) {
     expect(newest).not.toContain(claimed);
   }
   await page.locator('#ph select[data-s="photo"]').selectOption("jan");
@@ -212,5 +212,29 @@ test("the January and February views say who read the photo", async ({ page }) =
     await expect(page.locator("#p-sum")).not.toContainText(other);
     await page.evaluate(() => (0, eval)("treeCard(Array.from(K).findIndex((k,i)=>k===0&&RD.feb.g[i]===1&&RD.jan.g[i]===1))"));
     await expect(page.locator("#card")).toContainText(`${who} this reading, and it can be wrong for a single tree.`);
+  }
+});
+
+test("Help distinguishes the phone, photo and county outline at large text sizes", async ({page}) => {
+  await page.goto("/#map=1&photo=dec&layers=tract&view=364,1211,16");
+  const handle = page.locator("#sheetHandle");
+  if (await handle.isVisible()) await handle.click();
+  await page.locator("#t-help").click();
+  const help = page.locator("#p-help");
+  await expect(help).toBeVisible();
+  for (const scale of [1, 2]) {
+    await help.evaluate((node, value) => node.style.fontSize = (16 * value) + "px", scale);
+    for (const message of [
+      "The circle shows your device’s estimated accuracy, which can vary under trees.",
+      "Photos and parcel lines can be off by a different amount.",
+      "Use a survey to locate a property line. A fence may follow a different path.",
+      "Nothing here was checked on the ground.",
+      "Pine totals are estimates.",
+    ]) {
+      const row = help.locator("p").filter({hasText:message});
+      await row.scrollIntoViewIfNeeded();
+      await expect(row).toBeInViewport();
+      expect(await row.evaluate(node => node.scrollWidth <= node.clientWidth+1)).toBe(true);
+    }
   }
 });

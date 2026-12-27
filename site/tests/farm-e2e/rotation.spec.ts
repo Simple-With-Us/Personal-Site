@@ -659,7 +659,7 @@ async function changes(page: Page) {
 }
 // The layer's yellow around some places of a canvas, as a text of 0 and 1 for each.
 const yellow = async (page: Page, spots: Spot[], reach: number, canvas = "#c") => z.array(z.string().regex(/^[01]+$/)).parse(await page.evaluate(({ spots, reach, canvas }) => {
-  const pen = document.querySelector<HTMLCanvasElement>(canvas)!.getContext("2d")!, q = window.devicePixelRatio, n = Math.round(reach * q);
+  const pen = document.querySelector<HTMLCanvasElement>(canvas)!.getContext("2d")!, q = canvas==="#paper" ? pen.canvas.width / (globalThis.eval("W") as number) : window.devicePixelRatio, n = Math.round(reach * q);
   return spots.map(([x, y]) => {
     const d = pen.getImageData(Math.round(x * q) - n, Math.round(y * q) - n, 2 * n + 1, 2 * n + 1).data;
     return Array.from({ length: d.length / 4 }, (_, i) => d[i * 4] > 225 && d[i * 4 + 1] > 200 && d[i * 4 + 2] < 70 ? 1 : 0).join("");
@@ -1522,12 +1522,21 @@ test("a printed map of the whole farm holds all of it at any angle", async ({ pa
     await read(page, `turnTo(${deg * RAD});wholeFarm();0`);
     const c = await camera(page), spots = lands.map(p => place(c, p));
     const wide = Math.max(...spots.map(p => p[0])) - Math.min(...spots.map(p => p[0])), tall = Math.max(...spots.map(p => p[1])) - Math.min(...spots.map(p => p[1]));
-    const [w, h, q] = z.tuple([NUMBER, NUMBER, NUMBER]).parse(await read(page, "(printMap(),[$('paper').width,$('paper').height,window.devicePixelRatio||1])"));
-    // The drawing has up to 24 pixels around the land, and 42 below it for the scale.
-    expect(w / q, `at ${deg}`).toBeGreaterThan(wide);
-    expect(w / q, `at ${deg}`).toBeLessThan(wide + 52);
-    expect(h / q - 42, `at ${deg}`).toBeGreaterThan(tall);
-    expect(h / q - 42, `at ${deg}`).toBeLessThan(tall + 52);
+    // Find the crop independently from the projected corners, including the
+    // clipped padding, then check the bitmap and the separate scale strip.
+    const span = (i: 0|1, bound: number) => {
+      const axes = spots.map(p => p[i]);
+      return Math.min(bound, Math.ceil(Math.max(...axes))+24) - Math.max(0, Math.floor(Math.min(...axes))-24);
+    };
+    const x = span(0,c.W), y = span(1,c.H);
+    const ratio = Math.min(6,1800/Math.max(x,y),2600/Math.max(c.W,c.H),Math.sqrt(4e6/(c.W*c.H)));
+    const [w,h,foot] = z.tuple([NUMBER,NUMBER,NUMBER]).parse(await read(page,
+      "(printMap(),[$('paper').width,$('paper').height,$('paper').getContext('2d').getTransform().f])"));
+    expect(Math.abs(w-x*ratio), 'width at '+deg).toBeLessThan(1);
+    expect(Math.abs(foot-y*ratio), 'height at '+deg).toBeLessThan(1);
+    expect(w/ratio).toBeGreaterThan(wide);
+    expect(foot/ratio).toBeGreaterThan(tall);
+    expect(h-foot).toBe(Math.round(42*Math.max(w,foot)/704));
     await read(page, "dispatchEvent(new Event('afterprint'));0");
   }
 });

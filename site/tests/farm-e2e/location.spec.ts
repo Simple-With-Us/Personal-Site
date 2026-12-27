@@ -53,7 +53,7 @@ async function marker(page: Page) {
 
 test("the GPS readout follows both sides of the corrected Tract 5 corner", async ({ page }) => {
   await page.locator("#zg").click();
-  for (const [x, y, expected] of [[367, 1214, "Tract 5"], [371, 1217, "outside tract outlines"]] as const) {
+  for (const [x, y, expected] of [[367, 1214, "Tract 5 on map"], [371, 1217, "outside tract outlines"]] as const) {
     // Both locations fall on the opposite side of the former outline.
     await page.evaluate(({ x, y }) => {
       const [latitude, longitude] = globalThis.eval("toLL")(x, y);
@@ -369,7 +369,7 @@ test("location updates keep all five tabs tappable on the folded phone sheet", a
   await page.clock.resume();
   const tabs = page.getByRole("tab");
   const button = page.getByRole("button", {name:"My Location", exact:true});
-  const handle = page.getByRole("button", {name:"Farm Details", exact:true});
+  const handle = page.getByRole("button", {name:"Property Details", exact:true});
   const status = page.locator("#gpsStatus");
   const hint = page.locator("#gpsPeek");
   await expect(tabs).toHaveCount(5);

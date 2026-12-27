@@ -179,7 +179,7 @@ for (const [width, height] of PHONES) {
     // The handle is a real button above the title row, and every tab shows without opening the sheet.
     const handle = page.locator("#sheetHandle");
     await expect(handle).toBeVisible();
-    await expect(handle).toHaveAccessibleName("Farm Details");
+    await expect(handle).toHaveAccessibleName("Property Details");
     await expect(handle).toHaveAttribute("aria-expanded", "false");
     await expectUncovered(handle);
     const handleBox = (await handle.boundingBox())!;
@@ -231,7 +231,7 @@ for (const [width, height] of PHONES) {
         await expectLifted(page);
         await expect(tab).toHaveAttribute("aria-selected", "true");
         await expectUncovered(heading, `${id}, ${time}: its heading`);
-        await expect(handle, "one name on every tab").toHaveAccessibleName("Farm Details");
+        await expect(handle, "one name on every tab").toHaveAccessibleName("Property Details");
         await handle.click();
         await expectFolded(page);
       }
@@ -597,16 +597,20 @@ for (const [width, height] of PHONES) {
   test(`after a pull a tap, Enter and Space work the handle as before, ${width}x${height}`, async ({ page }) => {
     await openPhone(page, width, height);
     const handle = page.locator("#sheetHandle"), send = await fingers(page);
+    const lift = await liftOf(page);
     await pull(page, send, -120);
     await expectLifted(page);
     await handle.press("Enter");
     await expectFolded(page);
     await pull(page, send, -120);
     await expectLifted(page);
+    // Let the last pixel of smooth scrolling settle before measuring the next pull.
+    await expect.poll(() => scrolled(page)).toBe(lift);
     await pull(page, send, 120);
     await expectFolded(page);
     await handle.press("Space");
     await expectLifted(page);
+    await expect.poll(() => scrolled(page)).toBe(lift);
     await pull(page, send, 120);
     await expectFolded(page);
     await handle.click();
@@ -841,7 +845,7 @@ for (const [width, height] of [[220, 395], [251, 436], [300, 480]]) {
   test(`with large text the handle lifts the sheet and folds it back, ${width}x${height}`, async ({ page }, info) => {
     test.skip(info.project.name !== "phone-390", "One touch browser is enough; the sizes are set inside the test.");
     await openPhone(page, width, height);
-    const handle = page.getByRole("button", { name: "Farm Details", exact: true });
+    const handle = page.getByRole("button", { name: "Property Details", exact: true });
     await expect(handle).toBeVisible();
     // at least the 24 px over the title answer.  Where only the handle shows it goes on below the screen, so the tap is on the part in sight
     const box = (await handle.boundingBox())!, inSight = Math.min(height, box.y + box.height) - box.y;

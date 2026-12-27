@@ -148,13 +148,26 @@ test("print CSS hides panels/cards and shows readable key and scale bar", async 
   const snapshot = await page.evaluate(() => {
     const canvas = document.querySelector<HTMLCanvasElement>("#c")!;
     const before = [canvas.width, canvas.height];
-    window.dispatchEvent(new Event("beforeprint"));
     const paper = document.querySelector<HTMLCanvasElement>("#paper")!;
-    // Read the physical bitmap, including the scale and north indicator.
     const ctx = paper.getContext("2d")!;
-    const q = devicePixelRatio;
-    const origin = paper.height - Math.round(42*q);
-    const width = Number.parseFloat(document.querySelector<HTMLElement>("#scb")!.style.width);
+    let feet = NaN;
+    const label = ctx.fillText;
+    ctx.fillText = function(text,x,y,...args) {
+      if(text.endsWith(" ft"))feet=Number(text.replaceAll(",","").split(" ")[0]);
+      label.call(this,text,x,y,...args);
+    };
+    try { window.dispatchEvent(new Event("beforeprint")); } finally { ctx.fillText=label; }
+    const q = ctx.getTransform().a;
+    const origin = ctx.getTransform().f;
+    const mapWidth = globalThis.eval("W") as number;
+    const mapHeight = globalThis.eval("Hh") as number;
+    const crop = globalThis.eval("turnedBox(ALLB,ALLP).map((v,i)=>i%2?sy(v):sx(v))") as number[];
+    const span = Math.min(mapWidth,Math.ceil(crop[2])+24)-Math.max(0,Math.floor(crop[0])-24);
+    const ratio = paper.width/span;
+    const width = feet*.3048*(globalThis.eval("s") as number)*ratio/q;
+    if(Math.abs(Math.max(paper.width,origin)-q*704)>1 || Math.abs(paper.height-origin-q*42)>1)throw Error("footer scale");
+    if(mapWidth*mapHeight*ratio*ratio>4.05e6 || !Number.isFinite(feet))throw Error("missing scale or excessive allocation");
+    if(canvas.width!==before[0]||canvas.height!==before[1])throw Error("screen backing changed");
     const bar = ctx.getImageData(0,origin+Math.round(28*q),paper.width,1).data;
     const dark = (i:number) => bar[i*4]<80 && bar[i*4+1]<80 && bar[i*4+2]<80 && bar[i*4+3]>220;
     const from = Math.ceil(5*q), end = Math.floor((width+3)*q);
@@ -165,7 +178,8 @@ test("print CSS hides panels/cards and shows readable key and scale bar", async 
       hasBar: ink.length>0 && ink.every(Boolean) && !dark(Math.ceil((width+6)*q)) };
   });
   expect(snapshot.after[0]).toBeGreaterThan(0);
-  expect(snapshot.after[0]).toBeLessThanOrEqual(snapshot.before[0]);
+  expect(snapshot.after[0]).toBeLessThanOrEqual(1800);
+  expect(snapshot.after[0]).toBeGreaterThan(500);
   expect(snapshot.after[1]).toBeGreaterThan(42);
   expect(snapshot.hasBar).toBe(true);
   expect(snapshot.hasNorth).toBe(true);
@@ -302,4 +316,190 @@ test("the dead pine figures say they are rounded, and Tract 3's own figure says 
     if (tract === 2) await expect(details).toContainText(low);
     else await expect(details).not.toContainText(low);
   }
+});
+
+test("a parcel-only print omits the tree estimates and links back to a safe view",async({page})=>{
+  await page.goto("/#map=1&photo=dec&layers=tract&view=364,1211,16");
+  await page.evaluate(()=>dispatchEvent(new Event("beforeprint")));
+  await expect(page.locator("#printEstimates")).toContainText("survey");
+  await expect(page.locator("#printEstimates")).not.toContainText("Pines");
+  await expect(page.locator("#printEstimates a")).toHaveAttribute("href",/^https:\/\/treetracts\.com\/familyfarm\/#map=1&photo=dec&layers=tract&view=/);
+  await page.evaluate(()=>{dispatchEvent(new Event("afterprint"));globalThis.eval("privateView=true");dispatchEvent(new Event("beforeprint"))});
+  await expect(page.locator("#printEstimates a")).not.toHaveAttribute("href",/view=/);
+  await page.evaluate(()=>{dispatchEvent(new Event("afterprint"));globalThis.eval("ovSet(BYO.d1,true)");dispatchEvent(new Event("beforeprint"))});
+  await expect(page.locator("#printEstimates h2")).toContainText("Estimated Pines");
+  await expect(page.locator("#printEstimates a")).toHaveCount(0);
+});
+test("even a low-memory print has exactly the location-free map pixels", async ({page}) => {
+  await page.goto("/#map=1&photo=dec&layers=tract");
+  const result = await page.evaluate(() => {
+    const run = (s: string) => globalThis.eval(s);
+    const proto = HTMLCanvasElement.prototype;
+    const original = proto.getContext;
+    let refused = 0;
+    const sheet = () => {
+      run("printMap()");
+      const canvas = document.querySelector<HTMLCanvasElement>("#paper")!;
+      const pixels = canvas.toDataURL();
+      const ok = canvas.width > 0 && canvas.height > 0 && pixels !== "data:,";
+      dispatchEvent(new Event("afterprint"));
+      if (!ok) throw Error("missing print");
+      return pixels;
+    };
+    const screen = () => document.querySelector<HTMLCanvasElement>("#c")!.toDataURL();
+    try {
+      proto.getContext = function(this:HTMLCanvasElement,...args:unknown[]) {
+        if (!this.isConnected && this.width > 500) { refused++; return null; }
+        return Reflect.apply(original, this, args);
+      } as typeof original;
+      run("gps=null;paint()");
+      const clean = screen(), expected = sheet();
+      const outcomes = [];
+      for (const last of [false,true]) {
+        run("gps={x:D.tracts[2].x,y:D.tracts[2].y,acc:10,last:"+last+"};paint()");
+        const markerSeen = screen() !== clean;
+        const same = expected === sheet();
+        run("paint()");
+        outcomes.push({markerSeen,same,restored:screen() !== clean});
+      }
+      return {outcomes,refused};
+    } finally { proto.getContext = original; }
+  });
+  expect(result.refused).toBeGreaterThanOrEqual(3);
+  for (const trial of result.outcomes) expect(trial).toEqual({markerSeen:true,same:true,restored:true});
+});
+
+test("print media with no prepared sheet gives a retry message, even after a stray afterprint", async ({page}) => {
+  const faults = faultsOf(page);
+  await page.goto("/#map=1&photo=dec&layers=tract");
+  await page.emulateMedia({media:"print"});
+  for (const phase of ["no event","afterprint"]) {
+    if (phase==="afterprint") await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+    for (const id of ["c","paper","ml","printHeading","sc"]) await expect(page.locator("#"+id),phase).toBeHidden({timeout:1500});
+    await expect(page.locator("#printFailure"),phase).toBeVisible();
+  }
+  await page.emulateMedia({media:"screen"});
+  await expect(page.locator("#printFailure")).toBeHidden();
+  await expect(page.locator("#c")).toBeVisible();
+  expect(faults).toEqual([]);
+});
+
+test("an early afterprint keeps the safe sheet through print layout and releases it on interaction or expiry", async ({page}) => {
+  const faults = faultsOf(page);
+  await page.clock.install();
+  await page.goto("/#map=1&photo=dec&layers=tract");
+  const sheet = page.locator("#paper");
+  const prepare = () => page.evaluate(() => {
+    dispatchEvent(new Event("beforeprint"));
+    const paper = document.querySelector<HTMLCanvasElement>("#paper")!;
+    const before = paper.toDataURL();
+    dispatchEvent(new Event("afterprint"));
+    globalThis.eval("paint()");
+    return paper.width>0 && before!=="data:," && paper.toDataURL()===before;
+  });
+  await page.evaluate(() => globalThis.eval("gps={x:D.tracts[2].x,y:D.tracts[2].y,acc:10};paint()"));
+  expect(await prepare()).toBe(true);
+  await expect(sheet).toBeHidden();
+  await expect(page.locator("#c")).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0)<400) {
+    const clipped = page.locator("#sc");
+    const hadCut = await clipped.evaluate(el => el.classList.contains("cut"));
+    await clipped.evaluate(el => el.classList.add("cut"));
+    await expect(clipped).toHaveCSS("visibility","hidden");
+    if (!hadCut) await clipped.evaluate(el => el.classList.remove("cut"));
+  }
+  await page.emulateMedia({media:"print"});
+  await expect(sheet).toBeVisible();
+  await expect(page.locator("#c")).toBeHidden();
+  await expect(page.locator("#printEstimates a")).toBeVisible();
+  await expect(page.locator("#printFailure")).toBeHidden();
+  await page.emulateMedia({media:"screen"});
+  for (const type of ["pointerdown","wheel","keydown","hashchange","pagehide"]) {
+    await page.evaluate(name => dispatchEvent(new Event(name)),type);
+    await expect(sheet,type).toHaveJSProperty("width",0);
+    expect(await prepare()).toBe(true);
+  }
+  await page.clock.fastForward(90_000);
+  expect(await prepare()).toBe(true);
+  await page.clock.fastForward(31_000);
+  expect(await sheet.evaluate((el:HTMLCanvasElement) => el.width)).toBeGreaterThan(0);
+  await page.clock.fastForward(90_000);
+  await expect(sheet).toHaveJSProperty("width",0);
+  await page.emulateMedia({media:"print"});
+  await expect(page.locator("#printFailure")).toBeVisible();
+  await expect(page.locator("#printHeading")).toBeHidden();
+  expect(faults).toEqual([]);
+});
+
+test("a failed repeat print shows neither the previous sheet nor the live canvas and can retry", async ({page}) => {
+  const faults = faultsOf(page);
+  await page.goto("/#map=1&photo=dec&layers=tract");
+  const result = await page.evaluate(() => {
+    const paper = document.querySelector<HTMLCanvasElement>("#paper")!;
+    const before = () => window.dispatchEvent(new Event("beforeprint"));
+    globalThis.eval("gps={x:D.tracts[2].x,y:D.tracts[2].y,acc:10};paint()");
+    before();
+    const previous = paper.width;
+    const hadLink = !!document.querySelector("#printEstimates a");
+    // Print previews may request another render before sending afterprint.
+    // Fail both draws before the destination is resized.
+    const proto = CanvasRenderingContext2D.prototype, fill = proto.fillRect;
+    let attempts = 0;
+    try {
+      proto.fillRect = function(...args) {
+        if (this.canvas.id !== "paper" && attempts < 2) {
+          attempts++;
+          throw new DOMException("Test draw failure", "InvalidStateError");
+        }
+        return fill.apply(this,args);
+      };
+      before();
+    } finally { proto.fillRect = fill; }
+    return { previous, hadLink, attempts, width:paper.width };
+  });
+  expect(result.previous).toBeGreaterThan(0);
+  expect(result.hadLink).toBe(true);
+  expect(result.attempts).toBe(2);
+  expect(result.width).toBe(0);
+  await page.emulateMedia({media:"print"});
+  for (const id of ["c","paper","ml","printHeading","sc"]) await expect(page.locator("#"+id)).toBeHidden();
+  await expect(page.locator("#printFailure")).toBeVisible();
+  await expect(page.locator("#printEstimates a")).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await expect(page.locator("#printFailure")).toBeHidden();
+  await expect(page.locator("#paper")).toBeVisible();
+  await expect(page.locator("#printEstimates a")).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await expect(page.locator("#c")).toBeHidden();
+  await page.emulateMedia({media:"screen"});
+  await expect(page.locator("#c")).toBeVisible();
+  await expect(page.locator("#paper")).toBeHidden();
+  expect(await page.evaluate(() => globalThis.eval("!!gps && g.canvas===cv && !printRatio"))).toBe(true);
+  expect(faults).toEqual([]);
+});
+
+test("losing a translucent sheet on screen still draws the remaining layers after print", async ({page}) => {
+  await page.goto("/#map=1&photo=dec&layers=tract,names");
+  const ok = await page.evaluate(() => globalThis.eval(
+    "(()=>{trTo('tract',40);paint();const first=sheet;first.getContext('2d').isContextLost=()=>true;"+
+    "const orig=paintMarkers;let reached=false;paintMarkers=()=>{reached=true;orig()};"+
+    "try{paint();const continued=reached;paint();return continued&&!!sheet&&sheet!==first&&g.canvas===cv}finally{paintMarkers=orig}})()"));
+  expect(ok).toBe(true);
+});
+
+test("a parcel print respects selection, hidden layers and the paper address", async ({page}) => {
+  await page.goto("/#map=1&photo=dec&layers=tract");
+  const note = page.locator("#printEstimates");
+  const show = (code:string) => page.evaluate(s=>globalThis.eval(s+";printMap();0"),code);
+  await show("selTract=2");
+  await expect(note).toContainText("Tract outlines come from county parcel records.");
+  await expect(note).not.toContainText("White lines");
+  await expect(note).toContainText("treetracts.com/familyfarm");
+  await show("trTo('tract',100)");
+  await expect(note).toBeEmpty();
+  await show("trTo('tract',0);ovSet(BYO.d1,true);trTo('d1',100)");
+  await expect(note).toContainText("survey");
+  const link = new URL((await note.locator("a").getAttribute("href"))!);
+  expect(new URLSearchParams(link.hash.slice(1)).get("layers")).toBe("tract");
+  await page.evaluate(()=>dispatchEvent(new Event("afterprint")));
 });

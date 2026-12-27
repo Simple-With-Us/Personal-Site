@@ -393,3 +393,73 @@ test("comparison dates fit in short landscape layouts and the slider moves with 
     await expect.poll(() => pair(page)).toEqual([[176,96,50],[176,96,50]]);
   }
 });
+
+async function comparisonLink(page: Page) {
+  const button = page.locator("#cmpShare");
+  await button.click();
+  const dialog = page.getByRole("dialog", { name: "Share Comparison", exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("#copyView")).toBeFocused();
+  const link = new URL(await dialog.getByLabel("Comparison link").inputValue());
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(button).toBeFocused();
+  return link;
+}
+
+test("a comparison link restores both dates, the divider and the shared area", async ({ page }) => {
+  await prepare(page);
+  await page.locator("#comparePhotos").click();
+  await page.locator("#cmpLeft").selectOption("feb");
+  await page.locator("#cmpRight").selectOption("jan");
+  // Keep the divider between pair()'s two central samples even on the wide desktop.
+  await page.locator("#cmpSlide").fill("46");
+  await page.locator("#cmpIn").click();
+  await page.locator("#cmpMap").press("ArrowLeft");
+  const link = await comparisonLink(page);
+  const fields = new URLSearchParams(link.hash.slice(1));
+  expect(link.search).toBe("");
+  expect([...fields.keys()]).toEqual(["compare", "split", "area"]);
+  expect(fields.get("compare")).toBe("feb,jan");
+  expect(fields.get("split")).toBe("46");
+  expect(fields.get("area")).toBeTruthy();
+  await page.goto("about:blank");
+  await page.goto(link.href);
+  await expect(page.locator("#cmpLeft")).toHaveValue("feb");
+  await expect(page.locator("#cmpRight")).toHaveValue("jan");
+  await expect(page.locator("#cmpSlide")).toHaveValue("46");
+  await expect.poll(() => pair(page)).toEqual([[57,85,153], [176,96,50]]);
+  expect((await comparisonLink(page)).hash).toBe(link.hash);
+  await page.goBack();
+  await expect(page.locator("#compare")).toBeHidden();
+  await expect(page.locator("#c")).toBeVisible();
+});
+
+test("sharing a comparison keeps private locations and measurement views out of links", async ({ page }) => {
+  await prepare(page);
+  for (const state of ["privateView=true", "gpsWanted=true", "setMeas(true)"]) {
+    await page.evaluate(script => globalThis.eval(script), state);
+    await page.locator("#comparePhotos").click();
+    await page.locator("#cmpIn").click();
+    await page.locator("#cmpMap").press("ArrowDown");
+    // A change under the modal must not turn a private comparison into a public area.
+    await page.evaluate(() => globalThis.eval("gpsWanted=false;privateView=false;setMeas(false)"));
+    const link = await comparisonLink(page);
+    expect([...new URLSearchParams(link.hash.slice(1)).keys()]).toEqual(["compare", "split"]);
+    await page.locator("#cmpClose").click();
+    await expect.poll(() => page.evaluate(() => !!history.state?.compare)).toBe(false);
+  }
+});
+
+test("an invalid comparison opens the farm and an invalid area falls back to full extent", async ({ page }) => {
+  await prepare(page);
+  for (const hash of ["compare=jan,jan&split=40", "compare=jan,dec&split=-1", "compare=jan,dec&split=10&split=80"]) {
+    await page.goto("/#" + hash);
+    await expect(page.locator("#compare")).toBeHidden();
+    await expect(page.locator("#msg")).toContainText("comparison is unavailable");
+  }
+  await page.goto("/#compare=dec,jan&split=0&area=3,4,Infinity");
+  await expect(page.locator("#cmpSlide")).toHaveValue("0");
+  const fields = new URLSearchParams((await comparisonLink(page)).hash.slice(1));
+  expect(Object.fromEntries(fields)).toEqual({compare:"dec,jan", split:"0"});
+});

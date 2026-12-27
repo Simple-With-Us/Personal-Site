@@ -11,8 +11,10 @@ test("estimated trees stay distinct from mapped dots and include coverage and un
   const faults = faultsOf(page);
   await page.goto("/");
   const sum = page.getByRole("tabpanel", { name: "Summary" });
-  await expect(sum.locator(".estimate.live")).toContainText("Live PinesAll six tracts~45,100pines seen from above(roughly 41,000–50,000)");
-  await expect(sum.locator(".estimate.dead")).toContainText("Standing DeadTracts 2 to 4~4300(3800–4900)");
+  await expect(sum.locator(".estimate.live")).toContainText("Live PinesEstimate · All 6 tracts~45,100pines seen from above(roughly 41,000–50,000)");
+  await expect(sum.locator(".estimate.dead")).toContainText("Standing DeadEstimate · Tracts 2–4~4300(3800–4900)");
+  await expect(sum).toContainText("These estimates and map dots come from earlier AI analysis of drone photos.");
+  await expect(sum).toContainText("A tree-by-tree review is pending.");
   await expect(sum).toContainText("No trees were checked on the ground.");
   await expect(sum.locator(".mark dt")).toHaveText(["live pine dots", "likely dead pines", "possible dead pines"]);
   await expect(sum.locator(".mark dd")).toHaveText(["50,994", "4494", "1328"]);
@@ -112,6 +114,9 @@ test("Title Case buttons and plain wording", async ({ page }) => {
   const fadeAria = await page.locator('#p-lay [data-tr]').first().getAttribute("aria-label");
   expect(fadeAria).toMatch(/^fade of /);
   await page.locator("#t-help").click();
+  await expect(page.locator("#p-help")).toContainText("drone photos taken November 30 through December 2");
+  await expect(page.locator("#p-help")).toContainText("Some trees have no dot.");
+  await expect(page.locator("#p-help")).toContainText("Tap a tree dot");
   await expect(page.locator("#p-help")).toContainText("fade slider");
   await page.locator("#zm").click();
   await expect(page.locator("#md")).toHaveText("Done");
@@ -125,6 +130,14 @@ test("print CSS hides panels/cards and shows readable key and scale bar", async 
   // Print a historical photo with the December tree estimates on top.
   await page.locator('#ph select[data-s="photo"]').selectOption("jan");
   await page.locator('#ph select[data-s="ov"]').selectOption("dec");
+  const key = page.locator("#keyContent");
+  await expect(key).not.toContainText("possible dead pine dots");
+  await page.evaluate(() => globalThis.eval("ovSet(BYO.d5,true)"));
+  const keyButton = page.locator("#mk");
+  if (await keyButton.isVisible() && await keyButton.getAttribute("aria-expanded") === "false") await keyButton.click();
+  for (const label of ["likely dead pine dots", "possible dead pine dots"]) {
+    await expect(key.locator(".lg").filter({ hasText: label })).toBeVisible();
+  }
   // Open card and layers panel first
   await page.evaluate(() => {
     const g = (name: string) => (0, eval)(name);
@@ -160,6 +173,9 @@ test("print CSS hides panels/cards and shows readable key and scale bar", async 
   await expect(page.locator("#paper")).toBeVisible();
   await expect(page.locator("#printDates")).toHaveText("Photo · January 2022");
   await expect(page.locator("#printEstimates h2")).toHaveText("Estimated Pines · December 2026");
+  for (const label of ["likely dead pine dots", "possible dead pine dots"]) {
+    await expect(key.locator(".lg").filter({ hasText: label })).toBeVisible();
+  }
   await expect(page.locator("#printScope")).toBeVisible();
   await expect(page.locator("#printScope")).toHaveText("Map Key · All Six Tracts");
   await expect(page.locator("#printEstimates")).toContainText("Standing dead, Tracts 2 to 4");

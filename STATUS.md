@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-26: The farm map can share a photo comparison, lock the current site from Help and distinguish estimates from map dots.  See [sharing and locking maps](docs/rollouts/2026-12-26-farm-sharing-and-locking.md).
+
 - 2026-12-26: All five tabs on the farm map stay within reach on the folded phone sheet while My Location is on or blocked.  The handle shows the short location status, and opening it shows the full message.  See [phone location and tabs](docs/rollouts/2026-12-26-farm-location-tabs.md).
 
 - 2026-12-26: The farm map backs the likely cause with the area's rainfall:  ~10.6 inches less than normal from January through November 2026, with a link to drought.gov.  No figure of the farm changes.  See [rainfall](docs/rollouts/2026-12-26-farm-rainfall.md).

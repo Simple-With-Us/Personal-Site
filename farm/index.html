@@ -102,6 +102,7 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 .estimates{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;font-variant-numeric:tabular-nums}
 .estimate{flex:1 0 0;display:flex;flex-direction:column;align-items:start;gap:2px;background:#edf6f1;border-radius:12px;padding:12px;font-size:14px}
 .estimate.dead{background:#fcf1ec}
+.estimate strong + span{text-wrap:balance}
 .estimate span{color:var(--mut);font-size:13px}.estimate.live>.rg{white-space:normal}
 .estimate b{margin-top:5px;font-size:clamp(23px,6.6vw,27px);line-height:1.2;color:var(--acc);letter-spacing:-.025em}
 .estimate.dead b{color:#a03917}
@@ -116,8 +117,8 @@ label.l b{margin-left:auto;font-weight:400;color:var(--mut);font-variant-numeric
 .dotNotes ul{margin:0 0 9px;padding-left:20px}.dotNotes li{margin:3px 0}#summary-cause{border-bottom:0}
 /* Keep the route into the full statistics beside the first overview. */
 .summaryIntro,.summaryHead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
-.summaryIntro strong,.summaryIntro span{display:block}
-.summaryIntro strong{font-size:17px}
+.summaryIntro span{display:block}
+.pane .summaryIntro h2{margin:0;font-size:17px;line-height:inherit}
 .summaryIntro span{line-height:1.3}
 .summaryIntro+.estimates{margin-top:6px}
 .dateContext{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;background:var(--soft);border-radius:10px;padding:10px 12px;margin:10px 0 14px}
@@ -808,7 +809,7 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 }
 /* A narrow phone gives each headline number three lines of its own. */
 @media(max-width:780px) and (min-height:501px) and (max-width:359px){
- .peekFigure{min-width:0}
+ .peekFigure{min-width:0;padding-inline:3px}
  .peekFigure>:is(strong,b,span:not(.rg)){flex-basis:100%}
  .peekFigure b{order:0}
  .peekFigure span:not(.rg){order:1}
@@ -894,6 +895,19 @@ body:has(#compare[open]){overflow:hidden}
  #cmpGuide{font-size:12px}
  .cmpHeader strong{font-size:13px}
 }
+@media(max-width:500px){
+ #compare[open]{grid-template-columns:minmax(0,1fr)}
+ #compare #cmpClose{padding-inline:6px}
+ .cmpHeader label{padding-inline:4px 10px}
+ .cmpHeader label::after{right:4px}
+ .cmpHeader span{letter-spacing:-.03em}
+ #cmpBar{flex-direction:column;align-items:stretch}
+ #cmpGuide{text-align:center;text-wrap:balance}
+ .cmpTools{justify-content:center;gap:6px;white-space:normal;flex-wrap:wrap}
+ #compare .cmpTools button{padding-inline:6px}
+ #compare :is(#cmpShare,#cmpFit){flex:1}
+ #compare :is(#cmpOut,#cmpIn){padding-inline:0;width:44px}
+}
 @media print{#compare[open]{display:none}}
 </style>
 </head>
@@ -919,6 +933,7 @@ body:has(#compare[open]){overflow:hidden}
  <div id="cmpBar">
   <div id="cmpGuide">Drag the line to compare.&#160; Drag a photo to pan.<span id="cmpGap" hidden>&#160; Hatching marks gaps.</span></div>
   <div class="cmpTools">
+   <button id="cmpShare" aria-label="Share Comparison" aria-haspopup="dialog">Share</button>
    <button id="cmpOut" aria-label="Zoom Out of Comparison">−</button>
    <button id="cmpFit">Fit Farm</button>
    <button id="cmpIn" aria-label="Zoom Into Comparison">+</button>
@@ -941,7 +956,7 @@ body:has(#compare[open]){overflow:hidden}
 <div id="app">
  <div id="map">
   <canvas id="paper" aria-hidden="true"></canvas>
-  <div id="printHeading"><h1>Tree Farm Analysis</h1><p id="printDates"></p><div id="printEstimates"></div><span class="mut">Tract lines are approximate.&#160; The trees were identified from imagery without a ground check.<br>treetracts.com/familyfarm</span></div>
+  <div id="printHeading"><h1>Tree Farm Analysis</h1><p id="printDates"></p><div id="printEstimates"></div><span class="mut">Tract lines are approximate.&#160; Estimates and dots come from imagery.&#160; Some trees have no dot.&#160; No ground check.<br>treetracts.com/familyfarm</span></div>
   <canvas id="c" tabindex="0" aria-label="Map of the farm.  Drag to move, scroll or pinch to zoom, arrow keys to move, Shift with the left or right arrow to turn, plus and minus to zoom, Enter to inspect center."></canvas>
   <div id="tl"><div id="ph" role="group" aria-label="dates"></div><div id="phn"></div>
    <span id="gpsFull" aria-hidden="true"></span>

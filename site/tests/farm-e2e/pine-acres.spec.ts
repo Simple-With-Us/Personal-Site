@@ -26,7 +26,7 @@ const cells = (page: Page, table: number, tag: string) => page.locator("#p-tract
 test("the first table names the whole tract, and the per-acre table divides by pine acres", async ({ page }) => {
   await page.goto("/");
   await tab(page, "t-tracts");
-  expect(await cells(page, 0, "th")).toEqual([["tract", "whole tract acres", "live pines", "likely dead pines", "possible dead pines"]]);
+  expect(await cells(page, 0, "th")).toEqual([["tract", "whole tract acres", "live pines", "likely dead pine dots", "possible dead pine dots"]]);
   expect((await cells(page, 0, "td")).map(row => row.slice(0, 2))).toEqual(LAND.map(([tract, whole]) => [tract, whole]));
   expect(await cells(page, 1, "th")).toEqual([["tract", "pine acres", "live pines per pine acre"]]);
   expect(await cells(page, 1, "td")).toEqual(LAND.map(([tract, , pine, live]) => [tract, pine, live]));

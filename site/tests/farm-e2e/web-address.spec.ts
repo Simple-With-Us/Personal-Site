@@ -13,12 +13,12 @@ async function openAt(page: Page, address: string) {
 
 test("Help ends with the map's other address, except on that address", async ({ page }) => {
   test.skip(Boolean(process.env.FARM_SITE_BASE_URL), "An external build was requested.");
-  for (const [address, shown] of [
-    ["/", true],
-    ["https://farm.jays.services/", true],
-    ["https://nottreetracts.com/", true],
-    ["https://treetracts.com/familyfarm/", false],
-    ["https://www.treetracts.com/familyfarm/", false],
+  for (const [address, shown, lockHost] of [
+    ["/", true, null],
+    ["https://farm.jays.services/", true, "farm.jays.services"],
+    ["https://nottreetracts.com/", true, null],
+    ["https://treetracts.com/familyfarm/", false, "treetracts.com"],
+    ["https://www.treetracts.com/familyfarm/", false, null],
   ] as const) {
     await openAt(page, address);
     await page.getByRole("tab", { name: "Help" }).click();
@@ -30,7 +30,16 @@ test("Help ends with the map's other address, except on that address", async ({ 
       await expect(last.getByRole("link")).toHaveAttribute("href", "https://treetracts.com/familyfarm/");
     } else {
       await expect(last, address).toContainText("This page was updated");
-      await expect(help).not.toContainText("treetracts");
+      await expect(help).not.toContainText("This map is also at");
+    }
+    const lock = help.getByRole("link", { name: "Lock Maps", exact: true });
+    if (lockHost) {
+      await expect(lock, address).toHaveAttribute("href", "/_tt/logout");
+      await expect(lock, address).toHaveAccessibleDescription(
+        `You’ll need the PIN to reopen maps on ${lockHost} in this browser.`,
+      );
+    } else {
+      await expect(lock, address).toHaveCount(0);
     }
     // Neither the name of the page nor its share link follows the other address.
     await expect(page).toHaveTitle(/^Tree Farm Analysis/);
@@ -53,6 +62,10 @@ test("a print names the address in its small note and stays on one page", async 
   await page.emulateMedia({ media: "print" });
   const note = page.locator("#printHeading .mut");
   await expect(note).toBeVisible();
+  await expect(note).toContainText("Tract lines are approximate.");
+  await expect(note).toContainText("Estimates and dots come from imagery.");
+  await expect(note).toContainText("Some trees have no dot.");
+  await expect(note).toContainText("No ground check.");
   expect((await note.innerText()).split("\n").at(-1)).toBe("treetracts.com/familyfarm");
   await expect(note).toHaveCSS("font-size", "11px");
   await expect(note.locator("a,h1,h2,h3,b,strong")).toHaveCount(0);

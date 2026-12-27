@@ -1,6 +1,6 @@
 "use strict";
 const D=window.FARM_DATA;
-const PARCEL_NOTE='The white lines come from county parcel records.\u00a0 Use a survey to locate a property line.\u00a0 Tree labels and acreage by cover still use the earlier outlines near the edges.';
+const PARCEL_NOTE='The white lines come from county parcel records.\u00a0 Use a survey to locate a property line.\u00a0 Near the edges, tree labels, land cover colors and acreage figures can follow the old lines, up to 18 ft away.';
 const HWD=D.hw;
 const $=id=>document.getElementById(id);
 const u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -130,7 +130,7 @@ const OV=[
  {k:'flow',g:'water',n:'water flow',d:()=>'modeled'+DV+DAY2,sw:()=>flSw,has:()=>true,on:()=>wat.flow,put:v=>watSet('flow',v),set:v=>watSet('flow',v),v:0,x:1,i:()=>'Where rain would run off, with arrows pointing downstream.\u00a0 '+WMODEL+'\u00a0 '+WWHY+'\u00a0 '+WCULV},
  {k:'low',g:'water',n:'low spots',d:()=>'modeled'+DV+DAY2,sw:()=>lowSw,has:()=>true,on:()=>wat.low,put:v=>watSet('low',v),set:v=>watSet('low',v),v:0,x:1,i:()=>'Hollows at least 6 inches deep, outside the ponds and main creeks, where water would stand if it has no way out.\u00a0 '+WMODEL+'\u00a0 '+WCULV},
  {k:'pond',g:'water',n:'ponds by first photo',d:()=>'seen on photos',sw:()=>pdSw,has:()=>true,on:()=>wat.pond,put:v=>watSet('pond',v),set:v=>watSet('pond',v),v:0,x:1,i:'The year on each label is the first photo that clearly shows the pond.\u00a0 A second year is the last photo that shows it.\u00a0 Pick an older overlay date to see only the ponds that show by then.'},
- {k:'tract',g:'lines',n:'county parcel lines',sw:()=>'<span class="dot ln" style="border-top:3px solid #fff"></span>',has:()=>true,on:()=>lineOn.tract,put:v=>lineOn.tract=v,v:0,i:PARCEL_NOTE},
+ {k:'tract',g:'lines',n:'tract lines',sw:()=>'<span class="dot ln" style="border-top:3px solid #fff"></span>',has:()=>true,on:()=>lineOn.tract,put:v=>lineOn.tract=v,v:0,i:PARCEL_NOTE},
  {k:'names',g:'lines',n:'tract labels',sw:()=>'<span class="dot tx">T</span>',has:()=>true,on:()=>lineOn.names,put:v=>lineOn.names=v,v:0},
  {k:'clus',g:'lines',n:'cluster outlines and numbers',d:()=>String(D.spots.length),sw:()=>'<span class="dot" style="background:none;border:2px solid #d98f73;border-radius:4px"></span>',has:isDec,on:()=>clus,put:v=>clus=v,set:v=>{clus=v;if(!v){selSpot=-1;closeCard()}},v:0,i:'Tap an outline or number for details.  More numbers show as you zoom in.'}];
 const BYO={};OV.forEach(o=>BYO[o.k]=o);const live=o=>o.has()&&!!o.on(),val=v=>typeof v==='function'?v():v||'';

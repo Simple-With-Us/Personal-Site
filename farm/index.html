@@ -756,7 +756,7 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  /* Both column orders give Retry the same width so it cannot change its own threshold. */
  #tl:has(>#photoState:not([hidden])){grid-template-columns:minmax(44px,1fr) fit-content(calc(100% - 50px))}
 }
-#paper,#printHeading,#printScope{display:none}
+#paper,#printHeading,#printScope,#printFailure{display:none}
 #p-help a,#p-sum a{color:var(--acc)}
 @page{size:landscape;margin:0.3in}
 /* An upright phone: the map keeps the screen and the sheet peeks over its foot
@@ -805,7 +805,6 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #map>#card{bottom:calc(var(--ib) + var(--strip,0px));max-height:max(110px,min(calc(100% - var(--tl,142px) - 100px - var(--strip,0px)),calc(100% - var(--it) - 228px - var(--ib) - var(--strip,0px))))}
  /* a control that the sheet's edge would cut, or that would meet another, hides until it is whole again (farm.js) */
  #map .cut{visibility:hidden}
- #map.printing .cut{visibility:visible}
 }
 /* A narrow phone gives each headline number three lines of its own. */
 @media(max-width:780px) and (min-height:501px) and (max-width:359px){
@@ -820,9 +819,17 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #side,#zc,#tl,#ph,#phn,#msg,#detailCue,#card,#tp,#full,#tomap,#tip,#mk,#ann,#none,#shareDialog,#detailSheet,#skipNav,#peekFigures{display:none!important}
  #app #map{display:grid;grid-template-columns:minmax(0,1fr) 235px;grid-template-rows:auto 1fr;gap:12px 18px;position:static!important;height:auto!important;min-height:0!important;overflow:visible;background:#fff}
  #c,#paper{grid-column:1;grid-row:1/3;min-width:0;width:100%;height:auto;max-height:98vh;object-fit:contain;object-position:top center}
- #map.printing #c,#map.printing #sc{display:none!important}
- #map.printing #paper,#printHeading{display:block}
+ /* The live canvas may include a location marker, even outside the print events. */
+ #map #c,#map #sc{display:none!important}
+ #map.printReady .cut{visibility:visible}
+ #map.printReady :is(#paper,#printHeading){display:block}
+ #map:not(.printReady) #ml{display:none!important}
+ #map:not(.printReady) #printFailure{display:block;grid-column:1/-1;font-size:16px;line-height:1.5}
  #printHeading{grid-column:2;grid-row:1;font-size:12px}
+ #printHeading.parcelSheet .mut,#printHeading.parcelSheet~#ml #keyContent>b:first-child{display:none}
+ #printHeading.parcelSheet a{font-weight:650;color:#155f48}
+ #printHeading.parcelSheet p{line-height:1.45;margin:10px 0}
+ #printHeading.parcelSheet h1{line-height:1.15}
  #printHeading h1{margin-bottom:8px}
  #printEstimates h2{margin:12px 0 6px;font-size:13px}
  #printHeading .mut{font-size:11px}
@@ -905,7 +912,7 @@ body:has(#compare[open]){overflow:hidden}
  #cmpGuide{text-align:center;text-wrap:balance}
  .cmpTools{justify-content:center;gap:6px;white-space:normal;flex-wrap:wrap}
  #compare .cmpTools button{padding-inline:6px}
- #compare :is(#cmpShare,#cmpFit){flex:1}
+ #compare :is(#cmpShare,#cmpFit){flex:1 1 auto}
  #compare :is(#cmpOut,#cmpIn){padding-inline:0;width:44px}
 }
 @media print{#compare[open]{display:none}}
@@ -915,7 +922,7 @@ body:has(#compare[open]){overflow:hidden}
 <div id="none"><h1>Tree Farm Analysis</h1><p>There is no map data here yet.</p></div>
 <nav id="skipNav" aria-label="Skip Navigation">
  <a id="skipMap" href="#c">Skip to Map</a>
- <a id="skipDetails" href="#tabs">Skip to Farm Details</a>
+ <a id="skipDetails" href="#tabs">Skip to Property Details</a>
 </nav>
 <dialog id="compare" aria-label="Compare Photos" aria-describedby="cmpGuide">
  <div class="cmpHeader">
@@ -935,7 +942,7 @@ body:has(#compare[open]){overflow:hidden}
   <div class="cmpTools">
    <button id="cmpShare" aria-label="Share Comparison" aria-haspopup="dialog">Share</button>
    <button id="cmpOut" aria-label="Zoom Out of Comparison">−</button>
-   <button id="cmpFit">Fit Farm</button>
+   <button id="cmpFit">Fit Property</button>
    <button id="cmpIn" aria-label="Zoom Into Comparison">+</button>
   </div>
  </div>
@@ -956,8 +963,9 @@ body:has(#compare[open]){overflow:hidden}
 <div id="app">
  <div id="map">
   <canvas id="paper" aria-hidden="true"></canvas>
+  <p id="printFailure"><b>Map Preview Unavailable</b><br>Close the print preview and try again.&#160; If the map still won’t load, turn off a few layers before printing.</p>
   <div id="printHeading"><h1>Tree Farm Analysis</h1><p id="printDates"></p><div id="printEstimates"></div><span class="mut">Tract lines are approximate.&#160; Estimates and dots come from imagery.&#160; Some trees have no dot.&#160; No ground check.<br>treetracts.com/familyfarm</span></div>
-  <canvas id="c" tabindex="0" aria-label="Map of the farm.  Drag to move, scroll or pinch to zoom, arrow keys to move, Shift with the left or right arrow to turn, plus and minus to zoom, Enter to inspect center."></canvas>
+  <canvas id="c" tabindex="0" aria-label="Map of the property.  Drag to move, scroll or pinch to zoom, arrow keys to move, Shift with the left or right arrow to turn, plus and minus to zoom, Enter to inspect center."></canvas>
   <div id="tl"><div id="ph" role="group" aria-label="dates"></div><div id="phn"></div>
    <span id="gpsFull" aria-hidden="true"></span>
    <div id="photoState" hidden><span id="photoMessage" role="status"></span><button id="retryPhoto" aria-describedby="photoMessage"><span id="photoIssue" aria-hidden="true"></span><span id="retryLabel">Retry Photo</span></button></div>
@@ -965,7 +973,7 @@ body:has(#compare[open]){overflow:hidden}
   <div id="zc">
    <div class="zgroup" id="zoomPair" role="group" aria-label="Zoom"><button id="zi" aria-label="zoom in" title="zoom in">+</button><button id="zo" aria-label="zoom out" title="zoom out">&minus;</button></div>
    <div class="zgroup" id="mapTools">
-   <button id="zf" aria-label="show the whole farm" title="show the whole farm"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6.5 9.5V20h11V9.5"/></svg></button>
+   <button id="zf" aria-label="show the whole property" title="show the whole property"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6.5 9.5V20h11V9.5"/></svg></button>
    <button id="zg" aria-label="My Location" aria-pressed="false" aria-describedby="gpsStatus" title="My Location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><small aria-hidden="true"></small></button>
    <button id="zm" aria-label="measure a distance" aria-pressed="false" title="measure a distance or an area"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
    <button id="zl" aria-label="map layers" aria-expanded="false" aria-controls="tp" title="map layers"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg></button>
@@ -992,14 +1000,14 @@ body:has(#compare[open]){overflow:hidden}
   </div>
   <p id="gpsStatus"></p>
   <div id="tabs" role="tablist" aria-label="panel sections"></div>
-  <button id="sheetHandle" type="button" aria-label="Farm Details" aria-expanded="false" aria-controls="side"><span aria-hidden="true"></span><small id="gpsPeek" aria-hidden="true"></small></button>
+  <button id="sheetHandle" type="button" aria-label="Property Details" aria-expanded="false" aria-controls="side"><span aria-hidden="true"></span><small id="gpsPeek" aria-hidden="true"></small></button>
   </div>
   <div class="pane" id="p-sum" role="tabpanel"></div>
   <div class="pane" id="p-lay" role="tabpanel"></div>
   <div class="pane" id="p-spots" role="tabpanel"></div>
   <div class="pane" id="p-tracts" role="tabpanel"></div>
   <div class="pane" id="p-help" role="tabpanel"></div>
-  <div id="sideGrip" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="side" aria-label="Farm Details Width" aria-valuemin="280" aria-valuemax="687" aria-valuenow="330" title="Drag to resize Farm Details.&#160; Left and Right arrows move it, Home and End go to the limits, and Enter resets it."></div>
+  <div id="sideGrip" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="side" aria-label="Property Details Width" aria-valuemin="280" aria-valuemax="687" aria-valuenow="330" title="Drag to resize Property Details.&#160; Left and Right arrows move it, Home and End go to the limits, and Enter resets it."></div>
  </div>
 </div>
 <script src="farm-data.js"></script>

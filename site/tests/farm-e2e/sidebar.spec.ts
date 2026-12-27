@@ -4,7 +4,7 @@ const MIN = 280, HOME = 330, STEP = 16;
 const desktop = (name: string) => name === "desktop";
 const half = (page: Page) => page.evaluate(() => Math.floor(innerWidth / 2));
 const sideWidth = (page: Page) => page.locator("#side").evaluate(el => el.getBoundingClientRect().width);
-const bar = (page: Page) => page.getByRole("separator", { name: "Farm Details Width" });
+const bar = (page: Page) => page.getByRole("separator", { name: "Property Details Width" });
 
 // A width reaches the panel and to its spoken value together.
 async function expectWidth(page: Page, width: number) {

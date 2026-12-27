@@ -216,7 +216,7 @@ for (const { width, height, project } of sizes) {
       await page.setViewportSize({ width, height });
     });
 
-    test("the legend starts closed and Fit Farm clears the controls in both map modes", async ({
+    test("the legend starts closed and Fit Property clears the controls in both map modes", async ({
       page,
     }) => {
       await page.goto("/");

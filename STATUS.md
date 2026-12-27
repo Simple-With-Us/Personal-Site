@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-27: The map uses Property for shared controls and prepares a separate print view without the location marker.  See [property controls and printing](docs/rollouts/2026-12-27-property-controls-and-printing.md) for release checks.  The live map stays on its existing version until the separate viewer release.
+
 - 2026-12-26: The farm map can share a photo comparison, lock the current site from Help and distinguish estimates from map dots.  See [sharing and locking maps](docs/rollouts/2026-12-26-farm-sharing-and-locking.md).
 
 - 2026-12-26: All five tabs on the farm map stay within reach on the folded phone sheet while My Location is on or blocked.  The handle shows the short location status, and opening it shows the full message.  See [phone location and tabs](docs/rollouts/2026-12-26-farm-location-tabs.md).

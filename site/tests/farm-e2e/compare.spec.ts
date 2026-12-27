@@ -81,6 +81,9 @@ test("comparison aligns the same ground, swaps sides and leaves map choices alon
   const requests = await prepare(page);
   await expect(page.locator("#c")).not.toHaveAttribute("aria-busy","true");
   expect(requests).toEqual(["dec"]);
+  await expect(page.locator("#skipDetails")).toHaveText("Skip to Property Details");
+  await expect(page.locator("#c")).toHaveAccessibleName(/^Map of the property\./);
+  await expect(page.locator("#zf")).toHaveAccessibleName("show the whole property");
   const camera = () => page.evaluate(() => globalThis.eval("[photo,ov,s,ox,oy,location.hash]"));
   const before = await camera();
   const open = page.getByRole("button",{name:"Compare Photos"});
@@ -102,7 +105,15 @@ test("comparison aligns the same ground, swaps sides and leaves map choices alon
   await expect.poll(() => pair(page)).toEqual([dec,dec]);
   await page.locator("#cmpRight").selectOption("dec");
   await expect(page.locator("#cmpLeft")).toHaveValue("jan");
-  await page.locator("#cmpFit").click();
+  const fit = dialog.getByRole("button", { name: "Fit Property", exact: true });
+  await expect(fit).toBeInViewport({ ratio: 1 });
+  expect(await fit.evaluate(button => button.scrollWidth <= button.clientWidth)).toBe(true);
+  expect(await fit.evaluate(button => {
+    const text = document.createRange();
+    text.selectNodeContents(button);
+    return text.getClientRects().length;
+  }), "Fit Property stays on one line beside the zoom controls").toBe(1);
+  await fit.click();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(open).toBeFocused();
@@ -226,6 +237,9 @@ test("Back closes a comparison and leaves the map as it was, and the next Back r
   await expect(page).toHaveURL(/photo=feb/);
   await page.locator("#comparePhotos").click();
   await expect(page.locator("#compare")).toBeVisible();
+  await expect(page.locator("#skipDetails")).toHaveText("Skip to Property Details");
+  await expect(page.locator("#c")).toHaveAccessibleName(/^Map of the property\./);
+  await expect(page.locator("#zf")).toHaveAccessibleName("show the whole property");
   const camera = () => page.evaluate(() => globalThis.eval("[photo,ov,s,ox,oy,location.hash]"));
   const before = await camera();
   await page.goBack();
@@ -248,6 +262,9 @@ test("Back closes a comparison on a first visit instead of leaving the page", as
   await expect(page.locator("#comparePhotos")).toBeFocused();
   expect(page.url()).toBe(url);
   // Forward does not open it again, and does not move the map
+  await expect(page.locator("#skipDetails")).toHaveText("Skip to Property Details");
+  await expect(page.locator("#c")).toHaveAccessibleName(/^Map of the property\./);
+  await expect(page.locator("#zf")).toHaveAccessibleName("show the whole property");
   const camera = () => page.evaluate(() => globalThis.eval("[photo,ov,s,ox,oy,location.hash]"));
   await page.evaluate(() => globalThis.eval("zoom(2)"));
   const before = await camera();

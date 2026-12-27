@@ -1400,6 +1400,7 @@ function gpsStatus(short,text){
  if(!text)$('ann').textContent='Location stopped.';
  else if(badge.textContent.replace(/^±.*/, 'Current')!==short.replace(/^±.*/, 'Current'))$('ann').textContent=text;
  badge.textContent=short;
+ $('gpsPeek').textContent=text===GPS_BLOCKED?'Allow location':short?'Location · '+short:'';
  button.setAttribute('aria-pressed',String(gpsWanted));
  button.title=text||'My Location';
  if($('gpsStatus').textContent!==text){

@@ -209,7 +209,7 @@ body:has(#detailSheet[open]){overflow:hidden}
 #zc{position:absolute;right:var(--ir);top:var(--it);display:grid;gap:7px}
 /* only an upright phone shows the sheet's handle, the strip of headline numbers and the joined button groups */
 .zgroup{display:contents}
-#sheetHandle,#peekFigures{display:none}
+#sheetHandle,#gpsPeek,#peekFigures{display:none}
 #zc button{width:44px;height:44px;border:0;border-radius:8px;background:#fff;cursor:pointer;box-shadow:0 1px 5px #0005;font-size:22px;line-height:1;display:grid;place-items:center;color:var(--ink)}
 #zc button[aria-pressed=true],#zc button[aria-expanded=true]{background:#17694e;color:#fff}
 #zg small:empty,#gpsStatus:empty,#gpsFull{display:none}
@@ -767,6 +767,10 @@ tr.s:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
  #panelNav{display:flex;flex-direction:column}
  #panelNav:before{content:none}
  #sheetHandle{display:block;order:-1;width:100%;height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:none;border-radius:16px 16px 0 0}
+ /* The location button still gets its full description from this paragraph while the handle shows the short version. */
+ #panelNav:has(#sheetHandle[aria-expanded=false]) #gpsStatus{display:none}
+ #sheetHandle[aria-expanded=false]:has(#gpsPeek:not(:empty)) span{margin:0 auto}
+ #sheetHandle[aria-expanded=false] #gpsPeek:not(:empty){display:block;color:var(--ink);font:600 14px/1.35 system-ui}
  #sheetHandle span{display:block;width:44px;height:5px;border-radius:3px;background:#c3cabf;margin:19px auto 0}
  /* the strip is the top of the sheet for the eye only: the sheet slides over it as it lifts */
  #peekFigures{display:block;position:absolute;left:0;right:0;bottom:0;z-index:2;padding:2px var(--in) 0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -3px 14px #0004}
@@ -973,7 +977,7 @@ body:has(#compare[open]){overflow:hidden}
   </div>
   <p id="gpsStatus"></p>
   <div id="tabs" role="tablist" aria-label="panel sections"></div>
-  <button id="sheetHandle" type="button" aria-label="Farm Details" aria-expanded="false" aria-controls="side"><span aria-hidden="true"></span></button>
+  <button id="sheetHandle" type="button" aria-label="Farm Details" aria-expanded="false" aria-controls="side"><span aria-hidden="true"></span><small id="gpsPeek" aria-hidden="true"></small></button>
   </div>
   <div class="pane" id="p-sum" role="tabpanel"></div>
   <div class="pane" id="p-lay" role="tabpanel"></div>

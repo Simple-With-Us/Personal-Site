@@ -347,6 +347,69 @@ test("off/on callbacks, permission revocation and foreground resumption are isol
   expect(await marker(page)).toEqual({accuracy: 8, last: false});
 });
 
+test("location updates keep all five tabs tappable on the folded phone sheet", async ({page}, info) => {
+  test.skip(info.project.name === "desktop", "The folded sheet uses the phone layout.");
+  const viewport = info.project.name === "phone-320" ? {width:320,height:568} : {width:390,height:844};
+  await page.setViewportSize(viewport);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.clock.resume();
+  const tabs = page.getByRole("tab");
+  const button = page.getByRole("button", {name:"My Location", exact:true});
+  const handle = page.getByRole("button", {name:"Farm Details", exact:true});
+  const status = page.locator("#gpsStatus");
+  const hint = page.locator("#gpsPeek");
+  await expect(tabs).toHaveCount(5);
+  const mapBox = await page.locator("#map").boundingBox();
+
+  async function checkFolded(short: string, detail: RegExp) {
+    await expect(handle).toHaveAttribute("aria-expanded", "false");
+    await expect(button).toHaveAccessibleDescription(detail);
+    await expect(hint).toHaveText(short);
+    await expect(hint).toHaveAttribute("aria-hidden", "true");
+    await expect(hint).toBeInViewport({ratio:1});
+    for (const tab of await tabs.all()) {
+      // Check the whole tab before Playwright has any chance to scroll it into view.
+      await expect(tab).toBeInViewport({ratio:1});
+      expect(await tab.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      })).toBe(true);
+    }
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    expect(await page.locator("#map").boundingBox()).toEqual(mapBox);
+  }
+
+  await button.tap();
+  await checkFolded("Location · Finding", /Looking for your location/);
+  await page.evaluate(() => window.locationTest.error(0, 3));
+  await checkFolded("Location · Waiting", /timed out/);
+  await fix(page, 0, {outside:true});
+  await checkFolded("Location · ±26 ft", /estimated radius 26 ft.*outside mapped tract bounds/);
+  await button.tap();
+  await expect(hint).toBeHidden();
+  await button.tap();
+  await page.evaluate(() => window.locationTest.error(1, 1));
+  await checkFolded("Location · Denied", /blocked.*browser settings/);
+
+  await page.locator("#t-help").tap();
+  await expect(page.locator("#t-help")).toHaveAttribute("aria-selected", "true");
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
+  await expect(hint).toBeHidden();
+  await expect(status).toBeInViewport({ratio:1});
+  await expect(status).toContainText("tap My Location to retry");
+  await handle.tap();
+  await checkFolded("Location · Denied", /blocked/);
+  await page.locator("#full").tap();
+  await expect(hint).toBeHidden();
+  await expect(page.locator("#gpsFull")).toBeInViewport({ratio:1});
+  await expect(page.locator("#gpsFull")).toHaveText("Allow location in browser settings.");
+  await page.locator("#full").tap();
+  await page.setViewportSize({width:viewport.height,height:viewport.width});
+  await expect(hint).toBeHidden();
+  await expect(status).toBeVisible();
+  await expect(button).toHaveAccessibleDescription(/blocked.*browser settings/);
+});
+
 test("a location warning leaves the selected tract and return button in reach", async ({page}) => {
   await page.setViewportSize({width:320, height:568});
   await page.clock.resume();
@@ -420,6 +483,7 @@ test("a browser that says denied and then nothing gets advice after a wait, and 
   await expect(status).toHaveText(looking);
   await page.clock.runFor(200);
   await expect(status).toHaveText(doubt);
+  await expect(page.locator("#gpsPeek")).toHaveText("Allow location");
   // Full Screen has little room, so it shows the short line
   await expect(page.locator("#gpsFull")).toHaveText("Allow location in browser settings.");
   await page.clock.runFor(600_000);
@@ -479,6 +543,12 @@ test("browsing during first acquisition keeps the camera and compact controls ac
   await page.locator("#t-help").click();
   await fix(page, 0);
   expect(await page.evaluate(() => globalThis.eval("[ox,oy,s]"))).toEqual(camera);
+  if (await page.locator("#sheetHandle").isVisible()) {
+    // Choosing Help at the folded sheet opens it over the map controls.
+    await page.clock.runFor(64);
+    await page.locator("#tomap").click();
+    await page.clock.runFor(64);
+  }
   await page.locator("#full").click();
   await expect(page.locator("#gpsFull")).toContainText("estimated radius 26 ft");
   const reachable = await page.locator("#zg").evaluate(button => {

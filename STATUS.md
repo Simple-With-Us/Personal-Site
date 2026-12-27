@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-26: All five tabs on the farm map stay within reach on the folded phone sheet while My Location is on or blocked.  The handle shows the short location status, and opening it shows the full message.  See [phone location and tabs](docs/rollouts/2026-12-26-farm-location-tabs.md).
+
 - 2026-12-26: The farm map backs the likely cause with the area's rainfall:  ~10.6 inches less than normal from January through November 2026, with a link to drought.gov.  No figure of the farm changes.  See [rainfall](docs/rollouts/2026-12-26-farm-rainfall.md).
 
 - 2026-12-26: The farm map names the likely cause of the pines that died since February 2026 again:  drought stress, then engraver (Ips) beetles.  It is on the December 2026 Summary with its reasons and the signs to look for on a trunk, and in the details of the cluster list.  No figure changes.  See [likely cause](docs/rollouts/2026-12-26-farm-likely-cause.md).

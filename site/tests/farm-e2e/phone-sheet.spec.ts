@@ -536,6 +536,33 @@ async function pull(page: Page, send: Fingers, far: number) {
   await send("touchEnd");
 }
 
+test("the doubled location hint fits the handle and a drag opens the full instructions", async ({page}, info) => {
+  test.skip(info.project.name === "desktop", "The folded sheet uses the phone layout.");
+  const [width, height] = info.project.name === "phone-320" ? [320, 568] : [390, 844];
+  await openPhone(page, width, height);
+  await page.context().grantPermissions([], {origin:new URL(page.url()).origin});
+  await page.getByRole("button", {name:"My Location", exact:true}).tap();
+  const hint = page.locator("#gpsPeek");
+  await expect(hint).toHaveText("Location · Denied");
+  await scaleText(page);
+  await expectUncovered(hint);
+  expect(await hint.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const text = range.getBoundingClientRect(), handle = el.parentElement!.getBoundingClientRect();
+    return text.left >= handle.left && text.right <= handle.right && text.top >= handle.top && text.bottom <= handle.bottom;
+  })).toBe(true);
+  await pull(page, await fingers(page), -120);
+  await expectLifted(page);
+  await expect(hint).toBeHidden();
+  await expect(page.locator("#gpsStatus")).toContainText("tap My Location to retry");
+  await expect(page.locator("#gpsStatus")).toBeInViewport({ratio:1});
+  await page.locator("#sheetHandle").press("Enter");
+  await expectFolded(page);
+  await expectUncovered(hint);
+  await noSidewaysScroll(page, width);
+});
+
 for (const [width, height] of PHONES) {
   test(`a pull on the handle moves the sheet, which goes on to its peek or all the way up, ${width}x${height}`, async ({ page }) => {
     await openPhone(page, width, height);

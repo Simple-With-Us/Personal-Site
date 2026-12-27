@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Flat stand-ins:  each photo, and each wider one, is a single color.
-const photo: Record<string, string> = { dec: "#297645", p2022: "#b06032", p2024: "#c8c8c8", p1960: "#9090a0" };
-const wide: Record<string, string> = { p2020: "#e02020", p2022: "#e02020", p2024: "#2020e0" };
+const photo: Record<string, string> = { p2005: "#9090a0", p2018a: "#9090a0", dec: "#297645", p2022: "#b06032", p2024: "#c8c8c8", p1960: "#9090a0" };
+const wide: Record<string, string> = { p2009: "#e02020", p2018b: "#e02020", p2020: "#e02020", p2022: "#e02020", p2024: "#2020e0" };
 
 async function prepare(page: Page, held: Promise<void> = Promise.resolve(), first?: (asked: string[]) => Promise<void>) {
   const asked: string[] = [];
@@ -69,14 +69,26 @@ const closeOn = (page: Page, x: number, y: number) => page.evaluate(([x, y]) => 
   globalThis.eval(`s=6;ox=W/2-(${x})*s;oy=Hh/2-(${y})*s;home=null;draw()`);
 }, [x, y]);
 
-test("a date with no wider photo shows the nearest one darker and names it in the key", async ({ page }) => {
+test("a date with no wider photo names the visible background image and its source without a swatch", async ({ page }) => {
   await prepare(page);
   await lookAt(page, -120, 900);
   await expect.poll(async () => redder(await colorAt(page, -120, 900))).toBe(true);
   // Darker than the photo itself, so it can never pass for the date on screen.
   expect((await colorAt(page, -120, 900))[0]).toBeLessThan(0xe0 * .7);
   expect(await colorAt(page, 60, 900)).toEqual([0x29, 0x76, 0x45]);
-  await expect(page.locator("#keyContent .lg.wd")).toHaveText("darker land: September 2022 photo");
+  await expect(page.locator("#keyContent .lg.wd")).toHaveText("Surrounding imagery from September 2022 (USDA NAIP)");
+  await expect(named(page).locator(".dot")).toHaveCount(0);
+  expect(await named(page).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test("the background credit follows the image source across older dates", async ({ page }) => {
+  await prepare(page);
+  for (const [id, label] of [["p2005", "January 2009 (Texas Orthoimagery Program)"], ["p2018a", "November 2018 (USDA NAIP)"]]) {
+    await choose(page, id);
+    await lookAt(page, -400, 900);
+    await expect(named(page)).toHaveText("Surrounding imagery from " + label);
+    await expect(named(page).locator(".dot")).toHaveCount(0);
+  }
 });
 
 test("a date's own wider photo is shown as it is, and only outside the map's edge", async ({ page }) => {
@@ -94,7 +106,7 @@ test("a photo that reaches only a little further is followed by the nearest wide
   await lookAt(page, -200, 900);
   await expect.poll(async () => bluer(await colorAt(page, -120, 900))).toBe(true);
   await expect.poll(async () => redder(await colorAt(page, -300, 900))).toBe(true);
-  await expect(page.locator("#keyContent .lg.wd")).toHaveText("darker land: September 2022 photo");
+  await expect(page.locator("#keyContent .lg.wd")).toHaveText("Surrounding imagery from September 2022 (USDA NAIP)");
   // Closer in, only the date's own land is on screen, so the key says nothing more.
   await page.evaluate(() => globalThis.eval("s=4;ox=W/2;oy=Hh/2-900*s;draw()"));
   await expect(page.locator("#keyContent .lg.wd")).toHaveCount(0);
@@ -117,8 +129,8 @@ test("filler inside a photo shows the nearest date, and the key names it only wh
   await closeOn(page, 250, 900);
   await expect.poll(async () => redder(await colorAt(page, 250, 900))).toBe(true);
   expect((await colorAt(page, 250, 900))[0]).toBeLessThan(0xe0 * .7);
-  await expect(named(page)).toHaveText("darker land: September 2022 photo");
-  // zoomed in where the photo is whole, no darker land is on screen
+  await expect(named(page)).toHaveText("Surrounding imagery from September 2022 (USDA NAIP)");
+  // zoomed in where the photo is whole, no surrounding imagery is on screen
   await closeOn(page, 1300, 900);
   await expect(named(page)).toHaveCount(0);
   await closeOn(page, 504, 900);
@@ -134,7 +146,7 @@ test("a photo of one tract names the nearest date only where it shows no ground 
   await expect(named(page)).toHaveCount(0);
   for (const [x, y] of [[1280, 730], [800, 1070]]) {
     await closeOn(page, x, y);
-    await expect(named(page)).toHaveText("darker land: September 2020 photo");
+    await expect(named(page)).toHaveText("Surrounding imagery from September 2020 (USDA NAIP)");
     await closeOn(page, 1280, 1070);
     await expect(named(page)).toHaveCount(0);
   }
@@ -151,7 +163,7 @@ test("choosing another date lets go of a wider photo that is still arriving", as
   expect(await page.evaluate(() => globalThis.eval("Object.keys(wideIm)"))).toEqual([]);
 });
 
-test("going back to a date names its darker land again", async ({ page }) => {
+test("going back to a date restores the surrounding imagery credit", async ({ page }) => {
   await prepare(page);
   const key = page.locator("#keyContent .lg.wd");
   await lookAt(page, -120, 900);
@@ -160,7 +172,7 @@ test("going back to a date names its darker land again", async ({ page }) => {
   await expect(key).toHaveCount(0);
   await choose(page, "dec");
   await lookAt(page, -120, 900);
-  await expect(page.locator("#keyContent .lg.wd")).toHaveText("darker land: September 2022 photo");
+  await expect(page.locator("#keyContent .lg.wd")).toHaveText("Surrounding imagery from September 2022 (USDA NAIP)");
 });
 
 test("a date without one keeps the plain background", async ({ page }) => {
@@ -220,7 +232,7 @@ test("land around the farm that fails to load comes in on its own, with no move 
   await page.clock.runFor(3_900);
   expect(redder(await colorAt(page, -120, 900))).toBe(false);
   await expect.poll(async () => { await page.clock.runFor(50); return redder(await colorAt(page, -120, 900)); }).toBe(true);
-  await expect(named(page)).toHaveText("darker land: September 2022 photo");
+  await expect(named(page)).toHaveText("Surrounding imagery from September 2022 (USDA NAIP)");
 });
 
 test("the map asks three times on its own, then waits for the visitor to move", async ({ page }) => {

@@ -503,7 +503,7 @@ test("the land around the farm turns with the map", async ({ page }) => {
   await page.locator("#ph select[data-s=photo]").selectOption("p2024");
   const mid = await middle(page), colorAt = async (spot: Spot) => (await pixels(page, [place(await camera(page), spot)]))[0];
   const main = ([r, g, b]: number[]) => r > g + 40 && r > b + 40 ? "red" : b > r + 40 && b > g + 40 ? "blue" : g > r + 40 && g > b + 20 ? "green" : "none";
-  // This photo reaches 200 meters west, 160 east, 240 north and 260 south.  Past that is the darker land of another date.
+  // This photo reaches 200 meters west, 160 east, 240 north and 260 south.  Beyond that edge the map uses imagery from another date.
   for (const deg of [30, 200]) for (const [own, other, farm] of [
     [[-185, 900], [-215, 900], [15, 900]], [[2161, 900], [2191, 900], [2001, 900]],
     [[1000, -225], [1000, -255], [1000, 15]], [[1000, 2125], [1000, 2155], [1000, 1865]],
@@ -558,7 +558,7 @@ test("no white line shows where a photo's empty part ends on the turned map", as
   }
 });
 
-test("the key names darker land only while some is on the turned screen", async ({ page }) => {
+test("the key credits the surrounding image only while some is on the turned screen", async ({ page }) => {
   await withLand(page);
   await page.locator("#ph select[data-s=photo]").selectOption("p2019");
   await expect(page.locator("#c")).not.toHaveAttribute("aria-busy", "true");
@@ -568,7 +568,7 @@ test("the key names darker land only while some is on the turned screen", async 
     await look(page, hole, await besideTheScreen(page, HOLE, scale, deg), scale, deg);
     await expect(named, `beside the screen at ${deg}`).toHaveCount(0);
     await look(page, [HOLE.x + HOLE.w / 2, HOLE.y + HOLE.h / 2], await clear(page), scale, deg);
-    await expect(named, `on the screen at ${deg}`).toHaveText(/^darker land: .+ photo$/);
+    await expect(named, `on the screen at ${deg}`).toHaveText(/^Surrounding imagery from .+ \(.+\)$/);
     // A place in the middle of the photo, with the hole behind it.
     await look(page, hole, await besideTheScreen(page, HOLE, scale, deg), scale, deg);
     await expect(named, `beside the screen again at ${deg}`).toHaveCount(0);

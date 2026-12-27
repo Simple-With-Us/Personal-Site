@@ -160,10 +160,10 @@ for (const [width, height] of PHONES) {
     const strip = page.locator("#peekFigures");
     const figures = strip.locator(".peekFigure");
     await expect(figures.nth(0).locator("strong")).toHaveText("Live Pines");
-    await expect(figures.nth(0).locator("span:not(.rg)")).toHaveText("Estimate · All 6 tracts");
+    await expect(figures.nth(0).locator("span:not(.rg)")).toHaveText("Est. · All 6 tracts");
     await expect(figures.nth(0).locator("b")).toHaveText(/^~[\d,]+$/);
     await expect(figures.nth(1).locator("strong")).toHaveText("Standing Dead");
-    await expect(figures.nth(1).locator("span:not(.rg)")).toHaveText("Estimate · Tracts 2–4");
+    await expect(figures.nth(1).locator("span:not(.rg)")).toHaveText("Est. · Tracts 2–4");
     await expect(figures.nth(1).locator("b")).toHaveText(/^~[\d,]+$/);
     await expectUncovered(page.locator("#zi"), "zoom in");
     await expectUncovered(page.locator("#zo"), "zoom out");

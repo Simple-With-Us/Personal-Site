@@ -2297,7 +2297,10 @@ function sumPane(){let h='';const rd=RD[yr];
  // An upright phone shows the two headline numbers in a strip over the foot of the map too: one compact copy, for the eye only.
  const headline=$('p-sum').querySelector('.estimates');
  // Photo Only also hides the note naming the dots' date, so figures from another date would read as the photo's own.
- $('peekFigures').innerHTML=headline&&!(hid&&photo!==yr)?headline.outerHTML.replace('<span>pines seen from above</span>','').replace('class="estimates"','class="peekRow"').replace(/class="estimate /g,'class="peekFigure '):'';
+ // Keep the scope on one line on small phones so both zoom buttons remain within reach.
+ $('peekFigures').innerHTML=headline&&!(hid&&photo!==yr)?headline.outerHTML
+  .replace('<span>pines seen from above</span>','').replaceAll('<span>Estimate · ','<span>Est. · ')
+  .replace('class="estimates"','class="peekRow"').replace(/class="estimate /g,'class="peekFigure '):'';
  const match=$('matchPhoto');
  if(match)match.onclick=()=>{
   setOverlayDate('');

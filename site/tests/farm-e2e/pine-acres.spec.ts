@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Live pines per acre, the way the owner counts them:  pines over the acres that hold pines, not over the
 // whole tract.  Tract 5 was cut and pine grew back mixed with hardwoods, so its pine acres include those.
-// The page says "mapped acres" for all of a tract's land and "pine acres" for the part that holds pines, everywhere.
+// The table says "acres on map" for all of a tract's land and "pine acres" for the part that holds pines.
 const G = "\u00a0 ";
 const GENERAL = "Pine acres leave out hardwood areas and open ground.";
 const TRACT5 = "Tract 5 was cut between 2012 and 2014, and pine grew back mixed with hardwoods, so its pine acres include those hardwoods.";
@@ -26,7 +26,7 @@ const cells = (page: Page, table: number, tag: string) => page.locator("#p-tract
 test("the first table labels mapped acres, and the per-acre table divides by pine acres", async ({ page }) => {
   await page.goto("/");
   await tab(page, "t-tracts");
-  expect(await cells(page, 0, "th")).toEqual([["tract", "mapped acres", "live pines", "likely dead pine dots", "possible dead pine dots"]]);
+  expect(await cells(page, 0, "th")).toEqual([["tract", "acres on map", "live pines", "likely dead pine dots", "possible dead pine dots"]]);
   await expect(page.locator("#p-tracts")).toContainText("Panola CAD lists 91.336 acres each for Tracts 2, 3 and 4.");
   expect((await cells(page, 0, "td")).map(row => row.slice(0, 2))).toEqual(LAND.map(([tract, whole]) => [tract, whole]));
   expect(await cells(page, 1, "th")).toEqual([["tract", "pine acres", "live pines per pine acre"]]);
@@ -69,7 +69,7 @@ test("other dates name the whole tract too, and December 2019 counts per pine ac
   await tab(page, "t-tracts");
   for (const date of ["p2019", "p2018a", "p2021", "s1973"]) {
     await setPhoto(page, date);
-    expect((await cells(page, 0, "th"))[0].slice(0, 2), date).toEqual(["tract", "mapped acres"]);
+    expect((await cells(page, 0, "th"))[0].slice(0, 2), date).toEqual(["tract", "acres on map"]);
     expect(await card(page, 5), date).toContain("mapped area: 57.6 acres");
   }
   await setPhoto(page, "p2019");

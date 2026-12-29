@@ -4,17 +4,19 @@ import { expect, test, type Page } from "@playwright/test";
 // whole tract.  Tract 5 was cut and pine grew back mixed with hardwoods, so its pine acres include those.
 // The table says "acres on map" for all of a tract's land and "pine acres" for the part that holds pines.
 const G = "\u00a0 ";
-const GENERAL = "Pine acres leave out hardwood areas and open ground.";
+const GENERAL = "Pine acres leave out hardwood areas and open ground." + G
+  + "In Tracts 2, 3 and 4 they are the blocks that are only or mostly pine, drawn by eye over the December 2026 photo on December 29." + G
+  + "The health report has the older acres.";
 const TRACT5 = "Tract 5 was cut between 2012 and 2014, and pine grew back mixed with hardwoods, so its pine acres include those hardwoods.";
 // tract, whole tract, pine acres, live pines per pine acre
 const LAND = [
   ["1", "26.6", "2.6", "too few pines"],
-  ["2", "88.4", "55.5", "~135 (115–155)"],
-  ["3", "91.0", "56.5", "~325 (300–360)"],
-  ["4", "90.6", "81.0", "~160 (140–185)"],
+  ["2", "88.4", "50.4", "~135 (115–160)"],
+  ["3", "91.0", "52.7", "~335 (305–370)"],
+  ["4", "90.6", "72.7", "~175 (150–200)"],
   ["5", "57.6", "44.2", "~80 (65–105)"],
-  ["6", "10.3", "0.2", "too few pines"],
-  ["all", "364.4", "239.9", "~180 (160–200)"],
+  ["6", "10.3", "0.0", "too few pines"],
+  ["all", "364.4", "222.6", "~185 (170–205)"],
 ];
 const run = <T>(page: Page, code: string) => page.evaluate(c => globalThis.eval(c), code) as Promise<T>;
 const tab = (page: Page, id: string) => page.locator("#" + id).click();
@@ -53,14 +55,15 @@ test("a tract's card gives its whole tract and its pine acres, and Tract 5's say
     expect(text.split(TRACT5)).toHaveLength(tract === "5" ? 2 : 1);
   }
   expect(await card(page, 5)).toContain("4613 of the 4952 live dots are on them");
+  expect(await card(page, 4)).toContain("17,229 of the 18,057 live dots are on them");
 });
 
 test("Summary's figure for the farm is per pine acre and says what those acres are", async ({ page }) => {
   await page.goto("/");
   await page.locator("#summary-acre summary").click();
   const text = (await page.locator("#summary-acre > div").textContent())!;
-  expect(text).toBe("~180(160–200) per pine acre" + GENERAL + G + TRACT5
-    + "pine acres: 240 live pines on them: ~42,800 (38,900–47,400) per acre over all the land: ~125 (115–135)"
+  expect(text).toBe("~185(170–205) per pine acre" + GENERAL + G + TRACT5
+    + "pine acres: 223 live pines on them: ~41,000 (37,300–45,500) per acre over all the land: ~125 (115–135)"
     + "This assumes the dots count the same share of trees on pine acres as on the rest of the land.");
 });
 
@@ -87,7 +90,7 @@ test("the old words and the old figures are gone from every date, every tract's 
   expect(dates.length).toBeGreaterThan(20);
   const words = /pine stands?|in-stand|stand acre|stand density|wetland/i;
   // the figures of the newest photo alone, because an older one has 15.9 acres of something else
-  const figures = /\b211\.6\b|\b212\b|~195 |~170 |\b15\.9\b|41,700|\b47,?155\b|\b3,?407\b/;
+  const figures = /\b211\.6\b|\b212\b|~195 |~170 |\b15\.9\b|41,700|\b47,?155\b|\b3,?407\b|\b239\.9\b|\b55\.5\b|\b56\.5\b|\b81\.0\b|42,800|\b48,?361\b|\b10,?264\b|\b15,?459\b|\b17,?832\b/;
   for (const date of dates) {
     await setPhoto(page, date);
     const said = await run<string>(page, `(()=>{let t=["p-sum","p-lay","p-tracts","p-help"].map(i=>document.getElementById(i).textContent).join(" ");
@@ -119,6 +122,8 @@ test("the saved tables call the acres what the page calls them, and say that Tra
     expect(estimates(name, "live_pines_per_pine_acre", "live_pines_per_pine_acre_low", "live_pines_per_pine_acre_high")).toEqual(live.match(/\d+/g) ?? ["", "", ""]);
   }
   expect(marks("Tract 5", "live_pine_dots_on_pine_acres")).toEqual(["4613"]);
+  // Tract 6 is pasture and hardwoods, so none of its few pines stand on pine acres
+  expect(marks("Tract 6", "live_pine_dots_on_pine_acres")).toEqual(["0"]);
   expect(estimates("Tract 5", "share_of_live_pine_dots_on_pine_acres")).toEqual(["0.932"]);
   // the same sentence as on the page, for the tract and for the total that holds it
   const low = await run<string>(page, "DEAD3");

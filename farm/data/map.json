@@ -1,5 +1,5 @@
 {
- "updated": "December 25, 2026",
+ "updated": "December 29, 2026",
  "frame": {
   "note": "x is meters east and y is meters south of the top left corner of the photos; latlon turns them into latitude and longitude",
   "latlon": [
@@ -78,10 +78,10 @@
    {
     "n": "Tract 2",
     "ac": 88.4,
-    "pine_ac": 55.5,
+    "pine_ac": 50.424,
     "live": 11078,
     "dead": 1371,
-    "live_stand": 10264,
+    "live_stand": 9597,
     "spots": 41,
     "w": [
      32,
@@ -97,7 +97,7 @@
     "est_acre": [
      135,
      115,
-     155
+     160
     ],
     "est_dead": [
      1300,
@@ -108,10 +108,10 @@
    {
     "n": "Tract 3",
     "ac": 91.0,
-    "pine_ac": 56.5,
+    "pine_ac": 52.651,
     "live": 16599,
     "dead": 2700,
-    "live_stand": 15459,
+    "live_stand": 14784,
     "spots": 88,
     "w": [
      143,
@@ -125,9 +125,9 @@
      21800
     ],
     "est_acre": [
-     325,
-     300,
-     360
+     335,
+     305,
+     370
     ],
     "est_dead": [
      1800,
@@ -138,10 +138,10 @@
    {
     "n": "Tract 4",
     "ac": 90.6,
-    "pine_ac": 81.0,
+    "pine_ac": 72.717,
     "live": 18057,
     "dead": 1315,
-    "live_stand": 17832,
+    "live_stand": 17229,
     "spots": 34,
     "w": [
      35,
@@ -155,9 +155,9 @@
      15100
     ],
     "est_acre": [
-     160,
-     140,
-     185
+     175,
+     150,
+     200
     ],
     "est_dead": [
      1100,
@@ -195,10 +195,10 @@
    {
     "n": "Tract 6",
     "ac": 10.3,
-    "pine_ac": 0.2,
+    "pine_ac": 0.0,
     "live": 63,
     "dead": 2,
-    "live_stand": 21,
+    "live_stand": 0,
     "spots": 0,
     "w": [
      0,
@@ -218,10 +218,10 @@
   "all": {
    "n": "All tracts",
    "ac": 364.4,
-   "pine_ac": 239.9,
+   "pine_ac": 222.592,
    "live": 50994,
    "dead": 5822,
-   "live_stand": 48361,
+   "live_stand": 46395,
    "spots": 165,
    "likely": 4494,
    "est": [
@@ -235,14 +235,14 @@
     4900
    ],
    "est_stand": [
-    42800,
-    38900,
-    47400
+    41000,
+    37300,
+    45500
    ],
    "est_acre": [
-    180,
-    160,
-    200
+    185,
+    170,
+    205
    ],
    "est_land": [
     125,
@@ -260,7 +260,7 @@
  },
  "text": {
   "pine_acres": {
-   "all": "Pine acres leave out hardwood areas and open ground.",
+   "all": "Pine acres leave out hardwood areas and open ground.  In Tracts 2, 3 and 4 they are the blocks that are only or mostly pine, drawn by eye over the December 2026 photo on December 29.  The health report has the older acres.",
    "5": "Tract 5 was cut between 2012 and 2014, and pine grew back mixed with hardwoods, so its pine acres include those hardwoods."
   },
   "dead_low": {

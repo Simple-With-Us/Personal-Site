@@ -1,5 +1,7 @@
 # Status
 
+- 2026-12-29: The farm map's pine acres for Tracts 2, 3 and 4 are now the blocks that are only or mostly pine, drawn by eye over the December 2026 photo:  50.4, 52.7 and 72.7 acres.  Live pines per pine acre are ~135, ~335 and ~175, and the farm's are ~185.  Tract 6 has none.  No count of trees changes.  See [pine acres by eye](docs/rollouts/2026-12-29-farm-pine-acres-by-eye.md).
+
 - 2026-12-27: The map uses Property for shared controls and prepares a separate print view without the location marker.  See [property controls and printing](docs/rollouts/2026-12-27-property-controls-and-printing.md) for release checks.  The live map stays on its existing version until the separate viewer release.
 
 - 2026-12-26: The farm map can share a photo comparison, lock the current site from Help and distinguish estimates from map dots.  See [sharing and locking maps](docs/rollouts/2026-12-26-farm-sharing-and-locking.md).

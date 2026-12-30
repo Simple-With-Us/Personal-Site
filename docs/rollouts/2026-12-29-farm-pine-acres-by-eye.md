@@ -30,7 +30,7 @@ No count of live or dead pines changes, and no estimate for a tract or the farm.
 
 ## How the Acres Are Made
 
-The pine blocks were drawn by eye over the December 2026 photo.  Paths, roads, ponds, well pads, buildings, open ground and hardwoods are out.  Dark places inside a block are pines in shade, and they stay in.  The drawing was then cut into 1 m squares.  Each square, and each tree dot in it, belongs to the tract that the square's center is in.
+The pine blocks were drawn by eye over the December 2026 photo.  Paths, roads, ponds, well pads, buildings, open ground and hardwoods are out.  Dark places inside a block are pines in shade, and they stay in.  The drawing was then cut into 1 m squares.  Each square, and each tree dot in it, belongs to the tract that the square's center is in.  Only the dots of a tract's own list count, so 27 dots of Tract 2's list on Tract 3's pine ground are left out of both tracts and of the farm's row.
 
 The estimate of live pines, times the share of the tract's own live dots that are on its pine acres, over those acres, gives the live pines per pine acre.  The acres are kept to three decimals in `farm/data/map.json` and each figure is rounded once.  With 50.4 acres in place of 50.424, Tract 2 would read ~140.
 

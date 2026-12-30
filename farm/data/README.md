@@ -51,7 +51,7 @@ Tract 5 is the exception because it was cut at some time between the photos of J
 
 `pack.py` rebuilds Tract 5's two figures from that map and the tree list at every build, and stops if either differs.  It also stops if the farm's row does not follow from its tracts.  It does not rebuild the other five tracts, and the drawing itself is not in this repository.
 
-For Tracts 2, 3 and 4 the drawing was cut into 1 m squares.  Each square, and each tree dot in it, belongs to the tract that the square's center is in.  `live_stand` counts only the dots of the tract's own list, so 27 dots of Tract 2's list that fall on Tract 3's pine ground are in neither figure.  Nothing was checked on the ground.  The purple squares on the map are not pine acres.  They are a coarser reading of the ground that is mostly pine today, so they cover less of Tract 5 and a little more of Tracts 2, 3, 4 and 6.
+For Tracts 2, 3 and 4 the drawing was cut into 1 m squares.  Each square, and each tree dot in it, belongs to the tract that the square's center is in.  `live_stand` counts only the dots of the tract's own list, so 27 dots of Tract 2's list that fall on Tract 3's pine ground are in neither figure, and not in the farm's row, which is the sum of the tracts.  With them the farm's rounded density stays the same.  Nothing was checked on the ground.  The purple squares on the map are not pine acres.  They are a coarser reading of the ground that is mostly pine today, so they cover less of Tract 5 and a little more of Tracts 2, 3, 4 and 6.
 
 ## Positions
 

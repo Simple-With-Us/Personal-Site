@@ -66,7 +66,7 @@ test("choosing a tract puts its dated details first with a return to the selecte
   await expect(details).toContainText("December 2026");
   await expect(details).toContainText("estimated standing dead pines");
   await expect(details).toContainText("Mapped Dots");
-  await expect(details).toContainText("15,459 of the 16,599");
+  await expect(details).toContainText("14,784 of the 16,599");
   await expect(details.getByRole("heading")).toBeInViewport();
   await expect.poll(() => details.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await details.getByRole("button", {name:/All Tracts/}).click();

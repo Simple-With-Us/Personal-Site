@@ -144,7 +144,7 @@ def tables(p):
     rows_ = []
     for i, t in enumerate(tracts):
         inside = [s['k'] for s in p['spots'] if i == len(f['tracts']) or s['t'] == str(i + 1)]
-        rows_.append([t['n'], p['updated'], t['ac'], t['pine_ac'], t['live'], t['live_stand'], t['likely'], Less(t['dead'], t['likely']), t['dead'], t['spots'], Sum(inside), NEWEST])
+        rows_.append([t['n'], p['updated'], t['ac'], round(t['pine_ac'], 1), t['live'], t['live_stand'], t['likely'], Less(t['dead'], t['likely']), t['dead'], t['spots'], Sum(inside), NEWEST])
     out.append((MARKS, ['tract', 'map_updated', 'whole_tract_acres', 'pine_acres', 'live_pine_dots', 'live_pine_dots_on_pine_acres', 'likely_dead_pine_dots', 'possible_dead_pine_dots',
                         'standing_dead_pine_dots_likely_and_possible', 'dead_pine_clusters', 'likely_dead_pine_dots_in_clusters', 'photo'],
                 [TRACT, DATE, ACRES, ACRES, COUNT, COUNT, COUNT, COUNT, COUNT, COUNT, COUNT, PHOTO], rows_))
@@ -367,7 +367,7 @@ def selftest():
     ok('the likely dead pines of the clusters add up to the page\'s own figure of those in clusters, and so do the tracts\' rows together',
        sum(r[2] for r in cl[3]) == p['facts']['in_spots'] == sum(mk[3][-1][col(mk, 'likely_dead_pine_dots_in_clusters')].parts) == sum(int(plain(r[col(mk, 'likely_dead_pine_dots_in_clusters')], COUNT)) for r in mk[3][:-1]))
     ok('every marks column is filled from one field of the packed figures of that tract, in order, with the date of the map',
-       all(r == [x['n'], p['updated'], x['ac'], x['pine_ac'], x['live'], x['live_stand'], x['likely'], r[7], x['dead'], x['spots'], r[10], NEWEST] for r, x in zip(mk[3], p['facts']['tracts'] + [p['facts']['all']])))
+       all(r == [x['n'], p['updated'], x['ac'], round(x['pine_ac'], 1), x['live'], x['live_stand'], x['likely'], r[7], x['dead'], x['spots'], r[10], NEWEST] for r, x in zip(mk[3], p['facts']['tracts'] + [p['facts']['all']])))
     ok('the likely dead dots of the tracts add up to those of all tracts', sum(r[col(mk, 'likely_dead_pine_dots')] for r in mk[3][:-1]) == mk[3][-1][col(mk, 'likely_dead_pine_dots')] == p['facts']['all']['likely'])
     ok('the standing dead dots are the likely ones and the possible ones together, never fewer', all(r[col(mk, 'likely_dead_pine_dots')] + r[col(mk, 'possible_dead_pine_dots')].a - r[col(mk, 'possible_dead_pine_dots')].b == r[col(mk, 'standing_dead_pine_dots_likely_and_possible')] for r in mk[3]))
     ok('possible ones inside are the inside count less the likely one, never negative', all(r[3].a - r[3].b >= 0 for r in cl[3]))
@@ -442,7 +442,7 @@ def selftest():
            p['updated'] in rd and all(n in rd for n in [x[0] for x in t]) and 'What Was Not Checked' in rd and 'No file holds a position' in rd and 'must never be added up' in rd and p['txt']['trust'][0] in rd and '{{' not in rd and scopes(p['facts']['tracts']) in rd)
         ok('the README says what pine acres are and which figure may be too low, as the page does', G.join(p['txt']['pine_acres'].values()) in rd and 'standing_dead_pines_note' in rd)
         ok('the README leaves the script, the digests, the manifest and the numerator to the README of the repository, and stays short',
-           not any(w in rd for w in ('exports.py', p['build'], 'sha256', 'index.json', 'numerator')) and len(rd) <= 3100)
+           not any(w in rd for w in ('exports.py', p['build'], 'sha256', 'index.json', 'numerator')) and len(rd) <= 3400)
         ok('the README has a real no-break space and a space between its sentences, and no marker', G in rd and '@@G@@' not in rd and not re.search(r'[a-z.,]  [A-Z]', rd))
         ok('the README does not say the files cannot drift', 'cannot drift' not in rd)
         mf = json.loads((folder / MANIFEST).read_bytes())

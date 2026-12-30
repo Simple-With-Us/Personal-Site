@@ -38,16 +38,20 @@ Everything was read from photos.  Nothing was checked on the ground.  Dot coun
 
 ## Pine Acres
 
-Live pines per acre are pines over the acres that hold pines, not over the whole tract.  In `figures` of `map.json`, `ac` is the whole tract, `pine_ac` its pine acres, and `live_stand` the live dots on them.  `est_acre` is `est` times the share of the live dots on pine acres, over `pine_ac`, to the nearest five.
+Live pines per acre are pines over the acres that hold pines, not over the whole tract.  In `figures` of `map.json`, `ac` is the whole tract, `pine_ac` its pine acres, and `live_stand` the live dots on them.  `est_acre` is `est` times the share of the live dots on pine acres, over `pine_ac`, to the nearest five.  `pine_ac` has three decimals where it was measured that finely, so that nothing is rounded twice, and the page and the downloads show one.
 
 | Tracts | Where the pine acres come from |
 |---|---|
-| 1, 2, 3, 4 and 6 | The squares of `pine-squares.csv` inside the tract, with likely hardwood left out |
+| 1 | The squares of `pine-squares.csv` inside the tract, with likely hardwood left out.  Its acres and dots are carried over from before December 29, 2026 |
+| 2, 3 and 4 | The blocks that are only or mostly pine, drawn by eye over the December 2026 photo on December 29, 2026.  Paths, roads, ponds, well pads, buildings, open ground and hardwoods are out |
 | 5 | The ground marked as pine in January 2009, class 1 in `older/p2009.png`.  `pine_from` in `map.json` names that map |
+| 6 | None.  It is pasture and hardwoods with scattered pines, which keep their dots and their estimate |
 
 Tract 5 is the exception because it was cut at some time between the photos of July 2012 and August 2014, and pine grew back mixed with hardwoods.  Squares that are mostly pine hold only 15.9 of its acres, and the regrown ground is 44.2.  4613 of its 4952 live dots are on it.
 
-`pack.py` rebuilds Tract 5's two figures from that map and the tree list at every build, and stops if either differs.  It also stops if the farm's row does not follow from its tracts.  It does not rebuild the other five tracts.  The purple squares on the map are not pine acres.  They show the ground that is mostly pine today, so they cover less of Tract 5.
+`pack.py` rebuilds Tract 5's two figures from that map and the tree list at every build, and stops if either differs.  It also stops if the farm's row does not follow from its tracts.  It does not rebuild the other five tracts, and the drawing itself is not in this repository.
+
+For Tracts 2, 3 and 4 the drawing was cut into 1 m squares.  Each square, and each tree dot in it, belongs to the tract that the square's center is in.  `live_stand` counts only the dots of the tract's own list, so 27 dots of Tract 2's list that fall on Tract 3's pine ground are in neither figure, and not in the farm's row, which is the sum of the tracts.  With them the farm's rounded density stays the same.  Nothing was checked on the ground.  The purple squares on the map are not pine acres.  They are a coarser reading of the ground that is mostly pine today, so they cover less of Tract 5 and a little more of Tracts 2, 3, 4 and 6.
 
 ## Positions
 

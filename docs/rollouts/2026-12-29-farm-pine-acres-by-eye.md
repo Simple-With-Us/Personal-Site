@@ -26,7 +26,7 @@ The owner counts live pines per acre only over ground that is only or mostly pin
 | All tracts, live pines on them | ~42,800 (38,900–47,400) | ~41,000 (37,300–45,500) |
 | All tracts, live pines per pine acre | ~180 (160–200) | ~185 (170–205) |
 
-No count of live or dead pines changes, and no estimate for a tract or the farm.  No dot, height or line on the map changes.  Tracts 1 and 5 keep their pine acres.  The page says where the acres come from, that they were drawn on December 29, and that the health report has the older ones.  The date at the foot of Help is December 29, 2026.
+No count of live or dead pines changes, and no estimate for a tract or the farm.  No dot, height or line on the map changes.  Tracts 1 and 5 keep their pine acres.  Tract 1's acres and dots are carried over as they were.  Tract 6's 63 live dots and its estimate stay, because no pine acres does not mean no pines.  The page says where the acres come from, that they were drawn on December 29, and that the health report has the older ones.  The date at the foot of Help is December 29, 2026.
 
 ## How the Acres Are Made
 
@@ -36,9 +36,11 @@ The estimate of live pines, times the share of the tract's own live dots that ar
 
 A second reader checked the drawing against the single drone photos at 17 places, and every square meter of it against the tract lines.  A third reader checked it again on the photo.  Both asked for changes, and both passed the final drawing.  The drawing is not in this repository.
 
+The owner set the rule for this ground on December 29:  only or mostly pine, in its real shape, and none in Tract 6.  The second reader then checked every row of the table above, the words on the page and both downloads against the estimates the page already had, before anything was published.
+
 ## Verification
 
 - `pack.py --selftest` and `exports.py --selftest` pass.  The build works out every per-acre figure again and stops if one does not follow.
 - `site/tests/farm-e2e/pine-acres.spec.ts` holds the new figures and words of the tables, the cards, Summary and the downloads, and looks for the old figures.
-- The note in the downloads grew, so its length limit went from 3100 to 3300 characters.
+- The note in the downloads grew, so its length limit went from 3100 to 3400 characters.
 - Nothing was checked on the ground.

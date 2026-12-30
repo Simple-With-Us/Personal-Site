@@ -42,10 +42,10 @@ Live pines per acre are pines over the acres that hold pines, not over the whole
 
 | Tracts | Where the pine acres come from |
 |---|---|
-| 1 | The squares of `pine-squares.csv` inside the tract, with likely hardwood left out |
+| 1 | The squares of `pine-squares.csv` inside the tract, with likely hardwood left out.  Its acres and dots are carried over from before December 29, 2026 |
 | 2, 3 and 4 | The blocks that are only or mostly pine, drawn by eye over the December 2026 photo on December 29, 2026.  Paths, roads, ponds, well pads, buildings, open ground and hardwoods are out |
 | 5 | The ground marked as pine in January 2009, class 1 in `older/p2009.png`.  `pine_from` in `map.json` names that map |
-| 6 | None.  It is pasture and hardwoods with a few small clumps of pines |
+| 6 | None.  It is pasture and hardwoods with scattered pines, which keep their dots and their estimate |
 
 Tract 5 is the exception because it was cut at some time between the photos of July 2012 and August 2014, and pine grew back mixed with hardwoods.  Squares that are mostly pine hold only 15.9 of its acres, and the regrown ground is 44.2.  4613 of its 4952 live dots are on it.
 

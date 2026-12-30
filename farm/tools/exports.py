@@ -442,7 +442,7 @@ def selftest():
            p['updated'] in rd and all(n in rd for n in [x[0] for x in t]) and 'What Was Not Checked' in rd and 'No file holds a position' in rd and 'must never be added up' in rd and p['txt']['trust'][0] in rd and '{{' not in rd and scopes(p['facts']['tracts']) in rd)
         ok('the README says what pine acres are and which figure may be too low, as the page does', G.join(p['txt']['pine_acres'].values()) in rd and 'standing_dead_pines_note' in rd)
         ok('the README leaves the script, the digests, the manifest and the numerator to the README of the repository, and stays short',
-           not any(w in rd for w in ('exports.py', p['build'], 'sha256', 'index.json', 'numerator')) and len(rd) <= 3300)
+           not any(w in rd for w in ('exports.py', p['build'], 'sha256', 'index.json', 'numerator')) and len(rd) <= 3400)
         ok('the README has a real no-break space and a space between its sentences, and no marker', G in rd and '@@G@@' not in rd and not re.search(r'[a-z.,]  [A-Z]', rd))
         ok('the README does not say the files cannot drift', 'cannot drift' not in rd)
         mf = json.loads((folder / MANIFEST).read_bytes())

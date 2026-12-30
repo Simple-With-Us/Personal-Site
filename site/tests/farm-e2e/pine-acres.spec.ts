@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 const G = "\u00a0 ";
 const GENERAL = "Pine acres leave out hardwood areas and open ground." + G
   + "In Tracts 2, 3 and 4 they are the blocks that are only or mostly pine, drawn by eye over the December 2026 photo on December 29." + G
-  + "Tract 6 has only scattered pines, so it has none." + G
+  + "Tract 6 has scattered pines but no pine acres." + G
   + "The health report has the older acres.";
 const TRACT5 = "Tract 5 was cut between 2012 and 2014, and pine grew back mixed with hardwoods, so its pine acres include those hardwoods.";
 // tract, whole tract, pine acres, live pines per pine acre

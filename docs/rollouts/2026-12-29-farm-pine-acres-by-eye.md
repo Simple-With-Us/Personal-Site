@@ -44,3 +44,7 @@ The owner set the rule for this ground on December 29:  only or mostly pine, in
 - `site/tests/farm-e2e/pine-acres.spec.ts` holds the new figures and words of the tables, the cards, Summary and the downloads, and looks for the old figures.
 - The note in the downloads grew, so its length limit went from 3100 to 3400 characters.
 - Nothing was checked on the ground.
+
+## Lock File
+
+The same change brings `site/package-lock.json` back in step with `site/package.json`.  The dependency update of December 28 raised the `nf3` override to 0.4.5 and left 0.4.4 in the lock file, so `npm ci` stopped in every job that installs.  Only the `nf3` entry moves, and one flag on another entry that npm sets itself.
